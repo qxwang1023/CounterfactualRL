@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "environment": "keys/1",
+  "python": [
+    3,
+    14
+  ],
+  "config": {
+    "name": "validation",
+    "maps": [
+      "short",
+      "medium",
+      "long"
+    ],
+    "seeds": [
+      11,
+      23,
+      37,
+      47,
+      59
+    ],
+    "budget": 12000,
+    "intervals": 20,
+    "episodes": 32,
+    "eval_epsilon": 0.02,
+    "threshold": 0.8,
+    "methods": [
+      "A",
+      "B1",
+      "B1T",
+      "C1",
+      "D1",
+      "B2",
+      "B2T",
+      "C2",
+      "D2",
+      "B4",
+      "B4T",
+      "C4",
+      "D4"
+    ],
+    "learning": {
+      "clock": "exact",
+      "alpha": 0.45,
+      "gamma": 0.97,
+      "epsilon": 0.28,
+      "floor": 0.04,
+      "decay": 2000
+    }
+  },
+  "maps": {
+    "short": {
+      "grid": [
+        "#######",
+        "#######",
+        "#A.####",
+        "SJT..DG",
+        "#B.####",
+        "#######",
+        "#######"
+      ],
+      "target": "A",
+      "limit": 16
+    },
+    "medium": {
+      "grid": [
+        "#######",
+        "####...",
+        "#A.#.#D",
+        "SJT..#G",
+        "#B.####",
+        "#######",
+        "#######"
+      ],
+      "target": "B",
+      "limit": 20
+    },
+    "long": {
+      "grid": [
+        "####...",
+        "####.#.",
+        "#A.#.#.",
+        "SJT..#.",
+        "#B.###.",
+        "######D",
+        "######G"
+      ],
+      "target": "A",
+      "limit": 25
+    }
+  },
+  "map_hash": "b33433c1230fe3e8b05e501f79ed13d957a47fa01870211f604785c0c41dae80",
+  "code": {
+    "world.py": "1bf26e94687e988594decf115d3534fd94bac3bc7f53bda15cc4cd1d5094248b",
+    "learn.py": "40ed8f95efee439a90b68d810b4ca939a24385ea3da5f25b704f5044277727ba",
+    "design.py": "4c8316e5b7209879002d1ed5e75c97000584166c82d024bfb87ec2419f9a3f14",
+    "measure.py": "23380339b78ebeeb59a77804561d9f5a6f2def61ea474b829670f7043f4ab0b0",
+    "oracle.py": "994b7a3ba713a6290214ae2e3e1d95301c35037851bc858785c715323ed9142c",
+    "runner.py": "2c663dd2b89a75cdbc536a2fbd42a46c311236fa8c1a1a6212b6d44637098239"
+  },
+  "signature": "2d505c016d1900d66a3ab3fabb8728ead9b4cecf2963adb91fe284cfaad98cf5"
+}

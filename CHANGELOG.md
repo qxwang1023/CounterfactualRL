@@ -1,5 +1,11 @@
 # Changes
 
+## 003
+
+- Matched real and total budgets for replay, single-step branches and TD-prioritized source selection at 1, 2 and 4 extra updates.
+- Added paired seed reductions and saved the complete 195-cell validation grid in runs/002.
+- Found a fixed-cost counterexample on the medium map with seed 37. This is development evidence only.
+
 ## 002
 
 - Added finite-horizon tabular Q-learning and a paired, two-seed smoke run.
