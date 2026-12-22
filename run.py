@@ -28,12 +28,30 @@ def demo():
 
 def main():
     parser = argparse.ArgumentParser(description="CounterfactualRL")
-    parser.add_argument("command", choices=("demo",))
+    parser.add_argument("command", choices=("demo", "smoke", "experiment"))
+    parser.add_argument("--profile", choices=("smoke",), default="smoke")
+    parser.add_argument("--minutes", type=float, default=20)
+    parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--max-batches", type=int)
     args = parser.parse_args()
     print(f"Python {sys.version.split()[0]} {sys.executable} | local deterministic | CPU threads=1")
     if args.command == "demo":
         demo()
+    elif args.command == "smoke":
+        from lab.smoke import check
+        check()
+    elif args.command == "experiment":
+        from lab.runner import execute
+        from lab.storage import read
+        config = read(ROOT / "config" / f"{args.profile}.json")
+        try:
+            print(execute(config, args.minutes, args.resume, max_batches=args.max_batches))
+        except KeyboardInterrupt:
+            print("interrupted; restart with --resume", file=sys.stderr)
+            return 130
+        except (ValueError, RuntimeError) as exc:
+            parser.error(str(exc))
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

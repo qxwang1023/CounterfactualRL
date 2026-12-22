@@ -1,0 +1,19 @@
+{
+  "name": "smoke",
+  "maps": ["short"],
+  "seeds": [11, 23],
+  "budget": 6000,
+  "intervals": 10,
+  "episodes": 20,
+  "eval_epsilon": 0.02,
+  "threshold": 0.8,
+  "methods": ["A"],
+  "learning": {
+    "clock": "exact",
+    "alpha": 0.45,
+    "gamma": 0.97,
+    "epsilon": 0.28,
+    "floor": 0.04,
+    "decay": 2000
+  }
+}
