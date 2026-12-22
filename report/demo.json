@@ -1,0 +1,110 @@
+{
+  "environment": "keys/1",
+  "board": {
+    "grid": [
+      "#######",
+      "#######",
+      "#A.####",
+      "SJT..DG",
+      "#B.####",
+      "#######",
+      "#######"
+    ],
+    "target": "A",
+    "limit": 16
+  },
+  "seed": 0,
+  "actions": [
+    "E",
+    "S",
+    "PICK",
+    "E",
+    "N",
+    "E",
+    "E",
+    "OPEN"
+  ],
+  "states": [
+    {
+      "x": 0,
+      "y": 3,
+      "key": "",
+      "door": false,
+      "latch": "",
+      "left": 16,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "key": "",
+      "door": false,
+      "latch": "",
+      "left": 15,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 4,
+      "key": "",
+      "door": false,
+      "latch": "B",
+      "left": 14,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 4,
+      "key": "B",
+      "door": false,
+      "latch": "B",
+      "left": 13,
+      "status": "live"
+    },
+    {
+      "x": 2,
+      "y": 4,
+      "key": "B",
+      "door": false,
+      "latch": "B",
+      "left": 12,
+      "status": "live"
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "key": "B",
+      "door": false,
+      "latch": "B",
+      "left": 11,
+      "status": "live"
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "key": "B",
+      "door": false,
+      "latch": "B",
+      "left": 10,
+      "status": "live"
+    },
+    {
+      "x": 4,
+      "y": 3,
+      "key": "B",
+      "door": false,
+      "latch": "B",
+      "left": 9,
+      "status": "live"
+    },
+    {
+      "x": 4,
+      "y": 3,
+      "key": "B",
+      "door": false,
+      "latch": "B",
+      "left": 8,
+      "status": "jammed"
+    }
+  ]
+}
