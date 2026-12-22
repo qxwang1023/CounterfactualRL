@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "environment": "keys/1",
+  "python": [
+    3,
+    14
+  ],
+  "config": {
+    "name": "tail",
+    "maps": [
+      "short",
+      "medium",
+      "long"
+    ],
+    "seeds": [
+      11,
+      23,
+      37,
+      47,
+      59
+    ],
+    "budget": 12000,
+    "intervals": 20,
+    "episodes": 32,
+    "eval_epsilon": 0.02,
+    "threshold": 0.8,
+    "methods": [
+      "A",
+      "B1",
+      "B1T",
+      "C1",
+      "M4",
+      "R4"
+    ],
+    "learning": {
+      "clock": "tail4",
+      "alpha": 0.45,
+      "gamma": 0.97,
+      "epsilon": 0.28,
+      "floor": 0.04,
+      "decay": 2000
+    }
+  },
+  "maps": {
+    "short": {
+      "grid": [
+        "#######",
+        "#######",
+        "#A.####",
+        "SJT..DG",
+        "#B.####",
+        "#######",
+        "#######"
+      ],
+      "target": "A",
+      "limit": 16
+    },
+    "medium": {
+      "grid": [
+        "#######",
+        "####...",
+        "#A.#.#D",
+        "SJT..#G",
+        "#B.####",
+        "#######",
+        "#######"
+      ],
+      "target": "B",
+      "limit": 20
+    },
+    "long": {
+      "grid": [
+        "####...",
+        "####.#.",
+        "#A.#.#.",
+        "SJT..#.",
+        "#B.###.",
+        "######D",
+        "######G"
+      ],
+      "target": "A",
+      "limit": 25
+    }
+  },
+  "map_hash": "b33433c1230fe3e8b05e501f79ed13d957a47fa01870211f604785c0c41dae80",
+  "code": {
+    "world.py": "1bf26e94687e988594decf115d3534fd94bac3bc7f53bda15cc4cd1d5094248b",
+    "learn.py": "17b1c3eaaaf126ccf3727f92dee666cc5e54e4f2322812682755779ef9b90db5",
+    "design.py": "0ee17a415c79b06404f434c8a3e023175f8448f59a7cb4854d68dd45bfb3d84a",
+    "measure.py": "80cce9bc1e6f3b8b92b7e408106706d4b297b56bc5d8cfde87bec7c1c7b4e61d",
+    "oracle.py": "994b7a3ba713a6290214ae2e3e1d95301c35037851bc858785c715323ed9142c",
+    "runner.py": "2c663dd2b89a75cdbc536a2fbd42a46c311236fa8c1a1a6212b6d44637098239"
+  },
+  "signature": "ae60fdcef8227bb38df2c10d78acf867df699101c2aaded1fce9b3e82b2bde46"
+}
