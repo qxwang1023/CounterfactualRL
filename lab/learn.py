@@ -6,6 +6,7 @@ import hashlib
 from random import Random
 from typing import NamedTuple
 
+from .design import Method
 from .world import Board, Pose, State, WON, initial, legal, step
 
 
@@ -125,24 +126,71 @@ class QTable:
                       for (p, left), row in self.rows.items())
 
 
+class Entry(NamedTuple):
+    sample: Sample
+    alternatives: tuple[str, ...]
+    priority: float
+
+
+CAPACITY = 2048
+
+
 class Trainer:
     """One real stream, separate from all model sampling and evaluation streams."""
 
-    def __init__(self, board: Board, seed: int, params: Learning):
+    def __init__(self, board: Board, seed: int, params: Learning, method: Method = Method("A")):
         self.board, self.params = board, params
         self.rng = stream(seed, "behavior")
+        self.source = stream(seed, "source")
+        self.replace = stream(seed, "alternative")
+        self.priority = stream(seed, "priority")
+        self.method = method
+        self.buffer: list[Entry] = []
         self.q = QTable(params)
         self.real = self.sim = self.replays = 0
         self.episodes = self.wins = 0
         self.s = initial(board)
+
+    def remember(self, sample: Sample, error: float):
+        alternatives = tuple(a for a in legal(sample.state) if a != sample.action)
+        if self.method.model and not alternatives:
+            raise ValueError("selected map has no alternative action at this state")
+        entry = Entry(sample, alternatives, abs(error))
+        if len(self.buffer) < CAPACITY:
+            self.buffer.append(entry)
+        else:
+            self.buffer[(self.real-1) % CAPACITY] = entry
+
+    def draw(self) -> Entry:
+        entry = self.source.choice(self.buffer)
+        if self.method.family == "D" and self.priority.random() >= 0.15:
+            for _ in range(3):
+                candidate = self.priority.choice(self.buffer)
+                if candidate.priority > entry.priority:
+                    entry = candidate
+        return entry
+
+    def extra_updates(self, count: int):
+        for _ in range(count):
+            entry = self.draw()
+            if self.method.family == "B":
+                self.q.update(entry.sample)
+                self.replays += 1
+            else:
+                other = self.replace.choice(entry.alternatives)
+                self.q.update(experience(entry.sample.state, other))
+                self.sim += 1
 
     def tick(self):
         p = self.params
         eps = max(p.floor, p.epsilon / (1 + self.real / p.decay))
         action = self.q.act(observe(self.s), eps, self.rng)
         sample = experience(self.s, action)
-        self.q.update(sample)
+        error = self.q.update(sample)
         self.real += 1
+        if self.method.k:
+            self.remember(sample, error)
+            self.extra_updates(self.method.extra(self.real) - (self.sim + self.replays))
         self.s = sample.after
         if self.s.ended:
             self.episodes += 1

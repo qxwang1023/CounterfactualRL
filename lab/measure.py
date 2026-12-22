@@ -63,14 +63,14 @@ def evaluate(board: Board, policy: Frozen, epsilon: float, draws, oracle: Oracle
 def run_cell(board: Board, seed: int, config: dict, method: str, *,
              diagnostics=True, guard=lambda: None) -> dict:
     spec = Method.parse(method)
-    if method != "A":
+    if spec.family not in ("A", "B", "C", "D"):
         raise ValueError("method not implemented")
     ticks, views = spec.schedule(config["budget"], config["intervals"])
     t0 = perf_counter()
     oracle = Oracle(board) if diagnostics else None
     oracle_time = perf_counter() - t0
     draws = uniforms(seed, config["episodes"], board.limit)
-    trainer = Trainer(board, seed, Learning(**config["learning"]))
+    trainer = Trainer(board, seed, Learning(**config["learning"]), spec)
     points = []
     training, evaluation = [], []
     train_time = 0.0
