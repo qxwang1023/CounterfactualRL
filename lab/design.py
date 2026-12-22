@@ -15,7 +15,7 @@ class Method:
     def parse(cls, name: str) -> Method:
         if name == "A":
             return cls("A")
-        if not re.fullmatch(r"B[124]T?|[CDM][124]", name):
+        if not re.fullmatch(r"B[124]T?|[CD][124]|[MR]4", name):
             raise ValueError(f"unknown method {name!r}")
         return cls(name[0], int(name[1]), name.endswith("T"))
 

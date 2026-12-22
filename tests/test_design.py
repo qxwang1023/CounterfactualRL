@@ -49,7 +49,7 @@ class DesignTests(unittest.TestCase):
             self.assertEqual(len(trainer.buffer), 80)
 
     def test_every_method_is_independent_of_diagnostics(self):
-        for name in self.cfg["methods"] + ["M4"]:
+        for name in self.cfg["methods"] + ["M4", "R4"]:
             full = run_cell(self.board, 23, self.small, name)
             with patch.object(Oracle, "__init__", side_effect=AssertionError("planner leaked")):
                 off = run_cell(self.board, 23, self.small, name, diagnostics=False)
@@ -78,3 +78,21 @@ class DesignTests(unittest.TestCase):
                 Method.parse(bad)
         with self.assertRaises(ValueError):
             Method.parse("C4").schedule(99, 3)
+
+    def test_reversal_is_local_and_never_changes_the_charged_sample_count(self):
+        hp = Learning(**self.cfg["learning"])
+        trainers = [Trainer(self.board, 37, hp, Method.parse(a)) for a in ("M4", "R4")]
+        orders = []
+        for trainer in trainers:
+            with patch.object(trainer.q, "update", wraps=trainer.q.update) as calls:
+                trainer.tick()
+            seq = [item.args[0] for item in calls.call_args_list]
+            self.assertEqual(len(seq), 5)
+            orders.append(seq)
+        self.assertEqual(orders[0][0], orders[1][0])
+        self.assertEqual(orders[0][1:], orders[1][1:][::-1])
+        for trainer in trainers:
+            for _ in range(300):
+                trainer.tick()
+            self.assertEqual((trainer.sim, trainer.q.updates), (1204, 1505))
+            self.assertGreater(trainer.sim_terminals, 0)

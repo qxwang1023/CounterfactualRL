@@ -63,7 +63,7 @@ def evaluate(board: Board, policy: Frozen, epsilon: float, draws, oracle: Oracle
 def run_cell(board: Board, seed: int, config: dict, method: str, *,
              diagnostics=True, guard=lambda: None) -> dict:
     spec = Method.parse(method)
-    if spec.family not in ("A", "B", "C", "D", "M"):
+    if spec.family not in ("A", "B", "C", "D", "M", "R"):
         raise ValueError("method not implemented")
     ticks, views = spec.schedule(config["budget"], config["intervals"])
     t0 = perf_counter()

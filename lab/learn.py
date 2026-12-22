@@ -176,7 +176,8 @@ class Trainer:
 
     def extra_updates(self, count: int, eps: float):
         continuation = None
-        for _ in range(count):
+        reverse = []
+        for i in range(count):
             if self.method.family == "B":
                 self.q.update(self.draw().sample)
                 self.replays += 1
@@ -190,11 +191,18 @@ class Trainer:
                 state = continuation
                 action = self.q.act(observe(state), eps, self.continuation)
             sample = experience(state, action)
-            self.q.update(sample)
+            if self.method.family == "R":
+                reverse.append(sample)
+                if sample.after.ended or i+1 == count:
+                    for item in reversed(reverse):
+                        self.q.update(item)
+                    reverse.clear()
+            else:
+                self.q.update(sample)
             self.sim += 1
             self.sim_terminals += sample.after.ended
             self.sim_wins += sample.after.status == WON
-            continuation = (sample.after if self.method.family == "M"
+            continuation = (sample.after if self.method.family in ("M", "R")
                             and not sample.after.ended else None)
 
     def tick(self):

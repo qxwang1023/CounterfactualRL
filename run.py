@@ -29,7 +29,8 @@ def demo():
 def main():
     parser = argparse.ArgumentParser(description="CounterfactualRL")
     parser.add_argument("command", choices=("demo", "smoke", "experiment"))
-    parser.add_argument("--profile", choices=("smoke", "validation", "depth"), default="validation")
+    parser.add_argument("--profile", choices=("smoke", "validation", "depth", "order", "pooling"),
+                        default="validation")
     parser.add_argument("--minutes", type=float, default=20)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--max-batches", type=int)
