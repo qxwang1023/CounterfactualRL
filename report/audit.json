@@ -21,7 +21,16 @@
       },
       "cell_s": 633.88049,
       "max_cell_s": 2.84925,
-      "train_s": 507.06053
+      "train_s": 507.06053,
+      "post_study": {
+        "threshold": 0.8,
+        "sample_only": 1,
+        "probability_only": 22,
+        "both": 936,
+        "neither": 421,
+        "mean_absolute_error": 0.018246579319774338,
+        "max_absolute_error": 0.17485590944584667
+      }
     },
     {
       "profile": "logged",
@@ -44,7 +53,16 @@
       },
       "cell_s": 247.839736,
       "max_cell_s": 1.403679,
-      "train_s": 195.561507
+      "train_s": 195.561507,
+      "post_study": {
+        "threshold": 0.8,
+        "sample_only": 1,
+        "probability_only": 3,
+        "both": 343,
+        "neither": 313,
+        "mean_absolute_error": 0.017611760752145128,
+        "max_absolute_error": 0.1696806337029858
+      }
     },
     {
       "profile": "clockcheck",
@@ -67,7 +85,16 @@
       },
       "cell_s": 132.734274,
       "max_cell_s": 1.181745,
-      "train_s": 106.277579
+      "train_s": 106.277579,
+      "post_study": {
+        "threshold": 0.8,
+        "sample_only": 0,
+        "probability_only": 0,
+        "both": 154,
+        "neither": 266,
+        "mean_absolute_error": 0.006321601895970589,
+        "max_absolute_error": 0.09179988600271374
+      }
     }
   ]
 }

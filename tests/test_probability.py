@@ -2,7 +2,7 @@ from fractions import Fraction
 import unittest
 
 from lab.learn import Frozen, key, observe
-from lab.probability import after_actions, continuation
+from lab.probability import after_actions, continuation, terminal_mass
 from lab.replay import cases
 from lab.world import WON, Board, boards, initial, legal, step
 
@@ -42,3 +42,23 @@ class ProbabilityTests(unittest.TestCase):
         self.assertEqual(probabilities["E"],probabilities["WAIT"])
         for board in boards().values():
             self.assertGreater(continuation(Frozen("exact", {}),1.0)(initial(board)),0)
+
+    def test_forward_mass_matches_backward_sum_with_three_outcomes(self):
+        s = initial(boards()["short"])
+        for clock in ("exact", "pooled", "tail4"):
+            policy = Frozen(clock, {key(observe(s), clock): ("E",)})
+            for epsilon in (0, 0.02, 1):
+                masses = terminal_mass(s, policy, epsilon)
+                self.assertAlmostEqual(sum(masses.values()), 1.0, places=13)
+                self.assertTrue(all(p > 0 for p in masses.values()))
+                self.assertAlmostEqual(masses[WON], continuation(policy, epsilon)(s), places=13)
+        for example in cases():
+            end = example["trace"].last
+            self.assertEqual(terminal_mass(end, policy, 0.02)[end.status], 1)
+
+    def test_probability_forward_rejects_impossible_or_duplicate_preferences(self):
+        start = initial(boards()["medium"])
+        for actions in ((), ("PICK",), ("E", "E")):
+            policy = Frozen("exact", {key(observe(start), "exact"): actions})
+            with self.assertRaises(ValueError):
+                terminal_mass(start, policy, 0.02)

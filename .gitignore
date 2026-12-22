@@ -8,7 +8,7 @@ __pycache__/
 *.log
 *.lock
 .local/
-02_CounterfactualRL.md
+[0-9][0-9]_*.md
 NIGHT.md
 MORNING.md
 QUEUE.md

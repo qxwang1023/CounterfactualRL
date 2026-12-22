@@ -19,9 +19,10 @@ from lab.analysis import parameters, require, summarize_cell
 from lab.evidence import policy_at
 from lab.measure import uniforms
 from lab.oracle import Oracle
-from lab.publication import locate
+from lab.probability import terminal_mass
+from lab.publication import locate, save_table
 from lab.resources import peak_mib
-from lab.runner import job_path, jobs, verify_record
+from lab.runner import job_path, jobs, remaining, verify_record
 from lab.storage import canonical, digest, read, write
 from lab.world import JAM, WON, Board, initial, legal, step
 
@@ -82,12 +83,14 @@ def checked_area(record, axis, cfg, summary):
             require(p["branch_starts"] == p["simulated"], "one-step branch count")
 
 
-def audit_profile(folder: Path, deadline: float, baseline: dict):
+def audit_profile(folder: Path, deadline: float, baseline: dict, probabilities: list):
     info = parameters(folder)
     cfg = info["config"]
     maps = {k: Board.from_dict(v) for k,v in info["maps"].items()}
     solvers = {name: Oracle(board) for name,board in maps.items()}
     tally = Counter()
+    comparison = Counter()
+    errors = []
     working = hashlib.sha256()
     costs, times = [], []
     data_hashes = {}
@@ -138,16 +141,32 @@ def audit_profile(folder: Path, deadline: float, baseline: dict):
             tally["endpoints"] += 1
             tally["episodes_replayed"] += cfg["episodes"]
             tally["steps_replayed"] += check_endpoint(board,graph,r,cfg,axis,draws)
+            masses = terminal_mass(initial(board), policy_at(r, axis), cfg["eval_epsilon"])
+            probability = masses[WON]
+            observed = row["rate"]
+            hit, over = observed >= cfg["threshold"], probability >= cfg["threshold"]
+            comparison["sample_only"] += hit and not over
+            comparison["probability_only"] += over and not hit
+            comparison["both"] += hit and over
+            comparison["neither"] += not hit and not over
+            errors.append(abs(observed - probability))
+            axes = [a for a, v in r["views"].items() if r["points"][v[-1]]["real"] == cost]
+            probabilities.append(dict(run=folder.name, profile=cfg["name"], map=name, seed=seed,
+                raw_method=r["method"], axes="+".join(sorted(axes)), real=cost, sim=row["sim"],
+                sampled=observed, **masses))
         costs.append(durations["training"][-1])
     return dict(profile=cfg["name"], run=folder.name, signature=info["signature"],
                 scientific_digest=working.hexdigest(), counts=dict(tally),
-                cell_s=round(fsum(times),6), max_cell_s=round(max(times),6), train_s=round(fsum(costs),6))
+                cell_s=round(fsum(times),6), max_cell_s=round(max(times),6), train_s=round(fsum(costs),6),
+                post_study=dict(threshold=cfg["threshold"], **comparison,
+                    mean_absolute_error=fsum(errors)/len(errors), max_absolute_error=max(errors)))
 
 
 def main():
-    limit = perf_counter()+165
+    limit = perf_counter() + min(165, remaining(ROOT, 3))
     baseline = {}
     results = []
+    probabilities = []
     for profile in ("study","logged","clockcheck"):
         folder = locate(profile)
         if folder is None:
@@ -155,9 +174,10 @@ def main():
                 raise SystemExit("no complete study")
             print(profile,"not present")
             continue
-        result = audit_profile(folder,limit,baseline)
+        result = audit_profile(folder,limit,baseline,probabilities)
         results.append(result)
         print(canonical(result),flush=True)
+    save_table(ROOT/"report/endpoint-probabilities.csv", probabilities)
     write(ROOT/"report/audit.json",dict(profiles=results),pretty=True)
     print("verified",len(results),"profiles, peak MiB",peak_mib())
 

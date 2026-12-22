@@ -127,6 +127,7 @@ p { color: var(--muted) }
 .lower-heading { margin: 32px 0 14px }
 .lower-heading p { font-size: 14px }
 .tablebox { border: 1px solid var(--line); background: white; overflow-x: auto; border-radius: 12px }
+.drift svg { display: block; width: 100%; height: auto; min-width: 740px }
 table { width: 100%; border-spacing: 0; font-size: 14px; white-space: nowrap }
 th, td { text-align: right; padding: 12px clamp(11px,1.4vw,20px); vertical-align: middle }
 th { background: #eaf1f7; font-size: 13px; font-weight: 620; color: #425b74 }

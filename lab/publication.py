@@ -202,7 +202,7 @@ def assemble(folder: Path, root: Path = ROOT) -> dict:
     return payload
 
 
-def page(payload: dict) -> str:
+def page(payload: dict, *, panel="") -> str:
     # All script and style dependencies are inlined for ordinary file:// browsing.
     def asset(name):
         return (ROOT / "web" / name).read_text(encoding="utf-8")
@@ -211,7 +211,7 @@ def page(payload: dict) -> str:
     safe = canonical(payload).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     return (template.replace("@@STYLE@@", asset("style.css"))
             .replace("@@ENGINE@@", asset("engine.js")).replace("@@APP@@", scripts)
-            .replace("@@DATA@@", safe))
+            .replace("@@DIAGNOSTIC@@", panel).replace("@@DATA@@", safe))
 
 
 def save_table(path: Path, rows):

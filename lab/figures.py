@@ -42,6 +42,69 @@ def interval(delta):
     return f"{signed(delta['mean'])}   [{signed(delta['low'])}, {signed(delta['high'])}]"
 
 
+def drift(evidence, zh):
+    """Exact whole-policy values and categorical greedy actions on one training interval."""
+    early, late = evidence["checkpoints"]
+    first = early["real"] + early["replayed"]
+    last = late["real"] + late["replayed"]
+    path = evidence["probability_by_update"]
+    flips = [r for r in evidence["row_updates"] if "p_before" in r]
+    change = flips[-1]
+    label = ({"N": "向上", "S": "向下", "W": "向左", "WAIT": "等待"} if zh else
+             {"N": "North", "S": "South", "W": "West", "WAIT": "Wait"})
+    color = {"N": "#00715a", "S": "#bd394c", "W": "#995f0b", "WAIT": "#455e78"}
+    title = (f"最后 {last-first:,} 次更新，路口首选变了 {len(flips)} 次" if zh else
+             f"The preferred turn changed {len(flips)} times in the last {last-first:,} updates")
+    subtitle = ("长图 B2  ·  种子 106  ·  固定总转移。每次更新后，从起点按冻结策略递推整局胜率。"
+                if zh else "B2 on the long route, seed 106, total budget. Success probability from the start after each update.")
+    svg = start(1120, 570, title, subtitle)
+    svg += [text(37, 45, title, 25, weight=700), text(37, 76, subtitle, 15, MUTED)]
+    left, width, top, h = 100, 956, 112, 184
+    x = lambda step: left+width*(step-first)/(last-first)
+    y = lambda p: top+h*(1-p)
+    for i in range(6):
+        yy = y(i/5)
+        svg += [line(left, yy, left+width, yy, "#99aeba" if i==4 else LINE, 1, "6 5" if i==4 else ""),
+                text(left-16, yy+5, f"{i*20}%", 13, MUTED, anchor="end")]
+    points = [f"M{left} {y(path[0]):.3f}"]
+    for i in range(1, len(path)):
+        if path[i] != path[i-1]:
+            points.append(f"H{x(first+i):.3f}V{y(path[i]):.3f}")
+    points.append(f"H{left+width}")
+    d = " ".join(points)
+    svg += [f'<path d="{d} V{top+h}H{left}Z" fill="#e8effd" fill-opacity=".64"/>',
+            f'<path d="{d}" fill="none" stroke="#2b55bd" stroke-width="2.1" stroke-linejoin="round"/>']
+    for index, a in enumerate(label):
+        yy = 329 + index * 22
+        svg += [line(left, yy, left+width, yy, "#eaf0f5", 9),
+                text(left-16, yy+4, label[a], 14, color[a], 600, "end")]
+    timeline = [(first, early["preferred"]), *((r["update"], r["new"]) for r in flips)]
+    for i, (tick, choices) in enumerate(timeline):
+        end = timeline[i+1][0] if i+1 < len(timeline) else last
+        for a in choices:
+            yy = 329 + list(label).index(a) * 22
+            svg.append(f'<rect x="{x(tick):.2f}" y="{yy-6}" width="{x(end)-x(tick):.2f}" '
+                       f'height="12" rx="1.5" fill="{color[a]}"/>')
+    xx = x(change["update"])
+    svg.append(line(xx, top-5, xx, 405, "#bd394c", 1.4, "4 4"))
+    for p in (change["p_before"], change["p_after"]):
+        svg.append(dot(xx, y(p), 4.5, "#bd394c"))
+    for i in range(6):
+        tick = first+(last-first)*i//5
+        svg.append(text(x(tick), 429, f"{tick:,}", 13, MUTED, anchor="middle"))
+    svg.append(text(left+width/2, 454, "累计 Q 更新次数" if zh else "Cumulative Q updates",
+                    14, MUTED, anchor="middle"))
+    turning = (f"第 {change['update']:,} 次更新" if zh else f"Update {change['update']:,}")
+    shift = f"{label[change['old'][0]]}  →  {label[change['new'][0]]}"
+    percent = f"{change['p_before']:.2%}  →  {change['p_after']:.2%}"
+    svg += [line(37, 471, 1083, 471), text(37, 506, turning, 19, INK, 700),
+            text(305, 506, shift, 19, INK, 600), text(1082, 506, percent, 21, "#a52c41", 700, "end")]
+    note = ("色带标明第 2 步在路口的首选。红点标明最后一次切换前后的整局胜率。此图为单个样例的事后诊断。"
+            if zh else "Bands show the preferred action at step 2. Red dots mark the last switch. Post-study analysis of one run.")
+    svg.append(text(37, 543, note, 14, MUTED))
+    return "\n".join(svg+["</g></svg>"])+"\n"
+
+
 def curves(study, zh):
     cfg = study["config"]
     title = "同样的学习器，两种预算" if zh else "One-step learning under two budgets"

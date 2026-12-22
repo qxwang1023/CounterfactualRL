@@ -28,9 +28,9 @@ def payload(path):
     return json.loads(html.split('<script type="application/json" id="payload">',1)[1].split("</script>",1)[0])
 
 
-def fixture(data):
+def fixture(data, *, include_layouts=True):
     out = dict(maps=data["maps"], layouts=[], examples=[], draws=data["draws"])
-    for saved in data["maps"].values():
+    for saved in data["maps"].values() if include_layouts else ():
         board = Board.from_dict(saved)
         o = Oracle(board)
         states = []
@@ -62,5 +62,24 @@ if __name__ == "__main__":
     page = ROOT / "report/index.html"
     data = payload(page)
     check = fixture(data)
+    seen = set()
+    def unique(item, policies):
+        signature = canonical([item["trace"], policies[item["policy"]]])
+        if signature in seen:
+            return False
+        seen.add(signature)
+        return True
+    for item in data["cases"]:
+        unique(item, data["policies"])
+    for name in ("branch", "manual", "drift"):
+        path = ROOT / "report" / f"{name}.html"
+        if not path.exists():
+            continue
+        companion = payload(path)
+        if data["maps"] != companion["maps"] or data["draws"] != companion["draws"]:
+            raise ValueError(f"outdated maps or random tape in {name}")
+        companion["cases"] = [case for case in companion["cases"]
+                              if unique(case, companion["policies"])]
+        check["examples"].extend(fixture(companion, include_layouts=False)["examples"])
     subprocess.run([node, "--single-threaded", "tests/check_engine.js"], cwd=ROOT, check=True,
                    input=canonical(check).encode("utf-8"), timeout=100)
