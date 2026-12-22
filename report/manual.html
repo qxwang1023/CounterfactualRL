@@ -398,7 +398,7 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
     <div class="tablebox">
       <table id="options">
         <caption class="sr">全部替代动作的照旧结局、可行性及冻结策略样本</caption>
-        <thead><tr><th>动作</th><th>照旧结局</th><th>重规划</th><th>最少步数</th><th>冻结策略成功</th><th>配对变化</th></tr></thead>
+        <thead><tr><th>动作</th><th>照旧结局</th><th>重规划</th><th>最少步数</th><th>冻结策略成功</th><th>配对变化</th><th>策略概率</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
@@ -434,7 +434,7 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
     <div class="lower-heading"><div><h2>同一预算下的结果</h2><p id="metricNote"></p></div></div>
     <div class="tablebox"><table id="performance">
       <caption class="sr">末端成功率、归一化面积、首次达标和失误率</caption>
-      <thead><tr><th>方法</th><th>末端成功率</th><th>归一化面积</th><th>达到 80%</th><th>首次达标中位数</th><th>关键失误率</th></tr></thead>
+      <thead><tr><th>方法</th><th>末端成功率</th><th>归一化面积</th><th>曾达 80%</th><th>末端达 80%</th><th>首次达标中位数</th><th>关键失误率</th></tr></thead>
       <tbody></tbody>
     </table></div>
     <p class="footnote">均值与样本标准差以独立训练种子为单位。三图平均时先在种子内等权平均。达标分母是地图与种子组合数，中位数只含达标组合。末端关键失误率以动作前仍有解的决策为分母。</p>
@@ -468,6 +468,7 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
           <li>替换这一步。照旧轨迹逐项执行剩余的原动作。动作耗尽时仍在进行就标为未完成。无效操作仍会消耗一步。</li>
           <li>重规划轨迹从替换后的状态出发，寻找最短可行路径。如果已经无解或时间不足，就停在分叉后并给出原因。</li>
           <li>冻结策略再从同一状态尝试 96 次。所有候选共用相同的随机数，每次按固定探索率和随机并列规则选动作。此数值是特定策略的样本成功率。</li>
+          <li>“策略概率”用同一冻结策略递推。每一步按实际选中概率加权所有合法动作的后续胜率，抵达记 1，卡门和超时记 0。它是展示用的浮点计算，不参与训练或地图筛选。</li>
         </ol>
       </section>
       <section><h2>为什么是这一步</h2>
@@ -672,12 +673,34 @@ const KeyWorld = (() => {
     const rows = new Map();
     for (const [x,y,key,door,latch,left,best] of data.rows)
       rows.set(pose({x,y,key,door,latch})+"/"+left,best);
-    return (s, allowed, epsilon, u, tie) => {
+    function preferred(s, allowed) {
       const t = data.clock === "tail4" ? Math.min(s.left,5) : data.clock === "exact" ? s.left : -1;
-      const best = rows.get(pose(s)+"/"+t) || allowed;
-      const options = u < epsilon ? allowed : best;
+      return rows.get(pose(s)+"/"+t) || allowed;
+    }
+    const choose = (s, allowed, epsilon, u, tie) => {
+      const options = u < epsilon ? allowed : preferred(s,allowed);
       return options[Math.floor(tie * options.length)];
     };
+    choose.preferred=preferred;
+    return choose;
+  }
+  function continuation(graph, act, epsilon) {
+    const memo=new Map();
+    function value(s) {
+      if (s.status!=="live") return s.status==="won" ? 1 : 0;
+      const k=stateKey(s);
+      if (memo.has(k)) return memo.get(k);
+      const legal=graph.legal(s), top=act.preferred(s,legal);
+      let p=0;
+      for (const a of legal) {
+        const mass=epsilon/legal.length+(top.includes(a) ? (1-epsilon)/top.length : 0);
+        p+=mass*value(step(graph.board,s,a).after);
+      }
+      const bounded=Math.min(1,Math.max(0,p));
+      memo.set(k,bounded);
+      return bounded;
+    }
+    return value;
   }
   function outcomes(s, graph, act, epsilon, draws) {
     return draws.map(path => {
@@ -713,7 +736,7 @@ const KeyWorld = (() => {
     return {decision:diagnose(tr,graph)[t-1], candidates};
   }
   return {actions, version, initial, step, Graph, play, exportTrace, restore, diagnose,
-          branch, policy, compare, same, stateKey};
+          branch, policy, continuation, compare, same, stateKey};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = KeyWorld;
 </script>
@@ -832,7 +855,8 @@ const LabStudy = (() => {
   const layouts={all:"三图平均",short:"短延迟",medium:"中延迟",long:"长延迟"};
   const fmt = x => x.toLocaleString("zh-CN",{maximumFractionDigits:1});
   const pct = x => (100*x).toFixed(1)+"%";
-  const sign = x => (x>0 ? "+" : x<0 ? "−" : "")+Math.abs(x).toFixed(3);
+  const area = x => x>0 && x<0.001 ? x.toPrecision(2) : x.toFixed(3);
+  const sign = x => (x>0 ? "+" : x<0 ? "−" : "")+area(Math.abs(x));
   const dot = k => '<i class="swatch" style="--line-color:'+colors[k[0]]+'"></i>';
   const shortName = m => m+" "+label[m[0]];
   const number = (v,sd,format) => format(v)+(sd === null ? "" : '<small>± '+format(sd)+'</small>');
@@ -865,8 +889,9 @@ const LabStudy = (() => {
       document.querySelector("#performance tbody").innerHTML=active.map(m => {
         const r=rows[m];
         return '<tr><td>'+dot(m)+' '+shortName(m)+'</td><td>'+number(r.rate,r.rate_sd,pct)+'</td><td>'+
-          number(r.auc,r.auc_sd,v=>v.toFixed(3))+'</td><td>'+r.reached+" / "+r.n+
-          '</td><td>'+(r.median_first===null ? "未达标" : fmt(r.median_first))+'</td><td>'+
+          number(r.auc,r.auc_sd,area)+'</td><td>'+r.reached+" / "+r.n+
+          '</td><td>'+r.end_reached+" / "+r.n+'</td><td>'+
+          (r.median_first===null ? "未达标" : fmt(r.median_first))+'</td><td>'+
           number(r.error,r.error_sd,pct)+'</td></tr>';
       }).join("");
       document.querySelector("#costs tbody").innerHTML=active.map(m => {
@@ -976,10 +1001,15 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
   const levels = {short:"短延迟",medium:"中延迟",long:"长延迟"};
   const labels = ["原轨迹","照旧回放","重新规划"];
   const allCases = [...data.cases];
-  let example, original, graph, evidence, decisions, frozen, critical, t, alt;
+  let example, original, graph, evidence, decisions, frozen, probability, exact, critical, t, alt;
   let traces = [], frame = 0, end = 0, timer = null, chart = null;
   const optionCache = new Map();
   const pct = x => (x*100).toFixed(1)+"%";
+  const precise = x => {
+    if (x===0 || x===1) return x*100+"%";
+    if (x<0.0001) return (x*100).toPrecision(3)+"%";
+    return x>0.99995 ? ">99.99%" : (x*100).toFixed(2)+"%";
+  };
   const plain = value => value === null ? "无路" : String(value);
   const distance = row => row.distance === null ? "无可达路径" :
     (row.distance === 0 ? "已抵达" : "最少需 "+row.distance+" 步");
@@ -1111,6 +1141,10 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
     } else {
       comment = "原动作后剩 "+actual.left+" 步，"+distance(actual)+"。";
     }
+    if (!same && !["critical","already_unreachable"].includes(row.kind)) {
+      if (next.same_state) summary="等效动作";
+      else if (next.suffix==="won" && !next.changed) summary="结局相同";
+    }
     if (same) comment += "动作未改，照旧轨迹与原轨迹逐步相同。";
     else if (next.same_state) comment += "两个动作到达完全相同的快照，照旧结局一致。";
     else if (next.viable) {
@@ -1118,11 +1152,12 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
         (next.suffix === "won" ? (next.changed ? "，改变原结局。" : "，结局不变。") : "，重规划可成功。");
     } else comment += "改为"+names[alt]+"后"+distance(next)+"，在剩余预算内不可行。";
     $("proof").dataset.kind = row.kind;
-    html("proof","<strong>"+summary+"</strong><span>"+comment+"</span>");
+    html("proof","<strong>"+summary+"</strong><span>"+comment+" 冻结策略成功 "+
+      next.wins+" / "+next.n+"，递推概率 "+precise(exact[alt])+"。</span>");
     const policy = data.policies[example.policy];
     text("policyInfo",policy.label+"，探索率 "+pct(policy.epsilon)+"。选择任一行可同步更新地图。");
     text("policyNote","冻结策略从替换后的状态继续。每个候选共用 "+next.n+
-      " 组随机数。配对变化中的加号表示原先失败而替换后成功，减号表示相反。虚线按钮代表无效动作，仍耗一步。");
+      " 组随机数。加号表示替换后由败转胜，减号表示由胜转败。策略概率逐步加权全部合法后续，抽样零胜也可能有非零概率。虚线按钮代表无效动作，仍耗一步。");
     const tab = document.querySelector("#options tbody");
     const wasRow = tab.contains(document.activeElement);
     tab.innerHTML = W.actions.map(a => {
@@ -1133,7 +1168,8 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
         '</td><td>'+status[v.suffix]+(v.changed?'<small>改变</small>':"")+
         '</td><td class="'+(v.viable?"ok":"bad")+'">'+(v.viable?"可达":"不可行")+
         '</td><td>'+plain(v.distance)+'</td><td><span class="ratio"><span class="meter"><i style="width:'+
-        pct(v.wins/v.n)+'"></i></span>'+v.wins+" / "+v.n+'</span></td><td>+'+v.gains+'　−'+v.losses+'</td></tr>';
+        pct(v.wins/v.n)+'"></i></span>'+v.wins+" / "+v.n+'</span></td><td>+'+v.gains+'　−'+v.losses+
+        '</td><td>'+precise(exact[a])+'</td></tr>';
     }).join("");
     if (wasRow) tab.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
   }
@@ -1151,6 +1187,7 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
     if (!optionCache.has(t)) optionCache.set(t, W.compare(original,t,graph,frozen,
       data.policies[example.policy].epsilon,data.draws));
     evidence=optionCache.get(t);
+    exact=Object.fromEntries(W.actions.map(a=>[a,probability(W.step(original.board,original.states[t-1],a).after)]));
     const row=evidence.decision;
     const fallback = row.alternatives.find(a => !evidence.candidates[a].same_state && a!=="WAIT")
       || row.alternatives[0] || graph.legal(original.states[t-1]).find(a => a!==row.action) || "WAIT";
@@ -1163,6 +1200,7 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
     original=W.restore(example.trace,data.maps);
     graph=new W.Graph(original.board);
     frozen=W.policy(data.policies[example.policy].data);
+    probability=W.continuation(graph,frozen,data.policies[example.policy].epsilon);
     decisions=W.diagnose(original,graph);
     critical=decisions.reduce((found,d) => d.kind==="critical" ? d.t : found, null);
     text("source",example.origin); $("source").classList.toggle("learned",example.origin==="学得策略");
@@ -1241,7 +1279,7 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
   $("saveComparison").onclick=() => download("decision-"+t+".json",{
     trace:W.exportTrace(original), step:t, replacement:alt,
     policy:data.policies[example.policy], interventionSeed:data.tapeSeed,
-    samples:data.draws.length, horizon:data.draws[0].length, ...evidence
+    samples:data.draws.length, horizon:data.draws[0].length, probabilities:exact, ...evidence
   });
   $("load").onclick=() => $("file").click();
   $("file").onchange=event => loadFile(event.target.files[0]);

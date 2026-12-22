@@ -17,9 +17,10 @@ sys.path.insert(0, str(ROOT))
 from lab.evidence import compare
 from lab.learn import Frozen
 from lab.oracle import Oracle
+from lab.probability import continuation
 from lab.replay import branch, restore
 from lab.storage import canonical
-from lab.world import ACTIONS, Board, State, legal
+from lab.world import ACTIONS, Board, State, legal, step
 
 
 def payload(path):
@@ -43,11 +44,13 @@ def fixture(data):
         graph = Oracle(tr.last.board)
         policy = data["policies"][c["policy"]]
         frozen = Frozen.from_data(policy["data"])
+        probability = continuation(frozen,policy["epsilon"])
         steps = []
         for t in range(1, len(tr.actions)+1):
             scores = compare(tr, t, graph, frozen, policy["epsilon"], data["draws"])
             pairs = {a: [r.actions for r in branch(tr, t, a, graph)] for a in ACTIONS}
-            steps.append(dict(t=t, proof=scores, substitutions=pairs))
+            exact = {a: probability(step(tr.states[t-1],a).after) for a in ACTIONS}
+            steps.append(dict(t=t, proof=scores, substitutions=pairs, exact=exact))
         out["examples"].append(dict(trace=c["trace"], policy=policy, steps=steps))
     return out
 

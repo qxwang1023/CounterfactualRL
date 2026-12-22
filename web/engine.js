@@ -174,12 +174,34 @@ const KeyWorld = (() => {
     const rows = new Map();
     for (const [x,y,key,door,latch,left,best] of data.rows)
       rows.set(pose({x,y,key,door,latch})+"/"+left,best);
-    return (s, allowed, epsilon, u, tie) => {
+    function preferred(s, allowed) {
       const t = data.clock === "tail4" ? Math.min(s.left,5) : data.clock === "exact" ? s.left : -1;
-      const best = rows.get(pose(s)+"/"+t) || allowed;
-      const options = u < epsilon ? allowed : best;
+      return rows.get(pose(s)+"/"+t) || allowed;
+    }
+    const choose = (s, allowed, epsilon, u, tie) => {
+      const options = u < epsilon ? allowed : preferred(s,allowed);
       return options[Math.floor(tie * options.length)];
     };
+    choose.preferred=preferred;
+    return choose;
+  }
+  function continuation(graph, act, epsilon) {
+    const memo=new Map();
+    function value(s) {
+      if (s.status!=="live") return s.status==="won" ? 1 : 0;
+      const k=stateKey(s);
+      if (memo.has(k)) return memo.get(k);
+      const legal=graph.legal(s), top=act.preferred(s,legal);
+      let p=0;
+      for (const a of legal) {
+        const mass=epsilon/legal.length+(top.includes(a) ? (1-epsilon)/top.length : 0);
+        p+=mass*value(step(graph.board,s,a).after);
+      }
+      const bounded=Math.min(1,Math.max(0,p));
+      memo.set(k,bounded);
+      return bounded;
+    }
+    return value;
   }
   function outcomes(s, graph, act, epsilon, draws) {
     return draws.map(path => {
@@ -215,6 +237,6 @@ const KeyWorld = (() => {
     return {decision:diagnose(tr,graph)[t-1], candidates};
   }
   return {actions, version, initial, step, Graph, play, exportTrace, restore, diagnose,
-          branch, policy, compare, same, stateKey};
+          branch, policy, continuation, compare, same, stateKey};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = KeyWorld;

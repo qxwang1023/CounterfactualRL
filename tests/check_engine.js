@@ -19,6 +19,7 @@ for (const entry of fixture.examples) {
   const tr=W.restore(entry.trace,fixture.maps);
   const graph=new W.Graph(tr.board);
   const policy=W.policy(entry.policy.data);
+  const probability=W.continuation(graph,policy,entry.policy.epsilon);
   const snapshot=JSON.stringify(tr);
   assert.deepEqual(W.exportTrace(tr),entry.trace);
   for (const item of entry.steps) {
@@ -28,6 +29,8 @@ for (const entry of fixture.examples) {
     assert.deepEqual(scores,item.proof);
     for (const a of W.actions) {
       const {suffix,replan}=W.branch(tr,t,a,graph);
+      const p=probability(suffix.states[t]);
+      assert.ok(Math.abs(p-item.exact[a])<=1e-12*Math.max(p,item.exact[a],1e-100));
       assert.deepEqual(suffix.actions,item.substitutions[a][0]);
       assert.deepEqual(replan.actions,item.substitutions[a][1]);
       assert.deepEqual(W.restore(W.exportTrace(suffix),fixture.maps),suffix);

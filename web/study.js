@@ -7,7 +7,8 @@ const LabStudy = (() => {
   const layouts={all:"三图平均",short:"短延迟",medium:"中延迟",long:"长延迟"};
   const fmt = x => x.toLocaleString("zh-CN",{maximumFractionDigits:1});
   const pct = x => (100*x).toFixed(1)+"%";
-  const sign = x => (x>0 ? "+" : x<0 ? "−" : "")+Math.abs(x).toFixed(3);
+  const area = x => x>0 && x<0.001 ? x.toPrecision(2) : x.toFixed(3);
+  const sign = x => (x>0 ? "+" : x<0 ? "−" : "")+area(Math.abs(x));
   const dot = k => '<i class="swatch" style="--line-color:'+colors[k[0]]+'"></i>';
   const shortName = m => m+" "+label[m[0]];
   const number = (v,sd,format) => format(v)+(sd === null ? "" : '<small>± '+format(sd)+'</small>');
@@ -40,8 +41,9 @@ const LabStudy = (() => {
       document.querySelector("#performance tbody").innerHTML=active.map(m => {
         const r=rows[m];
         return '<tr><td>'+dot(m)+' '+shortName(m)+'</td><td>'+number(r.rate,r.rate_sd,pct)+'</td><td>'+
-          number(r.auc,r.auc_sd,v=>v.toFixed(3))+'</td><td>'+r.reached+" / "+r.n+
-          '</td><td>'+(r.median_first===null ? "未达标" : fmt(r.median_first))+'</td><td>'+
+          number(r.auc,r.auc_sd,area)+'</td><td>'+r.reached+" / "+r.n+
+          '</td><td>'+r.end_reached+" / "+r.n+'</td><td>'+
+          (r.median_first===null ? "未达标" : fmt(r.median_first))+'</td><td>'+
           number(r.error,r.error_sd,pct)+'</td></tr>';
       }).join("");
       document.querySelector("#costs tbody").innerHTML=active.map(m => {

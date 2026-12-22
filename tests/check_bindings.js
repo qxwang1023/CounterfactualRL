@@ -123,6 +123,13 @@ async function check(){
     click("budget","axis","total"); assert.match(el("chart").innerHTML,/真实与模拟转移总数/);
     change("count","4"); assert.match(el("series").innerHTML,/R4/);
     change("layout","long"); assert.match(el("chartTitle").textContent,/长延迟/);
+    change("count","2");
+    const b2=study.views.total.long.rows.B2;
+    const b2Row=lineItems["#performance tbody"].innerHTML.split("</tr>").find(row=>row.includes("B2 回放"));
+    assert.ok(b2Row.includes('<td>'+b2.reached+" / "+b2.n+'</td><td>'+b2.end_reached+" / "+b2.n+'</td>'));
+    assert.ok(b2.end_reached<=b2.reached);
+    assert.ok(!b2Row.includes("undefined"));
+    change("count","4");
     const before=el("chart").innerHTML;
     click("series","curve","M4"); assert.notEqual(el("chart").innerHTML,before);
     el("probe").oninput({target:{value:"3"}}); assert.match(el("probeLabel").textContent,/1,800/);

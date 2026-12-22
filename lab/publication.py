@@ -9,6 +9,7 @@ from .analysis import AXES, extremes, group, load_run, paired, parameters, requi
 from .evidence import TAPE_SEED, compare, diagnostic_draws, episodes, policy_at
 from .learn import Frozen
 from .oracle import Oracle
+from .probability import after_actions
 from .replay import cases, critical
 from .runner import job_path, jobs
 from .storage import atomic, canonical, digest, read, write
@@ -58,7 +59,9 @@ def aggregate(cfg: dict, rows: list[dict]) -> dict:
         for level in ("all", *cfg["maps"]):
             selected = [r for r in rows if r["axis"] == axis and (level == "all" or r["map"] == level)]
             methods = {name: cells for (name,), cells in group(selected, "method").items()}
-            stats = {name: summary(cells) for name, cells in methods.items()}
+            stats = {name: dict(summary(cells), end_reached=sum(
+                       r["rate"] >= cfg["threshold"] for r in cells))
+                     for name, cells in methods.items()}
             effects = {f"{x}-{y}": paired(methods[x], methods[y]) for x, y in PAIRS
                        if x in methods and y in methods}
             result[axis][level] = dict(rows=stats, pairs=effects)
@@ -166,8 +169,13 @@ def supplements(study: dict, root: Path):
                             real={k: summary(v) for (k,), v in by.items()})
         if name == "logged":
             effect = paired(by["M4",], by["C4",])
+            shared = paired(by["C1",], by["B1",])
+            source[name]["C1-B1"] = shared
             source[name]["M4-C4"] = effect
             online = study["views"]["real"]["all"]["pairs"]["M4-C4"]
+            checks.append(f"同为固定真实步，改用 A 的共同输入后，C1 减 B1 的面积差为 {shared['mean']:+.3f}，"
+                          f"95% 区间 [{shared['low']:+.3f}, {shared['high']:+.3f}]。"
+                          + ("尚不能区分。" if shared['low'] <= 0 <= shared['high'] else ""))
             checks.append(f"固定真实步时，M4 减 C4 的面积差为 {online['mean']:+.3f}。"
                           f"改用 A 采集的同一批真实轨迹后，差值为 {effect['mean']:+.3f}，"
                           f"95% 区间 [{effect['low']:+.3f}, {effect['high']:+.3f}]。")
@@ -225,7 +233,7 @@ def build(root: Path = ROOT):
         return
     payload = assemble(folder, root)
     study = payload["study"]
-    from .figures import save as save_figures
+    from .figures import decision, save as save_figures
     save_figures(target, study)
     write(target / "summary.json", {k:v for k,v in study.items() if k != "observations"}, pretty=True)
     save_table(target / "metrics.csv", study["observations"])
@@ -246,7 +254,11 @@ def build(root: Path = ROOT):
     policy = payload["policies"][c["policy"]]
     proof = compare(tr, c["t"], Oracle(tr.last.board), Frozen.from_data(policy["data"]),
                     policy["epsilon"], payload["draws"])
-    write(target / "intervention.json", dict(case=c, proof=proof, policy=policy,
+    exact = after_actions(tr.states[c["t"]-1], Frozen.from_data(policy["data"]), policy["epsilon"])
+    if focus == "learned-error":
+        for zh, name in ((True,"decision.svg"), (False,"decision.en.svg")):
+            atomic(target / name, decision(c, proof, exact, zh))
+    write(target / "intervention.json", dict(case=c, proof=proof, policy=policy, probabilities=exact,
           seed=TAPE_SEED, samples=len(payload["draws"])), pretty=True)
     atomic(target / "branch.html", page(single))
     atomic(target / "index.html", page(payload))

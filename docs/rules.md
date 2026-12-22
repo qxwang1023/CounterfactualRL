@@ -26,8 +26,14 @@ Action t uses snapshot t minus one. Keep exactly that prefix and apply the repla
 
 A critical decision has a viable pre-state, at least one viable alternative and a nonviable actual next state. Report the last such decision. With these rules feasibility cannot return after it is lost. A later jam is evidence of failure, not necessarily the cause of losing feasibility. A recoverable detour consumes slack but admits a path. Two actions may leave the same next state or simply produce the same suffix outcome. A prefix already outside the budget gets its own label. An episode without a detected critical decision has no critical index.
 
+## Frozen-policy probability
+
+The display also integrates over the legal action tree. This is a post-study diagnostic. It changes neither the 96 paired samples nor the locked evaluation. At a live state, assign each legal action a mass of ε divided by the number of legal actions. Divide the remaining mass equally among Q-maximizers. An unseen row ties all legal choices. Set goal value to 1 and timeout or jam value to 0. The value of a live state is the weighted sum of its successors' values. Each edge spends one tick, so memoization is exact up to floating-point rounding. The replacement action is forced once before this calculation. A sample count of 0/96 can accompany a small positive probability.
+
 ## 中文速查
 
 起点为 S，进入 A 或 B 房时单向机关落锁，路口 J 和两个钥匙房都不能再次进入。先拾取才能离房。持任一把钥匙可过 T。与门 D 正交相邻时可以开门，错钥匙会卡门。踏进 G 即成功。每个动作耗一步并扣 0.01，撞墙或无法执行的操作同样耗时。抵达追加 1，卡门另扣 1。最后一步抵达或卡门均优先于超时，终止后重复动作零消耗。
 
 分叉发生在执行第 t 个动作之前。照旧回放耗尽后仍未终止，记为未完成。重规划按位置、库存、门和机关的有向图计算最短物理距离，再与剩余步数比较。冻结策略用同一组 96 条独立于训练的随机带评估各替代动作。可行性、照旧结局和策略成功率是三个不同问题。只有原本仍可行、存在可行替代、实际动作令成功不可达时，才记为关键失误。结论限于本规则和当前预算。
+
+另列策略递推概率，作为主评测之外的展示诊断。每个合法动作先分得 ε 除以合法动作数的概率，剩余概率由所有最大 Q 动作均分。未见状态的各动作并列。成功取 1，卡门和超时取 0，进行中的状态按各动作概率加权后续胜率。每一条边都耗时，因此可以缓存并在有限步内递推完成。只存在浮点舍入误差。

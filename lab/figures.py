@@ -131,6 +131,80 @@ def effects(study, zh):
     return "\n".join(svg+["</g></svg>"])+"\n"
 
 
+def decision(case, proof, probabilities, zh):
+    """Plot every action of the learned example with its true one-based index."""
+    from .oracle import Oracle
+    from .replay import branch, restore
+    original = restore(case["trace"])
+    step, action = case["t"], case["alt"]
+    same, plan = branch(original, step, action, Oracle(original.last.board))
+    actual = original.actions[step-1]
+    old, new = (proof["candidates"][k] for k in (actual,action))
+    old_name = {"N":"向上","E":"向右","S":"向下","W":"向左","PICK":"拾取","OPEN":"开门","WAIT":"等待"}
+    en_name = {"N":"up","E":"right","S":"down","W":"left","PICK":"pick","OPEN":"open","WAIT":"wait"}
+    jump = old_name if zh else en_name
+    seed = case["trace"]["seed"]
+    n = original.last.board.limit
+    title = f"第 {step} 步改变了什么" if zh else f"What changed at step {step}?"
+    description = (f"C1 学得策略，种子 {seed}。三条轨迹共享前 {step-1} 步，金色框标出分叉动作。"
+                   if zh else f"Learned C1 policy, seed {seed}. The first {step-1} actions match. Gold outlines mark the intervention.")
+    svg = start(1160, 474, title, description)
+    svg += [text(34, 44, title, 26, weight=700), text(34, 76, description, 15, MUTED)]
+    left, cell = 170, 815/n
+    svg.append(text(35, 120, "决策步" if zh else "Step", 14, MUTED, 600))
+    for t in range(1,n+1):
+        is_fork = t==step
+        svg.append(text(left+(t-.5)*cell,120,t,14,"#915907" if is_fork else MUTED,
+                        700 if is_fork else 400,"middle"))
+    caption = ["原轨迹","照旧回放","重新规划"] if zh else ["Original","Same suffix","Replanned"]
+    outcomes = ({"won":"抵达","jammed":"卡门","timeout":"超时","unfinished":"未完成"} if zh else
+                {"won":"Won","jammed":"Jammed","timeout":"Timeout","unfinished":"Unfinished"})
+    keys = ({"PICK":"取","OPEN":"开","WAIT":"等"} if zh else {"PICK":"P","OPEN":"O","WAIT":"Ⅱ"})
+    inks = ("#b33b36","#4056b9","#09715f")
+    fills = ("#fbece9","#eaeefc","#e2f5ee")
+    for i, tr in enumerate((original,same,plan)):
+        y = 155+i*55
+        svg.append(text(35,y+6,caption[i],17,inks[i],650))
+        for t, (a,event) in enumerate(zip(tr.actions,tr.transitions),1):
+            x = left+(t-.5)*cell
+            ink = MUTED if t<step else inks[i]
+            fill = "#edf2f6" if t<step else fills[i]
+            invalid = event.event=="invalid"
+            stroke = "#bc7803" if t==step else "#778da4" if invalid else "none"
+            dash = ' stroke-dasharray="3 3"' if invalid else ""
+            weight = 2.5 if t==step else 1
+            svg.append(f'<rect x="{x-cell/2+2}" y="{y-18}" width="{cell-4}" height="36" '
+                       f'rx="6" fill="{fill}" stroke="{stroke}" stroke-width="{weight}"{dash}/>')
+            if a in keys:
+                svg.append(text(x,y+5,keys[a],14,ink,550,"middle"))
+            else:
+                angle = {"E":0,"S":90,"W":180,"N":270}[a]
+                svg.append(f'<path transform="translate({x} {y}) rotate({angle})" d="M-8 0H8 M2 -6L8 0 2 6" '
+                           f'fill="none" stroke="{ink}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>')
+        finish = outcomes[tr.outcome]+(" · " if zh else " at ")+str(len(tr.actions))+(" 步" if zh else "")
+        svg.append(text(1005,y+5,finish,15,inks[i],650))
+    note = ("等为等待，取为拾取，开为开门。虚线框内动作无效，仍耗一步。"
+            if zh else "Ⅱ means wait, P pick and O open. Dashed boxes mark invalid actions that still consume a step.")
+    svg += [text(35,315,note,14,MUTED),line(35,337,1125,337)]
+    for i, (a, entry) in enumerate(((actual,old),(action,new))):
+        x = 35+i*360
+        heading = (("原动作" if not i else "替代动作")+"　"+jump[a] if zh else
+                   ("Original" if not i else "Replacement")+" · "+jump[a])
+        minimum = entry["distance"]
+        amount = "无路" if minimum is None else f"最短 {minimum} 步"
+        description = (f"剩 {entry['left']} 步，{amount}" if zh else
+                       f"{entry['left']} left, "+("no route" if minimum is None else f"{minimum} needed"))
+        svg += [text(x,374,heading,16,inks[0 if i==0 else 2],650),text(x,409,description,21,INK,650)]
+    v = probabilities[action]*100
+    prob = (f"{v:.7f}" if 1e-7 <= v < 1e-3 else f"{v:.3g}")+"%"
+    svg += [text(755,374,"替换后冻结 C1" if zh else "Frozen C1 after replacement",16,MUTED,650),
+            text(755,409,f"{new['wins']} / {new['n']}",21,INK,650),
+            text(855,409,("递推概率 " if zh else "Probability ")+prob,15,MUTED),
+            text(35,448,("样本按固定总转移下面积退步选取。可行路径与冻结策略的表现分别计算。" if zh else
+                 "Selected for a large loss at fixed total cost. Route feasibility and frozen-policy success are different quantities."),13,MUTED)]
+    return "\n".join(svg+["</g></svg>"])+"\n"
+
+
 def save(target, study):
     for name, fn in (("curves",curves), ("effects",effects)):
         for zh, ext in ((True,".svg"), (False,".en.svg")):

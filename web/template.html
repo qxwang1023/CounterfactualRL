@@ -91,7 +91,7 @@
     <div class="tablebox">
       <table id="options">
         <caption class="sr">全部替代动作的照旧结局、可行性及冻结策略样本</caption>
-        <thead><tr><th>动作</th><th>照旧结局</th><th>重规划</th><th>最少步数</th><th>冻结策略成功</th><th>配对变化</th></tr></thead>
+        <thead><tr><th>动作</th><th>照旧结局</th><th>重规划</th><th>最少步数</th><th>冻结策略成功</th><th>配对变化</th><th>策略概率</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
@@ -127,7 +127,7 @@
     <div class="lower-heading"><div><h2>同一预算下的结果</h2><p id="metricNote"></p></div></div>
     <div class="tablebox"><table id="performance">
       <caption class="sr">末端成功率、归一化面积、首次达标和失误率</caption>
-      <thead><tr><th>方法</th><th>末端成功率</th><th>归一化面积</th><th>达到 80%</th><th>首次达标中位数</th><th>关键失误率</th></tr></thead>
+      <thead><tr><th>方法</th><th>末端成功率</th><th>归一化面积</th><th>曾达 80%</th><th>末端达 80%</th><th>首次达标中位数</th><th>关键失误率</th></tr></thead>
       <tbody></tbody>
     </table></div>
     <p class="footnote">均值与样本标准差以独立训练种子为单位。三图平均时先在种子内等权平均。达标分母是地图与种子组合数，中位数只含达标组合。末端关键失误率以动作前仍有解的决策为分母。</p>
@@ -161,6 +161,7 @@
           <li>替换这一步。照旧轨迹逐项执行剩余的原动作。动作耗尽时仍在进行就标为未完成。无效操作仍会消耗一步。</li>
           <li>重规划轨迹从替换后的状态出发，寻找最短可行路径。如果已经无解或时间不足，就停在分叉后并给出原因。</li>
           <li>冻结策略再从同一状态尝试 96 次。所有候选共用相同的随机数，每次按固定探索率和随机并列规则选动作。此数值是特定策略的样本成功率。</li>
+          <li>“策略概率”用同一冻结策略递推。每一步按实际选中概率加权所有合法动作的后续胜率，抵达记 1，卡门和超时记 0。它是展示用的浮点计算，不参与训练或地图筛选。</li>
         </ol>
       </section>
       <section><h2>为什么是这一步</h2>

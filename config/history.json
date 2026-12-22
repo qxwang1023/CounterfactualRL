@@ -1,0 +1,520 @@
+{
+  "816632ddb7004043b588140a5474a65a9d392a6e80ec337cf70c2843262b7024": {
+    "file": "learn.py",
+    "base": "884ebe7db9d226058a355aabf65dc6643ca8c911fec4e8beda9c83b82a31d50d",
+    "changes": [
+      [
+        8,
+        9,
+        ""
+      ],
+      [
+        30,
+        33,
+        "    return (view.pose, view.left if clock == \"exact\" else -1)\n"
+      ],
+      [
+        77,
+        78,
+        "        if self.clock not in (\"exact\", \"pooled\"):\n"
+      ],
+      [
+        100,
+        101,
+        ""
+      ],
+      [
+        113,
+        114,
+        ""
+      ],
+      [
+        132,
+        141,
+        ""
+      ],
+      [
+        144,
+        145,
+        "    def __init__(self, board: Board, seed: int, params: Learning):\n"
+      ],
+      [
+        147,
+        153,
+        ""
+      ],
+      [
+        156,
+        157,
+        ""
+      ],
+      [
+        159,
+        210,
+        "    def tick(self):\n"
+      ],
+      [
+        212,
+        215,
+        "        action = self.q.act(observe(self.s), eps, self.rng)\n"
+      ],
+      [
+        216,
+        217,
+        "        self.q.update(sample)\n"
+      ],
+      [
+        218,
+        221,
+        ""
+      ],
+      [
+        226,
+        227,
+        ""
+      ],
+      [
+        230,
+        233,
+        "                    updates=self.q.updates, train_episodes=self.episodes, train_wins=self.wins)\n"
+      ]
+    ]
+  },
+  "4c8316e5b7209879002d1ed5e75c97000584166c82d024bfb87ec2419f9a3f14": {
+    "file": "design.py",
+    "base": "0ee17a415c79b06404f434c8a3e023175f8448f59a7cb4854d68dd45bfb3d84a",
+    "changes": [
+      [
+        17,
+        18,
+        "        if not re.fullmatch(r\"B[124]T?|[CDM][124]\", name):\n"
+      ]
+    ]
+  },
+  "df7a9fb366e8cb8da12dbdd47ab107a2cd50a6f30fdaecc957280ca6c5f6e901": {
+    "file": "measure.py",
+    "base": "fa74148de57c28253e9cffac1459670a4d5e06593b0534432037b79b12b5c95e",
+    "changes": [
+      [
+        9,
+        10,
+        "from .world import JAM, WON, Board, State, initial, step\n"
+      ],
+      [
+        31,
+        33,
+        "    With WAIT excluded as a sole rescue and legal actions enumerated in the BFS,\n    a feasible pre-state always has at least one legal successful first action.\n"
+      ],
+      [
+        63,
+        64,
+        "             diagnostics=True, guard=lambda: None) -> dict:\n"
+      ],
+      [
+        65,
+        66,
+        "    if method != \"A\":\n"
+      ],
+      [
+        68,
+        76,
+        ""
+      ],
+      [
+        80,
+        81,
+        "    trainer = Trainer(board, seed, Learning(**config[\"learning\"]))\n"
+      ],
+      [
+        82,
+        83,
+        ""
+      ],
+      [
+        89,
+        95,
+        "            trainer.tick()\n"
+      ],
+      [
+        100,
+        104,
+        "        score = evaluate(board, trainer.q.freeze(), config[\"eval_epsilon\"], draws, oracle)\n"
+      ],
+      [
+        106,
+        115,
+        "    return dict(method=method, seed=seed, points=points, views=views, q_hash=digest(trainer.q.values()),\n                policy=trainer.q.freeze().data(), nodes=oracle.expanded if oracle else 0,\n"
+      ]
+    ]
+  },
+  "2c663dd2b89a75cdbc536a2fbd42a46c311236fa8c1a1a6212b6d44637098239": {
+    "file": "runner.py",
+    "base": "49c90c61c1fffc57aa29c9a9516cc8ab7632d3a9cd265f797aa70a7adaa9419b",
+    "changes": [
+      [
+        15,
+        16,
+        ""
+      ],
+      [
+        106,
+        108,
+        ""
+      ],
+      [
+        170,
+        171,
+        ""
+      ],
+      [
+        199,
+        205,
+        ""
+      ],
+      [
+        206,
+        208,
+        "                output = run_cell(layouts[job[\"map\"]], job[\"seed\"], config, job[\"method\"], guard=guard)\n"
+      ],
+      [
+        220,
+        228,
+        "            if not quiet and (new <= 2 or new % 25 == 0 or skipped + new == len(tasks)):\n                print(f\"{new+skipped}/{len(tasks)}  {path.stem}  {elapsed:.3f}s\", flush=True)\n"
+      ]
+    ]
+  },
+  "40ed8f95efee439a90b68d810b4ca939a24385ea3da5f25b704f5044277727ba": {
+    "file": "learn.py",
+    "base": "884ebe7db9d226058a355aabf65dc6643ca8c911fec4e8beda9c83b82a31d50d",
+    "changes": [
+      [
+        30,
+        33,
+        "    return (view.pose, view.left if clock == \"exact\" else -1)\n"
+      ],
+      [
+        77,
+        78,
+        "        if self.clock not in (\"exact\", \"pooled\"):\n"
+      ],
+      [
+        100,
+        101,
+        ""
+      ],
+      [
+        113,
+        114,
+        ""
+      ],
+      [
+        150,
+        151,
+        ""
+      ],
+      [
+        156,
+        157,
+        ""
+      ],
+      [
+        178,
+        182,
+        "    def extra_updates(self, count: int):\n        for _ in range(count):\n            entry = self.draw()\n"
+      ],
+      [
+        183,
+        184,
+        "                self.q.update(entry.sample)\n"
+      ],
+      [
+        185,
+        191,
+        ""
+      ],
+      [
+        192,
+        208,
+        "                other = self.replace.choice(entry.alternatives)\n                self.q.update(experience(entry.sample.state, other))\n                self.sim += 1\n"
+      ],
+      [
+        209,
+        210,
+        "    def tick(self):\n"
+      ],
+      [
+        212,
+        215,
+        "        action = self.q.act(observe(self.s), eps, self.rng)\n"
+      ],
+      [
+        220,
+        221,
+        "            self.extra_updates(self.method.extra(self.real) - (self.sim + self.replays))\n"
+      ],
+      [
+        226,
+        227,
+        ""
+      ],
+      [
+        230,
+        233,
+        "                    updates=self.q.updates, train_episodes=self.episodes, train_wins=self.wins)\n"
+      ]
+    ]
+  },
+  "23380339b78ebeeb59a77804561d9f5a6f2def61ea474b829670f7043f4ab0b0": {
+    "file": "measure.py",
+    "base": "fa74148de57c28253e9cffac1459670a4d5e06593b0534432037b79b12b5c95e",
+    "changes": [
+      [
+        9,
+        10,
+        "from .world import JAM, WON, Board, State, initial, step\n"
+      ],
+      [
+        31,
+        33,
+        "    With WAIT excluded as a sole rescue and legal actions enumerated in the BFS,\n    a feasible pre-state always has at least one legal successful first action.\n"
+      ],
+      [
+        63,
+        64,
+        "             diagnostics=True, guard=lambda: None) -> dict:\n"
+      ],
+      [
+        65,
+        66,
+        "    if spec.family not in (\"A\", \"B\", \"C\", \"D\"):\n"
+      ],
+      [
+        68,
+        76,
+        ""
+      ],
+      [
+        82,
+        83,
+        ""
+      ],
+      [
+        89,
+        95,
+        "            trainer.tick()\n"
+      ],
+      [
+        100,
+        104,
+        "        score = evaluate(board, trainer.q.freeze(), config[\"eval_epsilon\"], draws, oracle)\n"
+      ],
+      [
+        106,
+        115,
+        "    return dict(method=method, seed=seed, points=points, views=views, q_hash=digest(trainer.q.values()),\n                policy=trainer.q.freeze().data(), nodes=oracle.expanded if oracle else 0,\n"
+      ]
+    ]
+  },
+  "b76c0aaa847ee329a3854d87ace68fe66ee6ba93f8194cd2e38159877aec598d": {
+    "file": "learn.py",
+    "base": "884ebe7db9d226058a355aabf65dc6643ca8c911fec4e8beda9c83b82a31d50d",
+    "changes": [
+      [
+        30,
+        33,
+        "    return (view.pose, view.left if clock == \"exact\" else -1)\n"
+      ],
+      [
+        77,
+        78,
+        "        if self.clock not in (\"exact\", \"pooled\"):\n"
+      ],
+      [
+        180,
+        182,
+        "        for _ in range(count):\n"
+      ],
+      [
+        195,
+        203,
+        "            self.q.update(sample)\n"
+      ],
+      [
+        206,
+        207,
+        "            continuation = (sample.after if self.method.family == \"M\"\n"
+      ],
+      [
+        209,
+        210,
+        "    def tick(self):\n"
+      ],
+      [
+        212,
+        215,
+        "        action = self.q.act(observe(self.s), eps, self.rng)\n"
+      ],
+      [
+        226,
+        227,
+        ""
+      ]
+    ]
+  },
+  "a765b8f254ae576ec1d21886fef03fc2bd90c83e8278be4c0980c215e19510f2": {
+    "file": "measure.py",
+    "base": "fa74148de57c28253e9cffac1459670a4d5e06593b0534432037b79b12b5c95e",
+    "changes": [
+      [
+        9,
+        10,
+        "from .world import JAM, WON, Board, State, initial, step\n"
+      ],
+      [
+        31,
+        33,
+        "    With WAIT excluded as a sole rescue and legal actions enumerated in the BFS,\n    a feasible pre-state always has at least one legal successful first action.\n"
+      ],
+      [
+        63,
+        64,
+        "             diagnostics=True, guard=lambda: None) -> dict:\n"
+      ],
+      [
+        65,
+        66,
+        "    if spec.family not in (\"A\", \"B\", \"C\", \"D\", \"M\"):\n"
+      ],
+      [
+        68,
+        76,
+        ""
+      ],
+      [
+        89,
+        95,
+        "            trainer.tick()\n"
+      ],
+      [
+        106,
+        113,
+        "    return dict(method=method, seed=seed, points=points, views=views, q_hash=digest(trainer.q.values()),\n"
+      ]
+    ]
+  },
+  "e37f99ea2262d6b13df9b379fe0586391e8aab005301d2cb0c144c0f7a01ec03": {
+    "file": "learn.py",
+    "base": "884ebe7db9d226058a355aabf65dc6643ca8c911fec4e8beda9c83b82a31d50d",
+    "changes": [
+      [
+        30,
+        33,
+        "    return (view.pose, view.left if clock == \"exact\" else -1)\n"
+      ],
+      [
+        77,
+        78,
+        "        if self.clock not in (\"exact\", \"pooled\"):\n"
+      ],
+      [
+        209,
+        210,
+        "    def tick(self):\n"
+      ],
+      [
+        212,
+        215,
+        "        action = self.q.act(observe(self.s), eps, self.rng)\n"
+      ],
+      [
+        226,
+        227,
+        ""
+      ]
+    ]
+  },
+  "80cce9bc1e6f3b8b92b7e408106706d4b297b56bc5d8cfde87bec7c1c7b4e61d": {
+    "file": "measure.py",
+    "base": "fa74148de57c28253e9cffac1459670a4d5e06593b0534432037b79b12b5c95e",
+    "changes": [
+      [
+        9,
+        10,
+        "from .world import JAM, WON, Board, State, initial, step\n"
+      ],
+      [
+        31,
+        33,
+        "    With WAIT excluded as a sole rescue and legal actions enumerated in the BFS,\n    a feasible pre-state always has at least one legal successful first action.\n"
+      ],
+      [
+        63,
+        64,
+        "             diagnostics=True, guard=lambda: None) -> dict:\n"
+      ],
+      [
+        68,
+        76,
+        ""
+      ],
+      [
+        89,
+        95,
+        "            trainer.tick()\n"
+      ],
+      [
+        106,
+        113,
+        "    return dict(method=method, seed=seed, points=points, views=views, q_hash=digest(trainer.q.values()),\n"
+      ]
+    ]
+  },
+  "17b1c3eaaaf126ccf3727f92dee666cc5e54e4f2322812682755779ef9b90db5": {
+    "file": "learn.py",
+    "base": "884ebe7db9d226058a355aabf65dc6643ca8c911fec4e8beda9c83b82a31d50d",
+    "changes": [
+      [
+        209,
+        210,
+        "    def tick(self):\n"
+      ],
+      [
+        212,
+        215,
+        "        action = self.q.act(observe(self.s), eps, self.rng)\n"
+      ],
+      [
+        226,
+        227,
+        ""
+      ]
+    ]
+  },
+  "d61d0fe64a39de141ad3cd14bf0fe88c7b516396f5ba9419cbc33fc180c6c046": {
+    "file": "measure.py",
+    "base": "fa74148de57c28253e9cffac1459670a4d5e06593b0534432037b79b12b5c95e",
+    "changes": [
+      [
+        31,
+        33,
+        "    With WAIT excluded as a sole rescue and legal actions enumerated in the BFS,\n    a feasible pre-state always has at least one legal successful first action.\n"
+      ]
+    ]
+  },
+  "f72a8c16d9ad296c892b0193a81d17f6299cb92d517c8bd04ef59470e4678adb": {
+    "file": "runner.py",
+    "base": "49c90c61c1fffc57aa29c9a9516cc8ab7632d3a9cd265f797aa70a7adaa9419b",
+    "changes": [
+      [
+        15,
+        16,
+        ""
+      ],
+      [
+        220,
+        228,
+        "            if not quiet and (new <= 2 or new % 25 == 0 or skipped + new == len(tasks)):\n                print(f\"{new+skipped}/{len(tasks)}  {path.stem}  {elapsed:.3f}s\", flush=True)\n"
+      ]
+    ]
+  }
+}

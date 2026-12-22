@@ -11,10 +11,15 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
   const levels = {short:"短延迟",medium:"中延迟",long:"长延迟"};
   const labels = ["原轨迹","照旧回放","重新规划"];
   const allCases = [...data.cases];
-  let example, original, graph, evidence, decisions, frozen, critical, t, alt;
+  let example, original, graph, evidence, decisions, frozen, probability, exact, critical, t, alt;
   let traces = [], frame = 0, end = 0, timer = null, chart = null;
   const optionCache = new Map();
   const pct = x => (x*100).toFixed(1)+"%";
+  const precise = x => {
+    if (x===0 || x===1) return x*100+"%";
+    if (x<0.0001) return (x*100).toPrecision(3)+"%";
+    return x>0.99995 ? ">99.99%" : (x*100).toFixed(2)+"%";
+  };
   const plain = value => value === null ? "无路" : String(value);
   const distance = row => row.distance === null ? "无可达路径" :
     (row.distance === 0 ? "已抵达" : "最少需 "+row.distance+" 步");
@@ -146,6 +151,10 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
     } else {
       comment = "原动作后剩 "+actual.left+" 步，"+distance(actual)+"。";
     }
+    if (!same && !["critical","already_unreachable"].includes(row.kind)) {
+      if (next.same_state) summary="等效动作";
+      else if (next.suffix==="won" && !next.changed) summary="结局相同";
+    }
     if (same) comment += "动作未改，照旧轨迹与原轨迹逐步相同。";
     else if (next.same_state) comment += "两个动作到达完全相同的快照，照旧结局一致。";
     else if (next.viable) {
@@ -153,11 +162,12 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
         (next.suffix === "won" ? (next.changed ? "，改变原结局。" : "，结局不变。") : "，重规划可成功。");
     } else comment += "改为"+names[alt]+"后"+distance(next)+"，在剩余预算内不可行。";
     $("proof").dataset.kind = row.kind;
-    html("proof","<strong>"+summary+"</strong><span>"+comment+"</span>");
+    html("proof","<strong>"+summary+"</strong><span>"+comment+" 冻结策略成功 "+
+      next.wins+" / "+next.n+"，递推概率 "+precise(exact[alt])+"。</span>");
     const policy = data.policies[example.policy];
     text("policyInfo",policy.label+"，探索率 "+pct(policy.epsilon)+"。选择任一行可同步更新地图。");
     text("policyNote","冻结策略从替换后的状态继续。每个候选共用 "+next.n+
-      " 组随机数。配对变化中的加号表示原先失败而替换后成功，减号表示相反。虚线按钮代表无效动作，仍耗一步。");
+      " 组随机数。加号表示替换后由败转胜，减号表示由胜转败。策略概率逐步加权全部合法后续，抽样零胜也可能有非零概率。虚线按钮代表无效动作，仍耗一步。");
     const tab = document.querySelector("#options tbody");
     const wasRow = tab.contains(document.activeElement);
     tab.innerHTML = W.actions.map(a => {
@@ -168,7 +178,8 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
         '</td><td>'+status[v.suffix]+(v.changed?'<small>改变</small>':"")+
         '</td><td class="'+(v.viable?"ok":"bad")+'">'+(v.viable?"可达":"不可行")+
         '</td><td>'+plain(v.distance)+'</td><td><span class="ratio"><span class="meter"><i style="width:'+
-        pct(v.wins/v.n)+'"></i></span>'+v.wins+" / "+v.n+'</span></td><td>+'+v.gains+'　−'+v.losses+'</td></tr>';
+        pct(v.wins/v.n)+'"></i></span>'+v.wins+" / "+v.n+'</span></td><td>+'+v.gains+'　−'+v.losses+
+        '</td><td>'+precise(exact[a])+'</td></tr>';
     }).join("");
     if (wasRow) tab.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
   }
@@ -186,6 +197,7 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
     if (!optionCache.has(t)) optionCache.set(t, W.compare(original,t,graph,frozen,
       data.policies[example.policy].epsilon,data.draws));
     evidence=optionCache.get(t);
+    exact=Object.fromEntries(W.actions.map(a=>[a,probability(W.step(original.board,original.states[t-1],a).after)]));
     const row=evidence.decision;
     const fallback = row.alternatives.find(a => !evidence.candidates[a].same_state && a!=="WAIT")
       || row.alternatives[0] || graph.legal(original.states[t-1]).find(a => a!==row.action) || "WAIT";
@@ -198,6 +210,7 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
     original=W.restore(example.trace,data.maps);
     graph=new W.Graph(original.board);
     frozen=W.policy(data.policies[example.policy].data);
+    probability=W.continuation(graph,frozen,data.policies[example.policy].epsilon);
     decisions=W.diagnose(original,graph);
     critical=decisions.reduce((found,d) => d.kind==="critical" ? d.t : found, null);
     text("source",example.origin); $("source").classList.toggle("learned",example.origin==="学得策略");
@@ -276,7 +289,7 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
   $("saveComparison").onclick=() => download("decision-"+t+".json",{
     trace:W.exportTrace(original), step:t, replacement:alt,
     policy:data.policies[example.policy], interventionSeed:data.tapeSeed,
-    samples:data.draws.length, horizon:data.draws[0].length, ...evidence
+    samples:data.draws.length, horizon:data.draws[0].length, probabilities:exact, ...evidence
   });
   $("load").onclick=() => $("file").click();
   $("file").onchange=event => loadFile(event.target.files[0]);
