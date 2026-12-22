@@ -1,0 +1,160 @@
+"""Read-only checks for a full distribution with its saved data and offline reports."""
+from __future__ import annotations
+
+import csv
+from math import isclose
+from pathlib import Path
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+REPORT = ROOT / "report"
+sys.path.insert(0, str(ROOT))
+from lab.analysis import parameters, require
+from lab.replay import restore
+from lab.runner import job_path, jobs, verify_record
+from lab.storage import read
+from tests.test_publication import OfflineMarkup
+from tools.check_engine import payload
+from tools.history import sources
+from tools.milestone import listed
+from tools.tables import verify
+
+
+def check_links(path):
+    hrefs = re.findall(r"\[[^\]\n]*\]\(([^)\n]+)\)", path.read_text(encoding="utf-8"))
+    for href in hrefs:
+        name = href.partition("#")[0]
+        target = (path.parent / name).resolve()
+        require(not Path(name).is_absolute() and ":" not in name and
+                target.is_relative_to(ROOT) and target.exists(), (path.name, href))
+    return len(hrefs)
+
+
+def check_page(name):
+    path = REPORT / (name + ".html")
+    html = path.read_text(encoding="utf-8")
+    markup = OfflineMarkup()
+    markup.feed(html)
+    markup.close()
+    require(not markup.external and markup.scripts == 3, f"{name}: resource dependency")
+    require(len(markup.ids) == len(set(markup.ids)) and set(markup.targets) <= set(markup.ids),
+            f"{name}: duplicate or missing markup target")
+    require(all(part not in html for part in ("@@", "fetch(", "@import ", "localStorage")),
+            f"{name}: unfinished template or runtime dependency")
+    for asset in ("style.css", "engine.js", "app.js", "study.js", "art.js"):
+        require((ROOT / "web" / asset).read_text(encoding="utf-8") in html,
+                f"{name}: stale embedded {asset}")
+    data = payload(path)
+    require(data["initial"] in {c["id"] for c in data["cases"]}, f"{name}: initial example")
+    for c in data["cases"]:
+        trace = restore(c["trace"])
+        require(trace.last.board.data() == data["maps"][c["layout"]] and
+                1 <= c["t"] <= len(trace.actions) and c["policy"] in data["policies"],
+                f"{name}: invalid replay metadata")
+    return data
+
+
+def check_distribution():
+    paths = listed()
+    links = sum(check_links(p) for p in paths if p.suffix == ".md")
+    plots = list(REPORT.glob("*.svg"))
+    require(len(plots) >= 8, "missing bilingual plots")
+    for p in plots:
+        svg = ET.parse(p).getroot()
+        require(svg.tag.endswith("}svg") and svg.get("viewBox") and
+                svg.findtext("{*}title") and svg.findtext("{*}desc"), f"incomplete {p.name}")
+    for p in paths + list(REPORT.iterdir()):
+        if not p.is_file():
+            continue
+        data = p.read_text(encoding="utf-8")
+        require(str(ROOT) not in data and ROOT.as_posix() not in data and
+                not re.search(r"(?i)[a-z]:[\\/]+users[\\/]", data),
+                f"machine-specific path in {p.name}")
+    print(f"{len(paths)} source files, {links} relative links, {len(plots)} SVGs")
+    main = check_page("index")
+    isolated = check_page("branch")
+    manual = check_page("manual")
+    drift = check_page("drift")
+    require(manual["cases"][0]["trace"] == read(REPORT / "demo.json"), "manual example")
+    for embedded in (manual, isolated, drift):
+        require(embedded["study"] is None and embedded["maps"] == main["maps"] and
+                embedded["draws"] == main["draws"], "standalone data mismatch")
+    for c in main["cases"]:
+        if c["origin"] == "学得策略":
+            require(c["trace"] == read(REPORT / f"{c['id']}.json"), "lost learned trace")
+    require(isolated["cases"] == [read(REPORT / "intervention.json")["case"]], "isolated example")
+    checkpoints = read(REPORT / "drift.json")["checkpoints"]
+    require([c["trace"] for c in drift["cases"]] == [p["trace"] for p in checkpoints],
+            "drift checkpoints")
+    print("4 offline documents, embedded scripts, all case exports and policy references OK")
+    return main["study"]
+
+
+def check_tables(study):
+    observations = study.pop("observations")
+    require(study == read(REPORT / "summary.json"), "summary differs from dashboard")
+    require(study["failure"] == read(REPORT / "failure.json"), "failure selection mismatch")
+    cfg = study["config"]
+    n = 0
+    with (REPORT / "metrics.csv").open(encoding="utf-8", newline="") as metrics, \
+            (REPORT / "curves.csv").open(encoding="utf-8", newline="") as curves:
+        rows = csv.DictReader(curves)
+        for record, stored in zip(observations, csv.DictReader(metrics), strict=True):
+            expected = {k: "" if v is None else str(v) for k, v in record.items() if k != "curve"}
+            require(expected == stored, "cell metrics disagree with dashboard")
+            for index, rate in enumerate(record["curve"]):
+                point = next(rows)
+                require(all(point[k] == stored[k] for k in ("map", "seed", "method", "raw_method", "axis"))
+                        and int(point["episodes"]) == cfg["episodes"]
+                        and int(point["wins"]) / cfg["episodes"] == rate
+                        and int(point["budget"]) == index * cfg["budget"] // cfg["intervals"],
+                        "plotted curve differs from CSV")
+                n += 1
+        require(next(rows, None) is None, "extra curve rows")
+    print(f"{len(observations)} budget-specific records and {n} curve points agree")
+    verify(False)
+
+
+def check_records():
+    counts, rates = {}, {}
+    profiles = read(REPORT / "audit.json")["profiles"]
+    runs = {p["run"]: p for p in profiles}
+    for number in sorted({f"{n:03d}" for n in range(1, 11)} | set(runs)):
+        if (ROOT / "STOP_REQUESTED").exists():
+            raise SystemExit("release check stopped")
+        folder = ROOT / "runs" / number
+        info = parameters(folder)
+        sources(folder)
+        schedule = list(jobs(info))
+        require({job_path(folder, j) for j in schedule} == set((folder/"cells").glob("*.json")),
+                f"{number}: missing or unexpected cell")
+        counts[number] = len(schedule)
+        if number in runs:
+            require(info["signature"] == runs[number]["signature"], "audit signature mismatch")
+        for j in schedule:
+            record = read(job_path(folder, j))
+            verify_record(record, j)
+            if number not in runs:
+                continue
+            result = record["result"]
+            for indices in result["views"].values():
+                p = result["points"][indices[-1]]
+                k = number, j["map"], j["seed"], j["method"], p["real"]
+                rates[k] = p["wins"] / p["episodes"]
+    n = len(rates)
+    with (REPORT / "endpoint-probabilities.csv").open(encoding="utf-8", newline="") as file:
+        for row in csv.DictReader(file):
+            k = row["run"], row["map"], int(row["seed"]), row["raw_method"], int(row["real"])
+            require(rates.pop(k, None) == float(row["sampled"]), "stale or duplicate endpoint")
+            parts = [float(row[x]) for x in ("won", "timeout", "jammed")]
+            require(all(0 <= p <= 1 for p in parts) and isclose(sum(parts), 1, abs_tol=1e-12, rel_tol=0),
+                    "terminal outcome mass")
+    require(not rates and sum(p["counts"]["endpoints"] for p in profiles) == n, "missing endpoint")
+    print(f"{len(counts)} runs, {sum(counts.values())} committed cells and {n} distinct budget endpoints")
+
+
+if __name__ == "__main__":
+    check_tables(check_distribution())
+    check_records()

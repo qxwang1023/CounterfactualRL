@@ -1,5 +1,12 @@
 # Changes
 
+## 006
+
+- Added probability integration for any replacement action, alongside the 96 paired draws. The worst paired total-cost failure has a small positive chance of recovery after the alternative turn.
+- Separated first attainment from endpoint attainment. Added an independent probability audit for 2,460 endpoints. Preserved all sampled scores and the locked protocol.
+- Reconstructed the B2 long-route decline with two frozen replays, per-update success and all 13 local preference switches. This is a post-study diagnostic.
+- Added source reconstruction and in-memory single-cell reproduction for all ten run directories, bilingual evidence, run and cost tables, and offline publication checks.
+
 ## 005
 
 - Completed all 900 primary cells and both prespecified sensitivity checks. Replayed 78,720 frozen episodes across 2,460 saved endpoints.

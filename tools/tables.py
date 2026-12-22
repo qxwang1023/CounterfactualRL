@@ -41,21 +41,46 @@ def block(study, zh):
     return "\n".join(lines)
 
 
+def diagnostic(data, zh):
+    early, late = data["checkpoints"]
+    before = early["probability"]["won"]
+    after = late["probability"]["won"]
+    edited = data["restored_preference"]["won"]
+    changes = [r for r in data["row_updates"] if "p_before" in r]
+    last = changes[-1]
+    if zh:
+        return (f"两个检查点的整局胜率从 {before:.2%} 降到 {after:.2%}。"
+                f"只把末端的这个表项恢复为原来的首选，保留探索率，胜率回到 {edited:.2%}。"
+                f"该路口首选在这段时间变了 {len(changes)} 次。最后一次是第 {last['update']:,} 次 Q 更新，"
+                f"更新前后胜率从 {last['p_before']:.2%} 降到 {last['p_after']:.2%}。")
+    return (f"Success fell from {before:.2%} to {after:.2%} between checkpoints. "
+            f"Restoring only the earlier preference at that one state, with exploration still active, "
+            f"gave {edited:.2%}. The preferred turn changed {len(changes)} times in this interval. "
+            f"The last switch was Q update {last['update']:,}, when success moved from "
+            f"{last['p_before']:.2%} to {last['p_after']:.2%}.")
+
+
 def verify(update: bool):
     study = read(ROOT/"report/summary.json")
+    drift = read(ROOT/"report/drift.json")
+    if drift["signature"] != study["signature"]:
+        raise SystemExit("the drift diagnostic comes from a different study")
     for filename, zh in [("README.md",False),("README.zh-CN.md",True)]:
         path = ROOT/filename
         contents = path.read_text(encoding="utf-8")
-        if contents.count(BEGIN)!=1 or contents.count(END)!=1:
-            raise SystemExit("result markers missing in "+filename)
-        front, rest = contents.split(BEGIN)
-        existing, back = rest.split(END)
-        desired = "\n\n"+block(study,zh)+"\n\n"
+        for begin, end, body in ((BEGIN, END, block(study, zh)),
+                                 ("<!-- audit:begin -->", "<!-- audit:end -->", diagnostic(drift, zh))):
+            if contents.count(begin) != 1 or contents.count(end) != 1:
+                raise SystemExit("result markers missing in "+filename)
+            front, rest = contents.split(begin)
+            existing, back = rest.split(end)
+            desired = "\n\n" + body + "\n\n"
+            if not update and existing != desired:
+                raise SystemExit(f"data mismatch in {filename}")
+            contents = front+begin+desired+end+back
         if update:
-            atomic(path,front+BEGIN+desired+END+back)
-        elif existing != desired:
-            raise SystemExit(f"table mismatch in {filename}")
-    print("readme tables", "updated" if update else "match report/summary.json")
+            atomic(path, contents)
+    print("readme tables and diagnostic", "updated" if update else "match summary.json and drift.json")
 
 
 if __name__ == "__main__":
