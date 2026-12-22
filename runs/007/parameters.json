@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "environment": "keys/1",
+  "python": [
+    3,
+    14
+  ],
+  "config": {
+    "name": "shared",
+    "maps": [
+      "short",
+      "medium",
+      "long"
+    ],
+    "seeds": [
+      11,
+      23,
+      37,
+      47,
+      59
+    ],
+    "budget": 12000,
+    "intervals": 20,
+    "episodes": 32,
+    "eval_epsilon": 0.02,
+    "threshold": 0.8,
+    "methods": [
+      "A",
+      "B1",
+      "B1T",
+      "C1",
+      "D1",
+      "B4",
+      "B4T",
+      "C4",
+      "M4",
+      "R4"
+    ],
+    "learning": {
+      "clock": "exact",
+      "alpha": 0.45,
+      "gamma": 0.97,
+      "epsilon": 0.28,
+      "floor": 0.04,
+      "decay": 2000
+    },
+    "shared": true
+  },
+  "maps": {
+    "short": {
+      "grid": [
+        "#######",
+        "#######",
+        "#A.####",
+        "SJT..DG",
+        "#B.####",
+        "#######",
+        "#######"
+      ],
+      "target": "A",
+      "limit": 16
+    },
+    "medium": {
+      "grid": [
+        "#######",
+        "####...",
+        "#A.#.#D",
+        "SJT..#G",
+        "#B.####",
+        "#######",
+        "#######"
+      ],
+      "target": "B",
+      "limit": 20
+    },
+    "long": {
+      "grid": [
+        "####...",
+        "####.#.",
+        "#A.#.#.",
+        "SJT..#.",
+        "#B.###.",
+        "######D",
+        "######G"
+      ],
+      "target": "A",
+      "limit": 25
+    }
+  },
+  "map_hash": "b33433c1230fe3e8b05e501f79ed13d957a47fa01870211f604785c0c41dae80",
+  "code": {
+    "world.py": "1bf26e94687e988594decf115d3534fd94bac3bc7f53bda15cc4cd1d5094248b",
+    "learn.py": "884ebe7db9d226058a355aabf65dc6643ca8c911fec4e8beda9c83b82a31d50d",
+    "design.py": "0ee17a415c79b06404f434c8a3e023175f8448f59a7cb4854d68dd45bfb3d84a",
+    "measure.py": "d61d0fe64a39de141ad3cd14bf0fe88c7b516396f5ba9419cbc33fc180c6c046",
+    "oracle.py": "994b7a3ba713a6290214ae2e3e1d95301c35037851bc858785c715323ed9142c",
+    "runner.py": "f72a8c16d9ad296c892b0193a81d17f6299cb92d517c8bd04ef59470e4678adb"
+  },
+  "signature": "4c071dfed1bdc4696cf5733efe5163cb48b82644bec419811e5661d7684bd507"
+}

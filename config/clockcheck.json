@@ -1,0 +1,50 @@
+{
+  "name": "clockcheck",
+  "maps": [
+    "short",
+    "medium",
+    "long"
+  ],
+  "seeds": [
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120
+  ],
+  "budget": 12000,
+  "intervals": 20,
+  "episodes": 32,
+  "eval_epsilon": 0.02,
+  "threshold": 0.8,
+  "methods": [
+    "A",
+    "B1",
+    "B1T",
+    "C1",
+    "R4"
+  ],
+  "learning": {
+    "clock": "pooled",
+    "alpha": 0.45,
+    "gamma": 0.97,
+    "epsilon": 0.28,
+    "floor": 0.04,
+    "decay": 2000
+  }
+}

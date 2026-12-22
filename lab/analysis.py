@@ -74,6 +74,7 @@ def summarize_cell(record: dict, cfg: dict):
 def load_run(folder: Path, *, partial=False):
     info = parameters(folder)
     rows, missing = [], []
+    logs = {}
     for job in jobs(info):
         path = job_path(folder, job)
         if not path.is_file():
@@ -81,6 +82,15 @@ def load_run(folder: Path, *, partial=False):
             continue
         record = read(path)
         verify_record(record, job)
+        if info["config"].get("shared"):
+            r = record["result"]
+            last = r["points"][-1]
+            key = job["map"], job["seed"]
+            observed = r["behavior_hash"], last["train_wins"], last["train_episodes"]
+            if job["method"] == "A":
+                require(digest(r["behavior"]) == r["behavior_hash"], "behavior digest mismatch")
+                logs[key] = observed
+            require(logs.get(key) == observed, "real data or episode boundaries differ")
         rows.extend(summarize_cell(record, info["config"]))
     if missing and not partial:
         raise ValueError(f"{len(missing)} incomplete cells; first missing: {missing[0]}")

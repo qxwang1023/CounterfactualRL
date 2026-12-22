@@ -207,10 +207,12 @@ class Trainer:
             continuation = (sample.after if self.method.family in ("M", "R")
                             and not sample.after.ended else None)
 
-    def tick(self):
+    def tick(self, forced: str | None = None) -> str:
         p = self.params
         eps = max(p.floor, p.epsilon / (1 + self.real / p.decay))
-        action = self.q.act(observe(self.s), eps, self.rng)
+        if forced is not None and forced not in legal(self.s):
+            raise ValueError("invalid real behavior log")
+        action = self.q.act(observe(self.s), eps, self.rng) if forced is None else forced
         sample = experience(self.s, action)
         error = self.q.update(sample)
         self.real += 1
@@ -222,6 +224,7 @@ class Trainer:
             self.episodes += 1
             self.wins += self.s.status == WON
             self.s = initial(self.board)
+        return action
 
     def counts(self) -> dict:
         return dict(real=self.real, simulated=self.sim, replayed=self.replays,

@@ -13,6 +13,7 @@ import time
 from .design import Method
 from .learn import Learning
 from .measure import run_cell
+from .resources import peak_mib
 from .storage import atomic, digest, read, write
 from .world import ROOT, VERSION, boards
 
@@ -103,6 +104,8 @@ def validate(config: dict):
     if not (0 <= config["eval_epsilon"] <= 1 and 0 < config["threshold"] <= 1):
         raise ValueError("invalid evaluation constants")
     Learning(**config["learning"])
+    if config.get("shared") and config["methods"][0] != "A":
+        raise ValueError("shared-input studies must collect A first")
     for method in config["methods"]:
         Method.parse(method).schedule(config["budget"], config["intervals"])
 
@@ -165,6 +168,7 @@ def execute(config: dict, minutes: float, resume=False, *, root: Path = ROOT,
     info = manifest(config)
     layouts = boards()
     tasks = list(jobs(info))
+    collectors = {(j["map"], j["seed"]): j for j in tasks if j["method"] == "A"}
     with one_writer(root / "runs"):
         folder = select_folder(root / "runs", info, resume)
         new = skipped = 0
@@ -193,8 +197,15 @@ def execute(config: dict, minutes: float, resume=False, *, root: Path = ROOT,
                     raise OutOfTime
 
             try:
+                behavior = None
+                if config.get("shared") and job["method"] != "A":
+                    control = collectors[job["map"], job["seed"]]
+                    source = read(job_path(folder, control))
+                    verify_record(source, control)
+                    behavior = source["result"]["behavior"]
                 tick = time.perf_counter()
-                output = run_cell(layouts[job["map"]], job["seed"], config, job["method"], guard=guard)
+                output = run_cell(layouts[job["map"]], job["seed"], config, job["method"],
+                                  guard=guard, behavior=behavior)
                 elapsed = time.perf_counter() - tick
                 seconds = output.pop("seconds")
                 seconds["cell"] = elapsed
@@ -207,7 +218,13 @@ def execute(config: dict, minutes: float, resume=False, *, root: Path = ROOT,
                 break
             new += 1
             checkpoint(root, folder, config, new + skipped, len(tasks), path.stem)
-            if not quiet and (new <= 2 or new % 25 == 0 or skipped + new == len(tasks)):
-                print(f"{new+skipped}/{len(tasks)}  {path.stem}  {elapsed:.3f}s", flush=True)
+            if new <= 2 or new % 25 == 0 or skipped + new == len(tasks):
+                memory = peak_mib()
+                if not quiet:
+                    print(f"{new+skipped}/{len(tasks)}  {path.stem}  {elapsed:.3f}s  "
+                          f"peak MiB={memory}", flush=True)
+                if memory is not None and memory > 850:
+                    reason = "memory"
+                    break
         return dict(run=folder.name, reason=reason, new=new, reused=skipped,
                     total=len(tasks), seconds=round(time.perf_counter()-start, 3))

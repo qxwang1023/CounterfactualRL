@@ -7,7 +7,7 @@ from .design import Method
 from .learn import Frozen, Learning, Trainer, observe, stream
 from .oracle import Oracle
 from .storage import digest
-from .world import JAM, WON, Board, State, initial, step
+from .world import ACTIONS, JAM, WON, Board, State, initial, step
 
 
 def uniforms(seed: int, count: int, horizon: int, name="evaluation"):
@@ -29,8 +29,8 @@ def rollout(s: State, policy: Frozen, epsilon: float, draws) -> tuple[str, ...]:
 def evaluate(board: Board, policy: Frozen, epsilon: float, draws, oracle: Oracle | None) -> dict:
     """A critical error is one crossing from feasible to infeasible.
 
-    With WAIT excluded as a sole rescue and legal actions enumerated in the BFS,
-    a feasible pre-state always has at least one legal successful first action.
+    A feasible live pre-state has a legal first action on a successful path.
+    If the actual action loses feasibility that first action must differ.
     """
     wins = jams = steps = risk = mistakes = wrong_key = 0
     for noise in draws:
@@ -61,11 +61,19 @@ def evaluate(board: Board, policy: Frozen, epsilon: float, draws, oracle: Oracle
 
 
 def run_cell(board: Board, seed: int, config: dict, method: str, *,
-             diagnostics=True, guard=lambda: None) -> dict:
+             diagnostics=True, guard=lambda: None, behavior: str | None = None) -> dict:
     spec = Method.parse(method)
     if spec.family not in ("A", "B", "C", "D", "M", "R"):
         raise ValueError("method not implemented")
     ticks, views = spec.schedule(config["budget"], config["intervals"])
+    shared = config.get("shared", False)
+    if shared and method != "A":
+        if (not isinstance(behavior, str) or len(behavior) != ticks[-1]
+                or any(c not in "0123456" for c in behavior)):
+            raise ValueError("missing or corrupt shared behavior log")
+    elif behavior is not None:
+        raise ValueError("unexpected shared behavior log")
+    logged = []
     t0 = perf_counter()
     oracle = Oracle(board) if diagnostics else None
     oracle_time = perf_counter() - t0
@@ -79,7 +87,12 @@ def run_cell(board: Board, seed: int, config: dict, method: str, *,
         guard()
         stamp = perf_counter()
         while trainer.real < target:
-            trainer.tick()
+            if behavior is None:
+                action = trainer.tick()
+                if shared:
+                    logged.append(str(ACTIONS.index(action)))
+            else:
+                trainer.tick(ACTIONS[int(behavior[trainer.real])])
             if trainer.real % 128 == 0:
                 guard()
         train_time += perf_counter() - stamp
@@ -91,7 +104,13 @@ def run_cell(board: Board, seed: int, config: dict, method: str, *,
             endpoints[str(target)] = frozen.data()
         points.append({**trainer.counts(), **score})
         evaluation.append(perf_counter() - stamp)
-    return dict(method=method, seed=seed, points=points, views=views, q_hash=digest(trainer.q.values()),
+    meta = {}
+    if shared:
+        if method == "A":
+            behavior = "".join(logged)
+            meta["behavior"] = behavior
+        meta["behavior_hash"] = digest(behavior)
+    return dict(**meta, method=method, seed=seed, points=points, views=views, q_hash=digest(trainer.q.values()),
                 policy=endpoints.pop(str(ticks[-1])), other_endpoints=endpoints,
                 nodes=oracle.expanded if oracle else 0,
                 seconds=dict(training=training, evaluation=evaluation, search=oracle_time))

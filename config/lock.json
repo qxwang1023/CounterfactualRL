@@ -1,0 +1,33 @@
+{
+  "inputs": {
+    "config/maps.json": "68f290c977bab65d484f96952ed5097b0904f7cda06ff3a7df09ea753476d034",
+    "docs/protocol.md": "5d366a81a4a2b738cab8f62aee43b3cc0fdaecec32db142cdf11f5393a6084a2",
+    "lab/analysis.py": "bba4dac23b515c6d7586152a18cbe87a6aa5d50d2d3328e8c26ec0267fab98e3",
+    "lab/design.py": "0ee17a415c79b06404f434c8a3e023175f8448f59a7cb4854d68dd45bfb3d84a",
+    "lab/evidence.py": "dd322a27470db0c9cb96c2db4d1e4cd2a35c812b4ba060e005947050ada2b172",
+    "lab/learn.py": "884ebe7db9d226058a355aabf65dc6643ca8c911fec4e8beda9c83b82a31d50d",
+    "lab/measure.py": "fa74148de57c28253e9cffac1459670a4d5e06593b0534432037b79b12b5c95e",
+    "lab/oracle.py": "994b7a3ba713a6290214ae2e3e1d95301c35037851bc858785c715323ed9142c",
+    "lab/replay.py": "0b4c353b1e832ba55859b95378f45785250836545e330190097fb46c1e526060",
+    "lab/runner.py": "49c90c61c1fffc57aa29c9a9516cc8ab7632d3a9cd265f797aa70a7adaa9419b",
+    "lab/storage.py": "89c405c84fb81df5421b033f145d4fe670800428137d716db9ba45cf1eb154f8",
+    "lab/world.py": "1bf26e94687e988594decf115d3534fd94bac3bc7f53bda15cc4cd1d5094248b"
+  },
+  "profiles": {
+    "study": {
+      "parameters": "1bb74a5f297a4e6007182f9a6e1c65ff614a6457d85976b10affd0a7099cd685",
+      "maps": "b33433c1230fe3e8b05e501f79ed13d957a47fa01870211f604785c0c41dae80",
+      "cells": 900
+    },
+    "logged": {
+      "parameters": "f933880a84ff7bf72aed0abcb3e2b19fb9a8be1b42f7c35bf3b7a87525de1ff1",
+      "maps": "b33433c1230fe3e8b05e501f79ed13d957a47fa01870211f604785c0c41dae80",
+      "cells": 420
+    },
+    "clockcheck": {
+      "parameters": "310a594fd2c5dc30da451882bec6e4e28fbcce522b0f493ad8d41102467bef20",
+      "maps": "b33433c1230fe3e8b05e501f79ed13d957a47fa01870211f604785c0c41dae80",
+      "cells": 300
+    }
+  }
+}
