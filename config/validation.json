@@ -1,0 +1,19 @@
+{
+  "name": "validation",
+  "maps": ["short", "medium", "long"],
+  "seeds": [11, 23, 37, 47, 59],
+  "budget": 12000,
+  "intervals": 20,
+  "episodes": 32,
+  "eval_epsilon": 0.02,
+  "threshold": 0.8,
+  "methods": ["A", "B1", "B1T", "C1", "D1", "B2", "B2T", "C2", "D2", "B4", "B4T", "C4", "D4"],
+  "learning": {
+    "clock": "exact",
+    "alpha": 0.45,
+    "gamma": 0.97,
+    "epsilon": 0.28,
+    "floor": 0.04,
+    "decay": 2000
+  }
+}
