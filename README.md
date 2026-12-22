@@ -158,7 +158,13 @@ node --single-threaded tests/check_bindings.js
 
 The last two commands require Node.js. The recovery check intentionally exits one disposable worker, then checks both results against clean execution, excluding elapsed time. The single-cell command uses the supplied run number and original scientific code. The full release check expects the supplied data and verifies the local links, plot markup, offline documents, CSV rows, source digests and raw records. The JavaScript checks cover the state machine and control handlers using test doubles.
 
-[Browser acceptance](docs/browser-acceptance.md) covered all four HTML pages in a temporary loopback preview, replay controls, substitutions, narrow layouts and an original trace downloaded and loaded back through the browser file chooser. The in-app browser blocked direct `file://` navigation. Physical phones were outside this check.
+[Browser acceptance](docs/browser-acceptance.md) covered four HTML pages in a loopback preview for 007. Microsoft Edge also opened 007 directly from disk without a server and displayed the three tracks. The browser automation policy blocked further interaction on `file://`. Native downloads, selection dialogs and playback in this mode still need manual verification after the 008 import fix.
+
+To check three exported files independently, pass them in original, suffix and plan order. For the opening case use the default step 2 and north. For the learned C1 failure, add `--step 7 --action S`. The verifier checks the actions, seed and every state against a fresh Python replay. The Node test can save separate test fixtures under `.local/` with `--save-traces`.
+
+```sh
+python tools/check_traces.py trace-short-original.json trace-short-suffix.json trace-short-plan.json
+```
 
 ## Scope
 

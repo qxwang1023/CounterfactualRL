@@ -1,5 +1,11 @@
 # Changes
 
+## 008
+
+- Fixed out-of-order local imports. A delayed read or error can no longer replace a later selection, a new example or a different view.
+- Tested playback and file round trips using the source handlers with test doubles, including the unfinished branch. Added an independent Python checker for three exported files and release checks for the offline resource policy.
+- Recorded the scope of the direct Edge file check in [browser acceptance](docs/browser-acceptance.md). No training or evaluation data changed.
+
 ## 007
 
 - Kept the selected replay step visible after resizing or switching views. The speed control now stays beside the playback buttons on small screens, and longer end-of-track messages have room to wrap without shifting the timeline.

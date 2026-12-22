@@ -39,11 +39,14 @@ def check_page(name):
     markup.feed(html)
     markup.close()
     require(not markup.external and markup.scripts == 3, f"{name}: resource dependency")
+    for directive in ("default-src", "connect-src", "base-uri", "form-action"):
+        require(markup.policy.get(directive) == ["'none'"], f"{name}: unexpected {directive}")
     require(len(markup.ids) == len(set(markup.ids)) and set(markup.targets) <= set(markup.ids),
             f"{name}: duplicate or missing markup target")
     require("branchDownloads" in markup.ids and markup.branch_downloads == ["1", "2"],
             f"{name}: missing compact replay downloads")
-    require(all(part not in html for part in ("@@", "fetch(", "@import ", "localStorage")),
+    require(all(part not in html for part in ("@@", "fetch(", "@import ", "localStorage",
+                                             "XMLHttpRequest", "WebSocket(", "import(")),
             f"{name}: unfinished template or runtime dependency")
     for asset in ("style.css", "engine.js", "app.js", "study.js", "art.js"):
         require((ROOT / "web" / asset).read_text(encoding="utf-8") in html,

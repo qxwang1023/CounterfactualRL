@@ -1,6 +1,7 @@
 /* Pure unit test doubles for the control handlers. No browser, file dialog or DOM renderer. */
 "use strict";
 const fs = require("node:fs");
+const path = require("node:path");
 const assert = require("node:assert/strict");
 const W = require("../web/engine.js");
 const art = require("../web/art.js");
@@ -35,7 +36,17 @@ const el = name => {assert.ok(table.has(name),"unbound control "+name); return t
 for (const page of ["lab","study","rules"]) nav.push(Object.assign(new Stub(),{hash:"#"+page}));
 for (const axis of ["real","total"]) buttons.push(Object.assign(new Stub(),{dataset:{axis}}));
 const fakeDocument = {
-  getElementById:el, createElement:()=>new Stub(), activeElement:null, body:{appendChild(){}},
+  getElementById:el, activeElement:null, body:{appendChild(){}},
+  createElement(tag) {
+    assert.equal(tag,"a");
+    const link=new Stub();
+    link.click=()=>{
+      assert.equal(link.href,"test");
+      savedName=link.download;
+      saved=pendingDownload;
+    };
+    return link;
+  },
   querySelector(selector) {
     assert.match(selector,/^#(options|performance|costs) tbody$/);
     return lineItems[selector] ||= new Stub();
@@ -61,16 +72,26 @@ const examples=[
   manual("E N PICK E S S N S N S N S N E E OPEN","detour",6,"E"),
   manual("E W E N PICK E S E E OPEN E E","equal",2,"WAIT")
 ];
+// Only the trace and decision are needed here. Frozen-policy values are tested independently.
+const fileCases=[examples[0]];
+if (fs.existsSync("report/intervention.json")) {
+  const example=JSON.parse(fs.readFileSync("report/intervention.json","utf8")).case;
+  if (example.id==="learned-error") {
+    const fixture={...example,policy:"test"};
+    fileCases.push(fixture);
+    examples.push(fixture);
+  }
+}
 const study=fs.existsSync("report/summary.json") ? JSON.parse(fs.readFileSync("report/summary.json","utf8")) : null;
 const state={maps,cases:examples,policies:{test:{label:"test",epsilon:1,data:{clock:"exact",rows:[]}}},
   draws:[Array.from({length:25},()=>[0.4,0.3])],tapeSeed:1,study,
   initial:"wrong",references:{short:"test",medium:"test",long:"test"}};
 el("payload").textContent=JSON.stringify(state); el("speed").value="700";
 const location={hash:"#lab"};
-let active=null, saved=null;
+let active=null, interval=null, saved=null, savedName=null, pendingDownload=null;
 install({KeyWorld:W,LabArt:art,LabStudy,document:fakeDocument,window:fakeWindow,location,Option,Blob,
-  URL:{createObjectURL:blob=>{saved=blob; return "test";},revokeObjectURL(){}},
-  setInterval:callback=>{active=callback; return 1;},
+  URL:{createObjectURL:blob=>{pendingDownload=blob; return "test";},revokeObjectURL(){pendingDownload=null;}},
+  setInterval:(callback,ms)=>{active=callback; interval=ms; return 1;},
   clearInterval:()=>{active=null;},setTimeout:callback=>callback()});
 const click=(id,property,value)=>{
   const target=new Stub(); target.dataset[property]=value;
@@ -78,6 +99,95 @@ const click=(id,property,value)=>{
 };
 const change=(id,value)=>el(id).onchange({target:{value}});
 const result=i=>el("outcome"+i).textContent;
+
+function outputDirectory() {
+  if (!process.argv.includes("--save-traces")) return null;
+  const root=fs.realpathSync(path.join(__dirname,".."));
+  assert.equal(fs.realpathSync("."),root);
+  const local=path.join(root,".local");
+  fs.mkdirSync(local,{recursive:true});
+  assert.equal(fs.realpathSync(local),local);
+  return fs.mkdtempSync(path.join(local,"trace-check-"));
+}
+
+async function captureTrace(layout,i,trigger) {
+  saved=null; savedName=null;
+  trigger();
+  const name="trace-"+layout+"-"+["original","suffix","plan"][i]+".json";
+  assert.equal(savedName,name);
+  assert.equal(saved.type,"application/json;charset=utf-8");
+  return {name,bytes:Buffer.from(await saved.arrayBuffer())};
+}
+
+async function checkRoundTrip({id,layout,t,alt,trace},directory) {
+  const original=W.restore(trace,maps);
+  const {suffix,replan}=W.branch(original,t,alt,new W.Graph(original.board));
+  const tracks=[original,suffix,replan];
+  const end=Math.max(...tracks.map(r=>r.actions.length));
+  change("example",id);
+  click("tape","t",String(t));
+  click("choices","a",original.actions[t-1]);
+  assert.equal(el("divergence").textContent,"照旧轨迹完全相同");
+  click("choices","a",alt);
+  assert.equal(el("scrub").max,String(end));
+  el("reset").click();
+  el("speed").value="1400"; el("play").click();
+  assert.equal(interval,1400);
+  for (let frame=0; frame<=end; frame++) {
+    if (frame===1) {
+      el("speed").value="350"; el("speed").onchange();
+      assert.equal(interval,350);
+    }
+    if (frame) active();
+    assert.equal(el("counter").textContent,frame+" / "+end+" 步");
+    assert.ok(el("picked").textContent.startsWith("第 "+t+" 步"));
+    tracks.forEach((tr,i)=>{
+      const n=Math.min(frame,tr.actions.length), s=tr.states[n];
+      const live=(n<frame?"停在":"")+"第 "+n+" 步";
+      assert.ok(el("live"+i).textContent.startsWith(live+" · "));
+      const map=el("map"+i).innerHTML;
+      assert.ok(map.includes("第 "+(s.y+1)+" 行第 "+(s.x+1)+" 列，钥匙 "+(s.key||"无")));
+      assert.ok(map.includes("剩 "+s.left+" 步，最短"));
+    });
+  }
+  assert.equal(active,null);
+  assert.equal(el("next").disabled,true);
+  el("scrub").oninput({target:{value:"1"}});
+  const files=[];
+  for (const [i,tr] of tracks.entries()) {
+    const download=button=>click(button,"download",String(i));
+    const file=await captureTrace(layout,i,()=>download("tracks"));
+    assert.deepEqual(JSON.parse(file.bytes.toString("utf8")),W.exportTrace(tr));
+    const compact=await captureTrace(layout,i,()=>i ? download("branchDownloads") : el("save").click());
+    assert.deepEqual(compact,file);
+    if (directory) {
+      const target=path.join(directory,file.name);
+      fs.writeFileSync(target,file.bytes,{flag:"wx"});
+      file.bytes=fs.readFileSync(target);
+    }
+    files.push(file);
+  }
+  change("example","equal");
+  for (const [i,file] of files.entries()) {
+    const input=new Blob([file.bytes],{type:"application/json"});
+    await el("file").onchange({target:{files:[input]}});
+    const tr=tracks[i];
+    assert.ok(el("notice").textContent.includes("已核验 "+tr.states.length+" 个快照"));
+    assert.equal(el("source").textContent,i?"本地载入":examples.find(c=>c.id===id).origin);
+    el("scrub").oninput({target:{value:el("scrub").max}});
+    assert.ok(el("live0").textContent.includes("第 "+tr.actions.length+" 步"));
+    const again=await captureTrace(layout,0,()=>el("save").click());
+    assert.deepEqual(again.bytes,file.bytes);
+    const corrupt=JSON.parse(file.bytes.toString("utf8"));
+    corrupt.states[t].left++;
+    await el("file").onchange({target:{files:[new Blob([JSON.stringify(corrupt)])]}});
+    assert.match(el("notice").textContent,/未载入/);
+    assert.deepEqual((await captureTrace(layout,0,()=>el("save").click())).bytes,file.bytes);
+  }
+  process.stdout.write(id+" t="+t+" frames="+(end+1)+" tracks="+
+    tracks.map(r=>r.outcome+"/"+r.states.length).join(", ")+" OK\n");
+}
+
 async function check(){
   assert.match(result(0),/卡门/); assert.match(result(1),/未完成/); assert.match(result(2),/成功/);
   assert.equal(el("counter").textContent,"2 / 10 步");
@@ -115,6 +225,38 @@ async function check(){
     const content=JSON.stringify(data);
     return el("file").onchange({target:{files:[{size:content.length,text:async()=>content}]}});
   };
+  // A slow first file must never replace a newer selection after it has loaded.
+  function delayedFile() {
+    const pending={};
+    const text=()=>new Promise((resolve,reject)=>Object.assign(pending,{resolve,reject}));
+    el("file").value="same.json";
+    pending.done=el("file").onchange({target:{files:[{size:100,text}]}});
+    assert.equal(el("file").value,"","allow another selection of the same file");
+    return pending;
+  }
+  const firstRead=delayedFile();
+  await readFile(examples[1].trace);
+  assert.equal(el("story").textContent,"detour");
+  firstRead.resolve(JSON.stringify(examples[2].trace));
+  await firstRead.done;
+  assert.equal(el("story").textContent,"detour","a late file overrode the newer selection");
+  const lateError=delayedFile();
+  await readFile(examples[2].trace);
+  lateError.reject(new Error("late read error"));
+  await lateError.done;
+  assert.match(el("notice").textContent,/已匹配原案例/);
+  const slow=delayedFile();
+  change("example","detour");
+  slow.resolve(JSON.stringify(examples[2].trace));
+  await slow.done;
+  assert.equal(el("story").textContent,"detour");
+  const leaving=delayedFile();
+  location.hash="#rules"; events.hashchange();
+  leaving.resolve(JSON.stringify(examples[2].trace));
+  await leaving.done;
+  assert.equal(el("rules").hidden,false);
+  assert.equal(el("notice").hidden,true);
+  location.hash="#lab"; events.hashchange();
   await readFile(examples[0].trace);
   assert.equal(el("story").textContent,"wrong");
   const tape=el("tape"), selected=new Stub();
@@ -174,7 +316,10 @@ async function check(){
     assert.equal(el("probeLabel").textContent,"预算 6,000");
     el("downloadResults").click(); assert.equal(JSON.parse(await saved.text()).run,study.run);
   }
-  process.stdout.write("control doubles OK: step, seek, play, pause, reset, switch, export, import, invalid data"+
+  const directory=outputDirectory();
+  for (const item of fileCases) await checkRoundTrip(item,directory);
+  if (directory) process.stdout.write("Node test fixtures: "+path.relative(".",directory)+"\n");
+  process.stdout.write("control doubles OK: step, seek, play, pause, reset, switch, export, import, invalid data, stale reads"+
     (study?", chart, axis, map, branches, series, readout":"")+"\n");
 }
 check().catch(err=>{process.stderr.write(err.stack+"\n"); process.exitCode=1;});

@@ -19,16 +19,22 @@ class OfflineMarkup(HTMLParser):
         self.ids, self.external, self.targets, self.names = [], [], [], []
         self.branch_downloads = []
         self.scripts = 0
+        self.policy = {}
 
     def handle_starttag(self, tag, attrs):
         row = dict(attrs)
         if "id" in row:
             self.ids.append(row["id"])
+        if tag == "meta" and row.get("http-equiv", "").lower() == "content-security-policy":
+            for directive in row.get("content", "").split(";"):
+                if directive.strip():
+                    name, *values = directive.split()
+                    self.policy.setdefault(name.lower(), values)
         if tag == "script":
             self.scripts += 1
         if tag == "button" and "data-download" in row:
             self.branch_downloads.append(row["data-download"])
-        for attr in ("src","href","action"):
+        for attr in ("src","href","action","srcset","poster","formaction"):
             if attr in row:
                 if row[attr].startswith("#"):
                     self.targets.append(row[attr][1:])
@@ -52,6 +58,8 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(len(parser.ids),len(set(parser.ids)))
         self.assertTrue(all(parser.names))
         self.assertEqual(parser.scripts, 3)
+        for directive in ("default-src", "connect-src", "base-uri", "form-action"):
+            self.assertEqual(parser.policy[directive], ["'none'"])
         for name in ("tracks","play","reset","back","next","tape","choices","scrub",
                      "speed","load","file","save","branchDownloads","example","layout",
                      "budget","chart","probe","costs"):

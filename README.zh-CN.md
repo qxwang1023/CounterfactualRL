@@ -158,7 +158,13 @@ node --single-threaded tests/check_bindings.js
 
 最后两条需要 Node.js。恢复测试让一个独立测试进程中途退出，再与从头运行的结果比较，排除耗时。单元复训命令使用本项目附带的编号和原科学代码。完整交付检查需要随附数据，会核对相对链接、图表、离线页面、CSV、源码摘要和原始记录。JavaScript 检查覆盖转移、分叉和控件替身。
 
-[浏览器验收记录](docs/browser-acceptance.md) 包含四个独立 HTML 的本机临时预览、时间轴、动作替换、窄屏布局，以及用浏览器下载原轨迹再经文件选择框载入的结果。内置浏览器限制了 `file://` 导航，直接双击打开和实体手机触控尚未验证。
+[浏览器验收记录](docs/browser-acceptance.md) 包含 007 四个 HTML 的本机临时预览。另用 Microsoft Edge 无服务直接打开 007 磁盘文件，三个地图均正常呈现。浏览器自动化策略限制了 `file://` 的后续交互，008 修复载入顺序后仍需人工复核该模式下的播放、下载和文件选择。
+
+可按原轨迹、照旧回放、重新规划的顺序传入三个文件，独立验证动作、种子及每个快照。首屏默认第 2 步改向上，检查 C1 预算反例时另加 `--step 7 --action S`。Node 控件测试加 `--save-traces` 后可在 `.local/` 生成一组独立的测试文件。
+
+```sh
+python tools/check_traces.py trace-short-original.json trace-short-suffix.json trace-short-plan.json
+```
 
 ## 范围与许可
 

@@ -1096,6 +1096,7 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
   const allCases = [...data.cases];
   let example, original, graph, evidence, decisions, frozen, probability, exact, critical, t, alt;
   let traces = [], frame = 0, end = 0, timer = null, chart = null, activePage;
+  let fileSelection = 0;
   const optionCache = new Map();
   const pct = x => (x*100).toFixed(1)+"%";
   const precise = x => {
@@ -1314,7 +1315,10 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
   function navigate() {
     const hash = location.hash.slice(1);
     const page = hash==="rules" || (hash==="study" && data.study) ? hash : "lab";
-    if (activePage!==page) notify("");
+    if (activePage!==page) {
+      fileSelection++;
+      notify("");
+    }
     activePage=page;
     pause();
     for (const name of ["lab","study","rules"]) $(name).hidden=name!==page;
@@ -1331,10 +1335,15 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
   }
   async function loadFile(file) {
     if (!file) return;
+    // The same file can be selected again while its first read is still pending.
+    const selection=++fileSelection;
+    $("file").value="";
     pause();
     try {
       if (file.size > 131072) throw Error("文件超过 128 KiB，请选择单条轨迹");
-      const input = JSON.parse(await file.text());
+      const content=await file.text();
+      if (selection!==fileSelection) return;
+      const input = JSON.parse(content);
       const trace=W.restore(input,data.maps);
       const found=data.cases.find(c => W.same(c.trace,input));
       if (found) goTo(found.id);
@@ -1351,8 +1360,9 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
       }
       notify("已核验 "+trace.states.length+" 个快照。"+(found ? "已匹配原案例。" : "已载入本地轨迹。"));
     } catch (error) {
+      if (selection!==fileSelection) return;
       notify("未载入。"+(error instanceof SyntaxError ? "请选择 JSON 轨迹文件。" : error.message),true);
-    } finally { $("file").value=""; }
+    }
   }
 
   document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML=art.icon(el.dataset.icon); });
@@ -1366,7 +1376,11 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
   text("mapGuide",Object.entries(data.maps).map(([k,b]) =>
     levels[k]+"最少 "+new W.Graph(b).distance(W.initial(b))+" 步，限 "+b.limit+" 步").join("。")+"。");
   allCases.forEach(addOption);
-  $("example").onchange=event => { notify(""); chooseCase(event.target.value); };
+  $("example").onchange=event => {
+    fileSelection++;
+    notify("");
+    chooseCase(event.target.value);
+  };
   $("tracks").onclick=$("branchDownloads").onclick=event => {
     const btn=event.target.closest("[data-download]");
     if (btn) saveTrace(Number(btn.dataset.download));
