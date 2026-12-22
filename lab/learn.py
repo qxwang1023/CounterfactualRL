@@ -96,6 +96,7 @@ class QTable:
     def __init__(self, params: Learning):
         self.params = params
         self.rows: dict[tuple[Pose, int], dict[str, float]] = {}
+        self.covered = set()
         self.updates = 0
 
     def act(self, view: View, epsilon: float, rng: Random) -> str:
@@ -108,6 +109,7 @@ class QTable:
         if k not in self.rows:
             self.rows[k] = dict.fromkeys(v.actions, 0.0)
         row = self.rows[k]
+        self.covered.add((k, sample.action))
         target = sample.reward
         if not sample.after.ended:
             nxt = self.rows.get(key(observe(sample.after), self.params.clock))
@@ -144,11 +146,13 @@ class Trainer:
         self.source = stream(seed, "source")
         self.replace = stream(seed, "alternative")
         self.priority = stream(seed, "priority")
+        self.continuation = stream(seed, "continuation")
         self.method = method
         self.buffer: list[Entry] = []
         self.q = QTable(params)
         self.real = self.sim = self.replays = 0
         self.episodes = self.wins = 0
+        self.starts = self.sim_wins = self.sim_terminals = 0
         self.s = initial(board)
 
     def remember(self, sample: Sample, error: float):
@@ -170,16 +174,28 @@ class Trainer:
                     entry = candidate
         return entry
 
-    def extra_updates(self, count: int):
+    def extra_updates(self, count: int, eps: float):
+        continuation = None
         for _ in range(count):
-            entry = self.draw()
             if self.method.family == "B":
-                self.q.update(entry.sample)
+                self.q.update(self.draw().sample)
                 self.replays += 1
+                continue
+            if continuation is None:
+                entry = self.draw()
+                state = entry.sample.state
+                action = self.replace.choice(entry.alternatives)
+                self.starts += 1
             else:
-                other = self.replace.choice(entry.alternatives)
-                self.q.update(experience(entry.sample.state, other))
-                self.sim += 1
+                state = continuation
+                action = self.q.act(observe(state), eps, self.continuation)
+            sample = experience(state, action)
+            self.q.update(sample)
+            self.sim += 1
+            self.sim_terminals += sample.after.ended
+            self.sim_wins += sample.after.status == WON
+            continuation = (sample.after if self.method.family == "M"
+                            and not sample.after.ended else None)
 
     def tick(self):
         p = self.params
@@ -190,7 +206,7 @@ class Trainer:
         self.real += 1
         if self.method.k:
             self.remember(sample, error)
-            self.extra_updates(self.method.extra(self.real) - (self.sim + self.replays))
+            self.extra_updates(self.method.extra(self.real) - (self.sim + self.replays), eps)
         self.s = sample.after
         if self.s.ended:
             self.episodes += 1
@@ -199,4 +215,6 @@ class Trainer:
 
     def counts(self) -> dict:
         return dict(real=self.real, simulated=self.sim, replayed=self.replays,
-                    updates=self.q.updates, train_episodes=self.episodes, train_wins=self.wins)
+                    updates=self.q.updates, train_episodes=self.episodes, train_wins=self.wins,
+                    branch_starts=self.starts, sim_wins=self.sim_wins, sim_terminals=self.sim_terminals,
+                    covered=len(self.q.covered))

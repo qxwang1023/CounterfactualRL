@@ -49,7 +49,7 @@ class DesignTests(unittest.TestCase):
             self.assertEqual(len(trainer.buffer), 80)
 
     def test_every_method_is_independent_of_diagnostics(self):
-        for name in self.cfg["methods"]:
+        for name in self.cfg["methods"] + ["M4"]:
             full = run_cell(self.board, 23, self.small, name)
             with patch.object(Oracle, "__init__", side_effect=AssertionError("planner leaked")):
                 off = run_cell(self.board, 23, self.small, name, diagnostics=False)
@@ -57,6 +57,20 @@ class DesignTests(unittest.TestCase):
             self.assertEqual((full["q_hash"], full["policy"]), (off["q_hash"], off["policy"]))
             for a, b in zip(full["points"], off["points"], strict=True):
                 self.assertEqual({k: a[k] for k in b}, b)
+
+    def test_depth_and_breadth_have_exactly_the_same_transition_cost(self):
+        cfg = read(ROOT / "config/depth.json")
+        results = []
+        for name in cfg["methods"]:
+            r = run_cell(self.board, 37, self.small, name)
+            self.assertIn("48", r["other_endpoints"])
+            results.append(r["points"][-1])
+        c, m = results
+        self.assertEqual(c["branch_starts"], 4 * self.small["budget"])
+        self.assertLess(m["branch_starts"], c["branch_starts"])
+        self.assertGreater(m["branch_starts"], self.small["budget"])
+        for k in ("real", "simulated", "updates"):
+            self.assertEqual(c[k], m[k])
 
     def test_schedule_refuses_unmatched_checkpoints(self):
         for bad in ("C3", "B2X", "T", "A2"):

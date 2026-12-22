@@ -63,7 +63,7 @@ def evaluate(board: Board, policy: Frozen, epsilon: float, draws, oracle: Oracle
 def run_cell(board: Board, seed: int, config: dict, method: str, *,
              diagnostics=True, guard=lambda: None) -> dict:
     spec = Method.parse(method)
-    if spec.family not in ("A", "B", "C", "D"):
+    if spec.family not in ("A", "B", "C", "D", "M"):
         raise ValueError("method not implemented")
     ticks, views = spec.schedule(config["budget"], config["intervals"])
     t0 = perf_counter()
@@ -72,6 +72,7 @@ def run_cell(board: Board, seed: int, config: dict, method: str, *,
     draws = uniforms(seed, config["episodes"], board.limit)
     trainer = Trainer(board, seed, Learning(**config["learning"]), spec)
     points = []
+    endpoints = {}
     training, evaluation = [], []
     train_time = 0.0
     for target in ticks:
@@ -84,11 +85,15 @@ def run_cell(board: Board, seed: int, config: dict, method: str, *,
         train_time += perf_counter() - stamp
         training.append(train_time)
         stamp = perf_counter()
-        score = evaluate(board, trainer.q.freeze(), config["eval_epsilon"], draws, oracle)
+        frozen = trainer.q.freeze()
+        score = evaluate(board, frozen, config["eval_epsilon"], draws, oracle)
+        if any(indices[-1] == len(points) for indices in views.values()):
+            endpoints[str(target)] = frozen.data()
         points.append({**trainer.counts(), **score})
         evaluation.append(perf_counter() - stamp)
     return dict(method=method, seed=seed, points=points, views=views, q_hash=digest(trainer.q.values()),
-                policy=trainer.q.freeze().data(), nodes=oracle.expanded if oracle else 0,
+                policy=endpoints.pop(str(ticks[-1])), other_endpoints=endpoints,
+                nodes=oracle.expanded if oracle else 0,
                 seconds=dict(training=training, evaluation=evaluation, search=oracle_time))
 
 

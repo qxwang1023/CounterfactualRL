@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "environment": "keys/1",
+  "python": [
+    3,
+    14
+  ],
+  "config": {
+    "name": "depth",
+    "maps": [
+      "short",
+      "medium",
+      "long"
+    ],
+    "seeds": [
+      11,
+      23,
+      37,
+      47,
+      59
+    ],
+    "budget": 12000,
+    "intervals": 20,
+    "episodes": 32,
+    "eval_epsilon": 0.02,
+    "threshold": 0.8,
+    "methods": [
+      "C4",
+      "M4"
+    ],
+    "learning": {
+      "clock": "exact",
+      "alpha": 0.45,
+      "gamma": 0.97,
+      "epsilon": 0.28,
+      "floor": 0.04,
+      "decay": 2000
+    }
+  },
+  "maps": {
+    "short": {
+      "grid": [
+        "#######",
+        "#######",
+        "#A.####",
+        "SJT..DG",
+        "#B.####",
+        "#######",
+        "#######"
+      ],
+      "target": "A",
+      "limit": 16
+    },
+    "medium": {
+      "grid": [
+        "#######",
+        "####...",
+        "#A.#.#D",
+        "SJT..#G",
+        "#B.####",
+        "#######",
+        "#######"
+      ],
+      "target": "B",
+      "limit": 20
+    },
+    "long": {
+      "grid": [
+        "####...",
+        "####.#.",
+        "#A.#.#.",
+        "SJT..#.",
+        "#B.###.",
+        "######D",
+        "######G"
+      ],
+      "target": "A",
+      "limit": 25
+    }
+  },
+  "map_hash": "b33433c1230fe3e8b05e501f79ed13d957a47fa01870211f604785c0c41dae80",
+  "code": {
+    "world.py": "1bf26e94687e988594decf115d3534fd94bac3bc7f53bda15cc4cd1d5094248b",
+    "learn.py": "b76c0aaa847ee329a3854d87ace68fe66ee6ba93f8194cd2e38159877aec598d",
+    "design.py": "4c8316e5b7209879002d1ed5e75c97000584166c82d024bfb87ec2419f9a3f14",
+    "measure.py": "a765b8f254ae576ec1d21886fef03fc2bd90c83e8278be4c0980c215e19510f2",
+    "oracle.py": "994b7a3ba713a6290214ae2e3e1d95301c35037851bc858785c715323ed9142c",
+    "runner.py": "2c663dd2b89a75cdbc536a2fbd42a46c311236fa8c1a1a6212b6d44637098239"
+  },
+  "signature": "e73c07eb8a880c1d0fb9449914fb036aed9776fbe2d5ee80904f31ff97d98a15"
+}

@@ -36,3 +36,13 @@ Train with zero initial values and the full remaining clock unless a separately 
 ## Isolation
 
 Do not inspect held-out results before the methods, inputs, metrics and analysis are locked. Use validation to test a single change at a time. Any additional proposals and their rationale will be recorded before running them. All validation outcomes remain available. A finite simulator intervention answers a question under these rules and this time limit. It does not identify an effect in the external world.
+
+## After validation run 002, before the depth comparison
+
+At a total cost of 12,000, C1 on the medium map with seed 37 won 29 of 32 evaluations at cost 10,800, then zero at 11,400 and 12,000. All 32 final failures entered the wrong key room. The real behavior had already collected 24 wins. A complete lack of reward observations cannot explain this cell. The long-map C4 area under total cost was near zero.
+
+The next test changes only continuation length. Compare C4 with M4 on exactly the development maps, seeds and budgets above. C4 starts four one-step branches per real step. M4 starts at the same distribution of real snapshots with a different legal action, then follows current epsilon-greedy preferences for up to three more simulated steps. Restart at a fresh snapshot after any terminal event until exactly four transitions have been charged. Apply the same one-step Q update in forward order, including bootstrapping at an artificial branch cut if still live. Do not add imagined samples to real memory. The prediction is a positive M4 minus C4 real-budget area difference on the long map if forward reach is limiting. Report both budgets and the number of branch starts, simulated goal entries and unique state-action pairs updated. Recheck C4 against the earlier run after adding counters.
+
+## After depth run 003, before the order comparison
+
+On the long map the four-step sampler M4 averaged 404.6 simulated wins, compared with 12.0 for C4. It had higher area per real step, but both were near zero at the matched total budget. Test whether forward updates waste the opportunity to back up a newly observed reward within the simulated fragment. R4 changes only update order. Commit the fragment in reverse order immediately after each terminal or four-step cut, with the same one-step targets, discount, action mask and bootstrap rules. Every action in the fragment still comes from the model and behavior policy. In the exact-clock table no two states of an uninterrupted fragment share a row, so deferring its updates cannot change its own action choices. Predict an increase in R4 minus M4 area on the long map at fixed real steps. Report fixed-total failures as well.
