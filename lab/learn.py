@@ -28,7 +28,9 @@ def observe(s: State) -> View:
 
 
 def key(view: View, clock: str) -> tuple[Pose, int]:
-    return (view.pose, view.left if clock == "exact" else -1)
+    if clock == "tail4":
+        return view.pose, min(view.left, 5)
+    return view.pose, view.left if clock == "exact" else -1
 
 
 def greedy(row: dict[str, float] | None, choices: tuple[str, ...]) -> tuple[str, ...]:
@@ -73,7 +75,7 @@ class Learning:
     decay: int
 
     def __post_init__(self):
-        if self.clock not in ("exact", "pooled"):
+        if self.clock not in ("exact", "pooled", "tail4"):
             raise ValueError("unknown clock representation")
         if not (0 < self.alpha <= 1 and 0 <= self.gamma <= 1
                 and 0 <= self.floor <= self.epsilon <= 1 and self.decay > 0):

@@ -34,6 +34,9 @@ class LearningTests(unittest.TestCase):
         view = observe(initial(self.board))
         self.assertEqual(view._fields, ("pose", "left", "actions"))
         self.assertNotEqual(key(view, "exact"), key(view._replace(left=2), "exact"))
+        self.assertEqual(key(view, "tail4"), key(view._replace(left=5), "tail4"))
+        self.assertNotEqual(key(view, "tail4"), key(view._replace(left=4), "tail4"))
+        self.assertEqual(key(view, "pooled"), key(view._replace(left=1), "pooled"))
         self.assertNotEqual(stream(11, "evaluation").random(), stream(11, "behavior").random())
         self.assertEqual(uniforms(11, 4, 10), uniforms(11, 4, 10))
 

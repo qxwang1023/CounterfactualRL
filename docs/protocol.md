@@ -50,3 +50,7 @@ On the long map the four-step sampler M4 averaged 404.6 simulated wins, compared
 ## After order run 004, before the time representation check
 
 Even with R4, area on the long route is below 0.001 at the matched total budget. As a sensitivity check, pool all remaining times for a given pose into one row. This changes only the table key. Terminal targets, horizon, action masking, learning rates, metrics and evaluation remain identical. The resulting approximation aliases different remaining budgets, so it is not an exact finite-horizon value function. Expect pooling to improve long-map A and R4 area at a fixed total cost by sharing experience, potentially shrinking the differences between methods. Keep the exact-time protocol as the primary experiment regardless of this result. Compare against the corresponding controls in runs 002 through 004.
+
+## After pooling run 005, before the tail check
+
+Pooling increased A's average area but R4 fell to 0.085 on the real-step budget. One possible mechanism is that replayed near-timeout transitions depress the same values used much earlier. Test a single intermediate representation, tail4. Keep ticks 1, 2, 3 and 4 separate, pool all ticks above four. The cutoff is the maximum length of a simulated fragment. Predict higher R4 real-step area than full pooling. This intervention can test sensitivity to the table key, without identifying a unique mechanism. Keep all three representations in the development record.
