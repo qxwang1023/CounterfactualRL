@@ -83,6 +83,10 @@
         </div>
       </div>
       <div class="proof" id="proof" aria-live="polite"></div>
+      <div class="branch-downloads" id="branchDownloads" role="group" aria-label="导出单条分支轨迹">
+        <button type="button" data-download="1"><span data-icon="download"></span>导出照旧回放</button>
+        <button type="button" data-download="2"><span data-icon="download"></span>导出重新规划</button>
+      </div>
     </div>
     <div class="lower-heading">
       <div><h2>换掉这一步会怎样</h2><p id="policyInfo"></p></div>
@@ -102,7 +106,7 @@
   <section id="study" hidden aria-labelledby="research">
     <div class="intro">
       <div>
-        <h1 id="research">把模拟也算进去，结论会变吗</h1>
+        <h1 id="research">算上模拟步，结论会变吗</h1>
         <p id="studyCaption"></p>
       </div>
       <button class="subtle" type="button" id="downloadResults"><span data-icon="download"></span>导出全量指标</button>
@@ -183,7 +187,7 @@
         <p>曲线面积按梯形积分并除以预算上限。固定评估随机带用于配对对照。95% 区间按训练种子重采样 5,000 次。区间跨零意味着尚不能区分。地图间没有共享表示，结果不能说明未见地图上的表现。确定性分支只描述模拟器内的干预效果，不支持现实因果推断。</p>
       </section>
       <section><h2>本地文件</h2>
-        <p>顶部可导出原轨迹，宽屏下每幅地图标题旁还可分别导出分支。重新载入时会按动作重算并核对全部快照，只接受当前版本和内置地图。导入的轨迹不包含策略参数。如无法匹配原有案例，将使用同图的参考策略并明确标注。文件仅在浏览器本地解析。</p>
+        <p>顶部可导出原轨迹。宽屏下可从各地图标题旁下载分支，窄屏下可在分叉说明下方导出照旧回放或重新规划。重新载入时会按动作重算并核对全部快照，只接受当前版本和内置地图。导入的轨迹不包含策略参数。如无法匹配原有案例，将使用同图的参考策略并明确标注。文件仅在浏览器本地解析。</p>
         <p>快捷键为空格播放或暂停、左右箭头单步、Home 回起点。焦点在输入控件时保留控件原有操作。</p>
       </section>
     </div>

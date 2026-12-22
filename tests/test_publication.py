@@ -17,6 +17,7 @@ class OfflineMarkup(HTMLParser):
     def __init__(self):
         super().__init__()
         self.ids, self.external, self.targets, self.names = [], [], [], []
+        self.branch_downloads = []
         self.scripts = 0
 
     def handle_starttag(self, tag, attrs):
@@ -25,6 +26,8 @@ class OfflineMarkup(HTMLParser):
             self.ids.append(row["id"])
         if tag == "script":
             self.scripts += 1
+        if tag == "button" and "data-download" in row:
+            self.branch_downloads.append(row["data-download"])
         for attr in ("src","href","action"):
             if attr in row:
                 if row[attr].startswith("#"):
@@ -50,8 +53,10 @@ class PublicationTests(unittest.TestCase):
         self.assertTrue(all(parser.names))
         self.assertEqual(parser.scripts, 3)
         for name in ("tracks","play","reset","back","next","tape","choices","scrub",
-                     "load","file","save","example","layout","budget","chart","costs"):
+                     "speed","load","file","save","branchDownloads","example","layout",
+                     "budget","chart","probe","costs"):
             self.assertIn(name,parser.ids)
+        self.assertEqual(parser.branch_downloads, ["1", "2"])
         self.assertIn("prefers-reduced-motion", html)
         self.assertNotIn("@@", html)
         self.assertNotIn("fetch(", html)

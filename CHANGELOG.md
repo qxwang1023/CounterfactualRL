@@ -1,5 +1,13 @@
 # Changes
 
+## 007
+
+- Kept the selected replay step visible after resizing or switching views. The speed control now stays beside the playback buttons on small screens, and longer end-of-track messages have room to wrap without shifting the timeline.
+- Added both branch downloads below the explanation on narrow screens. Leaving a view clears stale import messages.
+- Allowed reset during the first playback interval. A replacement that immediately jams the door or times out now shows that terminal event on the planning track.
+- Reduced narrow chart tick density and linked whole tick labels to the matching budget samples. Added regression checks for the controls and the four embedded pages.
+- Recorded [browser acceptance](docs/browser-acceptance.md). The training runs and evaluation protocol are unchanged.
+
 ## 006
 
 - Added probability integration for any replacement action, alongside the 96 paired draws. The worst paired total-cost failure has a small positive chance of recovery after the alternative turn.

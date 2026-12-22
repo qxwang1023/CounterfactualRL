@@ -44,7 +44,7 @@ Use the case selector, pick a numbered action in the original strip, and choose 
 
 A **critical mistake** is the last decision with a feasible prefix, a viable alternative and an actual successor from which success is impossible. Later visible failures can occur many steps after this crossing. The opening hand-authored example commits to the wrong room at step 2 and jams the door at step 8. The detour is still recoverable at step 6 and loses feasibility at step 12. The third example rejoins after a different action.
 
-Export a single JSON trace using the download control beside a track. The top button exports the original. Import verifies the environment version, map, seed, actions and every reconstructed state. A trace does not contain a learner. Unmatched imports use a labeled reference policy on the same map. See [rules and probability calculation](docs/rules.md).
+Use the top button to export the original JSON trace. On wide screens, each map has its own download button. On narrow screens, the two branch downloads sit below the explanation of the selected decision. Import verifies the environment version, map, seed, actions and every reconstructed state. A trace does not contain a learner. Unmatched imports use a labeled reference policy on the same map. See [rules and probability calculation](docs/rules.md).
 
 ## Learning results
 
@@ -156,7 +156,9 @@ python tools/check_engine.py
 node --single-threaded tests/check_bindings.js
 ```
 
-The last two commands require Node.js. The recovery check intentionally exits one disposable worker, then checks both results against clean execution, excluding elapsed time. The single-cell command uses the supplied run number and original scientific code. The full release check expects the supplied data and verifies the local links, plot markup, offline documents, CSV rows, source digests and raw records. The JavaScript checks cover the state machine and control handlers using test doubles. Browser layout, actual file dialogs and downloads have not been verified in a live browser.
+The last two commands require Node.js. The recovery check intentionally exits one disposable worker, then checks both results against clean execution, excluding elapsed time. The single-cell command uses the supplied run number and original scientific code. The full release check expects the supplied data and verifies the local links, plot markup, offline documents, CSV rows, source digests and raw records. The JavaScript checks cover the state machine and control handlers using test doubles.
+
+[Browser acceptance](docs/browser-acceptance.md) covered all four HTML pages in a temporary loopback preview, replay controls, substitutions, narrow layouts and an original trace downloaded and loaded back through the browser file chooser. The in-app browser blocked direct `file://` navigation. Physical phones were outside this check.
 
 ## Scope
 

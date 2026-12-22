@@ -122,6 +122,7 @@ p { color: var(--muted) }
 .proof { background: #eef5fa; display: flex; gap: 10px; align-items: baseline;
   padding: 14px 22px; border-top: 1px solid #dbe6f0; font-size: 14px }
 .proof strong { white-space: nowrap; color: #22486c }
+.branch-downloads { display: none }
 .proof[data-kind="critical"] strong { color: var(--coral) }
 .proof[data-kind="recoverable"] strong { color: var(--teal) }
 .lower-heading { margin: 32px 0 14px }
@@ -228,7 +229,7 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   .tools button { font-size: 12px; gap: 4px; padding: 4px 7px; min-height: 34px }
   .tools [data-icon] { display: none }
   .meta { gap: 6px; font-size: 12px }
-  h1 { font-size: 23px }
+  h1 { font-size: 23px; text-wrap: balance }
   h2 { font-size: 18px }
   .intro p { font-size: 14px }
   .intro { padding-block: 17px 14px; gap: 10px }
@@ -251,19 +252,22 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   .live-step { font-size: 12px; min-height: 0; text-align: left; margin-top: 0 }
   .legend-line { margin: 8px 7px 10px; gap: 6px 12px; font-size: 11.5px }
   #divergence { flex-basis: 100%; padding: 0; border-left: none; justify-content: center }
-  .transport { flex-wrap: wrap; gap: 8px; padding: 10px 12px; justify-content: space-between }
-  .transport-buttons { gap: 4px }
-  #scrub { flex: 0 0 100%; order: 4; height: 24px }
-  #counter { min-width: 58px; font-size: 12px }
-  #speed { font-size: 12px; padding-inline: 2px; max-width: 59px }
-  .icon { width: 31px }
-  .play { min-width: 61px; gap: 3px; font-size: 13px; padding-inline: 5px }
+  .transport { display: grid; grid-template-columns: minmax(0,1fr) 68px;
+    align-items: center; gap: 5px 10px; padding: 10px 12px }
+  .transport-buttons { grid-area: 1 / 1; gap: 5px }
+  #scrub { grid-area: 2 / 1; width: 100%; height: 26px }
+  #counter { grid-area: 2 / 2; min-width: 0; white-space: nowrap; font-size: 12px }
+  #speed { grid-area: 1 / 2; width: 100%; font-size: 12px; padding-inline: 4px }
+  .icon { width: 36px }
+  .play { min-width: 66px; gap: 3px; font-size: 13px; padding-inline: 5px }
   .decision { padding: 10px 13px; gap: 4px }
   .tape, #choices { gap: 4px }
   #choices button { min-width: 30px; flex-direction: column; gap: 3px; min-height: 51px }
   .tape button { min-width: 36px }
   .proof { display: block; padding: 11px 14px }
   .proof strong { margin-right: 7px }
+  .branch-downloads { display: flex; gap: 7px; padding: 10px 12px; border-top: 1px solid var(--line) }
+  .branch-downloads button { flex: 1; padding: 5px; gap: 4px; font-size: 13px; color: var(--slate) }
   .lower-heading { flex-wrap: wrap; gap: 10px; margin: 22px 0 12px }
   .lower-heading p { font-size: 13px }
   th, td { font-size: 13px; padding: 10px 12px }
@@ -285,12 +289,22 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   footer { flex-wrap: wrap; gap: 4px; margin-top: 26px; font-size: 12px }
   #failure:not(:empty) { padding: 16px }
 }
+@media (max-width: 410px) {
+  /* Keep the scrubber still when an earlier track stops and its caption wraps. */
+  .live-step { display: flex; align-items: center; line-height: 1.35; min-height: 2.7em;
+    text-wrap: balance }
+}
 @media (max-width: 365px) {
   .head { gap: 5px }
   .brand { font-size: 15px }
   .brand svg { display: none }
   .tools button { padding-inline: 5px }
   .transport { gap: 3px; padding-inline: 8px }
+  .transport-buttons { gap: 4px }
+  .icon { width: 32px }
+  .play { min-width: 60px }
+  .branch-downloads { gap: 5px; padding-inline: 8px }
+  .branch-downloads button { font-size: 12px }
   .track { padding: 9px 8px; gap: 1px 7px }
   .track-heading h2 { font-size: 13px }
   .track-heading .status { font-size: 10px }

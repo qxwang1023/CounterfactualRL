@@ -12,7 +12,7 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
   const labels = ["原轨迹","照旧回放","重新规划"];
   const allCases = [...data.cases];
   let example, original, graph, evidence, decisions, frozen, probability, exact, critical, t, alt;
-  let traces = [], frame = 0, end = 0, timer = null, chart = null;
+  let traces = [], frame = 0, end = 0, timer = null, chart = null, activePage;
   const optionCache = new Map();
   const pct = x => (x*100).toFixed(1)+"%";
   const precise = x => {
@@ -47,6 +47,10 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
     const running = timer !== null, name = running ? "暂停" : "播放";
     html("play",art.icon(running ? "pause" : "play",16)+name);
     $("play").setAttribute("aria-label",name);
+    updateReset();
+  }
+  function updateReset() {
+    $("reset").disabled = frame === 0 && timer === null;
   }
   function pause() {
     if (timer !== null) clearInterval(timer);
@@ -67,7 +71,7 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
     text("counter",frame+" / "+end+" 步");
     $("back").disabled = frame === 0;
     $("next").disabled = frame === end;
-    $("reset").disabled = frame === 0 && timer === null;
+    updateReset();
     traces.forEach((tr,i) => drawTrack(tr,i));
   }
 
@@ -85,7 +89,7 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
     if (tr.events[n-1] === "pick") event += " "+s.key;
     if (tr.events[n-1] === "jam") event = "错钥匙卡门";
     if (n === tr.actions.length) {
-      if (stopped && !s.ended) event = "无可行后续";
+      if (stopped && s.status === "live") event = "无可行后续";
       else if (s.status === "live") event = "原动作耗尽";
       else if (s.status === "won") event = "抵达终点";
       else if (s.status === "timeout") event = "耗尽步数";
@@ -100,6 +104,14 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
       .map(([k,v]) => '<div><span>'+k+'</span><b>'+v+'</b></div>').join(""));
   }
 
+  function revealDecision() {
+    if ($("lab").hidden) return;
+    const tape=$("tape"), selected=tape.querySelector('[aria-pressed="true"]');
+    if (!selected) return;
+    const rect=selected.getBoundingClientRect(), parent=tape.getBoundingClientRect();
+    if (rect.left < parent.left+1 || rect.right > parent.right-1)
+      tape.scrollLeft += rect.left - parent.left - (parent.width-rect.width)/2;
+  }
   function decisionButtons() {
     const current = document.activeElement;
     const hadTape = $("tape").contains(current), hadChoice = $("choices").contains(current);
@@ -112,10 +124,7 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
         '<small>'+row.t+'</small>'+art.icon(row.action,18)+'</button>';
     }).join(""));
     $("tape").scrollLeft = keep;
-    const selected = $("tape").querySelector('[aria-pressed="true"]');
-    const rect = selected.getBoundingClientRect(), parent = $("tape").getBoundingClientRect();
-    if (rect.left < parent.left+1 || rect.right > parent.right-1)
-      $("tape").scrollLeft += rect.left - parent.left - (parent.width-rect.width)/2;
+    revealDecision();
     const actual = decisions[t-1].action;
     text("picked","第 "+t+" 步 · "+names[actual]);
     text("criticalJump",critical ? "定位关键步 "+critical : "无关键失误");
@@ -127,7 +136,7 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
         '" aria-pressed="'+(a===alt)+'" title="'+label+'" aria-label="'+label+'">'+art.icon(a,18)+
         '<small>'+names[a]+'</small></button>';
     }).join(""));
-    if (hadTape) selected.focus({preventScroll:true});
+    if (hadTape) $("tape").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
     if (hadChoice) $("choices").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
     const choice = evidence.candidates[alt];
     text("replacement",alt === actual ? "原动作复验" : names[actual]+" 改为 "+names[alt]+
@@ -222,6 +231,8 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
   function navigate() {
     const hash = location.hash.slice(1);
     const page = hash==="rules" || (hash==="study" && data.study) ? hash : "lab";
+    if (activePage!==page) notify("");
+    activePage=page;
     pause();
     for (const name of ["lab","study","rules"]) $(name).hidden=name!==page;
     document.querySelectorAll("nav a").forEach(link => {
@@ -229,6 +240,7 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
       else link.removeAttribute("aria-current");
     });
     if (page==="study") chart.render();
+    if (page==="lab") revealDecision();
     window.scrollTo(0,0);
   }
   function goTo(id) {
@@ -272,7 +284,7 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
     levels[k]+"最少 "+new W.Graph(b).distance(W.initial(b))+" 步，限 "+b.limit+" 步").join("。")+"。");
   allCases.forEach(addOption);
   $("example").onchange=event => { notify(""); chooseCase(event.target.value); };
-  $("tracks").onclick=event => {
+  $("tracks").onclick=$("branchDownloads").onclick=event => {
     const btn=event.target.closest("[data-download]");
     if (btn) saveTrace(Number(btn.dataset.download));
   };
@@ -309,6 +321,7 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
   if (data.study) chart=LabStudy.setup(data.study,download,goTo);
   text("provenance",data.note);
   window.addEventListener("hashchange",navigate);
+  window.addEventListener("resize",revealDecision);
   chooseCase(data.initial || allCases[0].id);
   navigate();
 }

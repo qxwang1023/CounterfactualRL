@@ -45,7 +45,10 @@ const fakeDocument = {
   },
   addEventListener:(type,listener)=>{events[type]=listener;}
 };
-const fakeWindow = {addEventListener:(type,listener)=>{events[type]=listener;},scrollTo(){}};
+const fakeWindow = {addEventListener(type,listener) {
+  const previous=events[type];
+  events[type]=(...args)=>{ previous?.(...args); listener(...args); };
+},scrollTo(){}};
 global.document=fakeDocument; global.window=fakeWindow;
 global.Option=class { constructor(name,value){ this.name=name; this.value=value; } };
 const LabStudy=require("../web/study.js");
@@ -80,6 +83,11 @@ async function check(){
   assert.equal(el("counter").textContent,"2 / 10 步");
   const originalMap=el("map0").innerHTML;
   el("reset").click(); assert.equal(el("scrub").value,"0");
+  assert.equal(el("reset").disabled,true);
+  el("play").click(); assert.equal(el("reset").disabled,false);
+  el("play").click(); assert.equal(el("reset").disabled,true);
+  el("play").click(); el("reset").click();
+  assert.equal(active,null); assert.equal(el("scrub").value,"0");
   el("play").click(); assert.equal(typeof active,"function");
   active(); assert.equal(el("scrub").value,"1");
   el("play").click(); assert.equal(active,null);
@@ -91,6 +99,9 @@ async function check(){
   assert.match(el("live2").textContent,/抵达终点/);
   click("choices","a","S"); assert.match(result(1),/卡门/);
   click("options","a","N"); assert.match(result(2),/成功/);
+  click("tape","t","8");
+  click("choices","a","OPEN");
+  assert.match(el("live2").textContent,/错钥匙卡门/);
   change("example","detour");
   assert.match(result(1),/超时/); assert.match(result(2),/成功/);
   el("criticalJump").click(); assert.match(el("picked").textContent,/12/);
@@ -106,8 +117,20 @@ async function check(){
   };
   await readFile(examples[0].trace);
   assert.equal(el("story").textContent,"wrong");
+  const tape=el("tape"), selected=new Stub();
+  tape.querySelector=()=>selected;
+  selected.getBoundingClientRect=()=>({left:185,right:215,width:30});
+  tape.scrollLeft=0;
+  events.resize();
+  assert.equal(tape.scrollLeft,130);
+  assert.match(el("picked").textContent,/第 2 步/);
   click("tracks","download","2");
   const branch=JSON.parse(await saved.text());
+  click("branchDownloads","download","1");
+  const suffix=JSON.parse(await saved.text());
+  assert.equal(W.restore(suffix,maps).outcome,"unfinished");
+  click("branchDownloads","download","2");
+  assert.deepEqual(JSON.parse(await saved.text()),branch);
   await readFile(branch);
   assert.equal(el("source").textContent,"本地载入");
   assert.match(result(0),/成功/);
@@ -115,6 +138,7 @@ async function check(){
   assert.match(el("notice").textContent,/未载入/); assert.match(result(0),/成功/);
   el("saveComparison").click(); assert.equal(Object.keys(JSON.parse(await saved.text()).candidates).length,7);
   location.hash="#rules"; events.hashchange();
+  assert.equal(el("notice").hidden,true);
   assert.equal(el("rules").hidden,false); assert.equal(el("lab").hidden,true);
   if (study) {
     location.hash="#study"; events.hashchange();
@@ -134,6 +158,20 @@ async function check(){
     click("series","curve","M4"); assert.notEqual(el("chart").innerHTML,before);
     el("probe").oninput({target:{value:"3"}}); assert.match(el("probeLabel").textContent,/1,800/);
     el("chart").clientWidth=270; events.resize(); assert.match(el("chart").innerHTML,/0 0 270 285/);
+    assert.doesNotMatch(el("chart").innerHTML,/>9,000</);
+    assert.match(el("chart").innerHTML,/>6,000</);
+    assert.match(el("chart").innerHTML,/>12,000</);
+    el("chart").clientWidth=237; events.resize(); assert.match(el("chart").innerHTML,/0 0 237 285/);
+    const ticks=Array.from(el("chart").innerHTML.matchAll(/<g data-probe="(\d+)">/g), m=>m[1]);
+    assert.deepEqual(ticks,["0","10","20"]);
+    for (const probe of ticks) {
+      const target={closest:key=>key==="[data-probe]" ? {dataset:{probe}} : null};
+      el("chart").onpointerdown({target,clientX:210});
+      assert.equal(el("probe").value,probe);
+    }
+    assert.equal(el("probeLabel").textContent,"预算 12,000");
+    el("chart").onpointermove({target:{closest:()=>null},pointerType:"mouse",clientX:146});
+    assert.equal(el("probeLabel").textContent,"预算 6,000");
     el("downloadResults").click(); assert.equal(JSON.parse(await saved.text()).run,study.run);
   }
   process.stdout.write("control doubles OK: step, seek, play, pause, reset, switch, export, import, invalid data"+

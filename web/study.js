@@ -61,9 +61,9 @@ const LabStudy = (() => {
       chart();
     }
     function chart() {
-      const w=Math.max(260,$("chart").clientWidth), h=w<560 ? 285 : 322;
+      const w=Math.max(210,$("chart").clientWidth), h=w<560 ? 285 : 322;
       const top=29, bottom=h-53;
-      left=49; usable=w-left-19;
+      left=49; usable=w-left-24;
       const x=i=>left+usable*i/cfg.intervals, y=v=>bottom-(bottom-top)*v;
       const axisName=axis==="real" ? "真实环境步数" : "真实与模拟转移总数";
       const text=(px,py,s,anchor="middle",fill="#526981",size=12) =>
@@ -75,10 +75,12 @@ const LabStudy = (() => {
         graphics+='<path d="M'+left+' '+py+'h'+usable+'" stroke="'+(highlight?"#859cb3":"#dbe5ee")+
           '" stroke-dasharray="'+(highlight?"4 4":"none")+'"/>';
       }
-      const nTicks=w<520? 4: 5;
-      for (let i=0; i<=nTicks; i++)
-        graphics+=text(left+usable*i/nTicks,bottom+20,fmt(i*cfg.budget/nTicks),
-          i===nTicks?"end":i===0?"start":"middle");
+      const nTicks=Math.min(cfg.intervals,w<335 ? 2 : w<520 ? 4 : 5);
+      for (let i=0; i<=nTicks; i++) {
+        const index=Math.round(i*cfg.intervals/nTicks);
+        graphics+='<g data-probe="'+index+'">'+
+          text(x(index),bottom+20,fmt(index*cfg.budget/cfg.intervals))+'</g>';
+      }
       graphics+=text(left+usable/2,h-5,axisName,"middle","#314f6b",13);
       graphics+='<path d="M'+x(probe)+' '+top+'V'+bottom+'" stroke="#7290aa" stroke-width="1.3"/>';
       const visible=active.filter(m=>!hidden.has(m));
@@ -115,8 +117,11 @@ const LabStudy = (() => {
     $("probe").max=String(cfg.intervals);
     $("probe").oninput=e=>{probe=Number(e.target.value); chart();};
     function point(e) {
+      // A whole tick label points to one sample, even on a tightly spaced axis.
+      const tick=e.target.closest("[data-probe]");
       const px=e.clientX-$("chart").getBoundingClientRect().left;
-      const i=Math.max(0,Math.min(cfg.intervals,Math.round((px-left)*cfg.intervals/usable)));
+      const i=tick ? Number(tick.dataset.probe) :
+        Math.max(0,Math.min(cfg.intervals,Math.round((px-left)*cfg.intervals/usable)));
       if (probe!==i) {probe=i; chart();}
     }
     $("chart").onpointerdown=point;
