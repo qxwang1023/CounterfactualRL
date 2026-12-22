@@ -12,7 +12,9 @@ from lab.storage import write
 
 def demo():
     from lab.oracle import Oracle
+    from lab.publication import make_manual, page
     from lab.replay import branch, cases, critical
+    from lab.storage import atomic
     for example in cases():
         trace = example["trace"]
         oracle = Oracle(trace.last.board)
@@ -23,12 +25,13 @@ def demo():
               f"critical={critical(trace, oracle)}")
     out = ROOT / "report" / "demo.json"
     write(out, cases()[0]["trace"].export(), pretty=True)
-    print("saved report/demo.json")
+    atomic(ROOT / "report" / "manual.html", page(make_manual()))
+    print("saved report/demo.json and report/manual.html")
 
 
 def main():
     parser = argparse.ArgumentParser(description="CounterfactualRL")
-    parser.add_argument("command", choices=("demo", "smoke", "experiment"))
+    parser.add_argument("command", choices=("demo", "smoke", "experiment", "report"))
     parser.add_argument("--profile", choices=("smoke", "validation", "depth", "order", "pooling", "tail",
                                                "shared", "study", "logged", "clockcheck"),
                         default="study")
@@ -42,6 +45,11 @@ def main():
     elif args.command == "smoke":
         from lab.smoke import check
         check()
+    elif args.command == "report":
+        from lab.publication import build
+        from lab.resources import peak_mib
+        build()
+        print(f"report peak MiB={peak_mib()}")
     elif args.command == "experiment":
         from lab.runner import execute
         from lab.storage import read

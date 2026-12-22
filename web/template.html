@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>CounterfactualRL · 哪一步改变了结局</title>
+<style>@@STYLE@@</style>
+</head>
+<body>
+<a class="skip" href="#main">跳至实验</a>
+<header class="topbar">
+  <div class="wrap head">
+    <a class="brand" href="#lab" aria-label="CounterfactualRL 回放">
+      <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+        <rect width="36" height="36" rx="10" fill="#183654"/>
+        <path d="M7 18H14C21 18 18 8 25 8H28" stroke="#9fe5cd" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+        <path d="M14 18C21 18 18 28 25 28H28" stroke="#ffb8a9" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+        <circle cx="14" cy="18" r="3.3" fill="white"/>
+      </svg>
+      CounterfactualRL
+    </a>
+    <nav aria-label="主要视图">
+      <a href="#lab" aria-current="page">分支回放</a>
+      <a href="#study" id="studyLink">学习对照</a>
+      <a href="#rules">规则与方法</a>
+    </nav>
+    <div class="tools">
+      <button id="load" type="button"><span data-icon="upload"></span>载入轨迹</button>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+      <button id="save" type="button"><span data-icon="download"></span>导出原轨迹</button>
+    </div>
+  </div>
+</header>
+<main id="main" class="wrap">
+  <div id="notice" role="status" aria-live="polite" hidden></div>
+  <noscript>请启用浏览器的 JavaScript 以在本机运行回放。本页不需要网络。</noscript>
+  <section id="lab" aria-labelledby="story">
+    <div class="intro">
+      <div>
+        <div class="meta"><span class="source" id="source"></span><span id="mapName"></span></div>
+        <h1 id="story"></h1>
+        <p id="premise"></p>
+      </div>
+      <label class="selector">演示案例
+        <select id="example" aria-label="演示案例"></select>
+      </label>
+    </div>
+    <div class="instrument">
+      <div id="tracks" class="tracks"></div>
+      <div class="legend-line">
+        <span><i class="keyline prefix"></i>共同前缀</span>
+        <span><i class="forkdot"></i>分叉点</span>
+        <span><i class="keyline future"></i>后续路径</span>
+        <span id="divergence"></span>
+      </div>
+      <div class="transport">
+        <div class="transport-buttons">
+          <button class="play" type="button" id="play" aria-label="播放"></button>
+          <button class="icon" type="button" id="back" title="上一步" aria-label="上一步"><span data-icon="prev"></span></button>
+          <button class="icon" type="button" id="next" title="下一步" aria-label="下一步"><span data-icon="next"></span></button>
+          <button class="icon" type="button" id="reset" title="回到起点" aria-label="重置"><span data-icon="reset"></span></button>
+        </div>
+        <label for="scrub" class="sr">同步播放进度</label>
+        <input id="scrub" type="range" min="0" max="1" step="1" value="0">
+        <output id="counter" for="scrub"></output>
+        <label class="sr" for="speed">播放速度</label>
+        <select id="speed" title="播放速度">
+          <option value="1400">0.5 倍</option><option value="700" selected>1 倍</option><option value="350">2 倍</option>
+        </select>
+      </div>
+      <div class="decision">
+        <div class="choose-step">
+          <div class="rowline"><h2>分叉步 <span id="picked"></span></h2>
+            <button id="criticalJump" type="button" class="text-btn"></button>
+          </div>
+          <div class="tape" id="tape" role="group" aria-label="选择哪一步执行之前分叉"></div>
+        </div>
+        <div class="change-action">
+          <div class="rowline"><h2>替代动作</h2><span id="replacement"></span></div>
+          <div id="choices" role="group" aria-label="选择替代动作"></div>
+        </div>
+      </div>
+      <div class="proof" id="proof" aria-live="polite"></div>
+    </div>
+    <div class="lower-heading">
+      <div><h2>换掉这一步会怎样</h2><p id="policyInfo"></p></div>
+      <button id="saveComparison" class="subtle" type="button"><span data-icon="download"></span>导出本步证据</button>
+    </div>
+    <div class="tablebox">
+      <table id="options">
+        <caption class="sr">全部替代动作的照旧结局、可行性及冻结策略样本</caption>
+        <thead><tr><th>动作</th><th>照旧结局</th><th>重规划</th><th>最少步数</th><th>冻结策略成功</th><th>配对变化</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="footnote" id="policyNote"></p>
+  </section>
+
+  <section id="study" hidden aria-labelledby="research">
+    <div class="intro">
+      <div>
+        <h1 id="research">把模拟也算进去，结论会变吗</h1>
+        <p id="studyCaption"></p>
+      </div>
+      <button class="subtle" type="button" id="downloadResults"><span data-icon="download"></span>导出全量指标</button>
+    </div>
+    <div class="study-select">
+      <div id="budget" class="segment" role="group" aria-label="预算口径">
+        <button type="button" data-axis="real" aria-pressed="true">固定真实步</button>
+        <button type="button" data-axis="total" aria-pressed="false">固定总转移</button>
+      </div>
+      <label>地图<select id="layout" aria-label="评测地图"></select></label>
+      <label>每步分支数<select id="count" aria-label="每步分支数"></select></label>
+    </div>
+    <div class="chartbox">
+      <div class="charttop"><h2 id="chartTitle">学习曲线</h2><div id="series" role="group" aria-label="显示或隐藏曲线"></div></div>
+      <div id="chart" role="group" aria-label="成功率随训练预算变化"></div>
+      <div class="chartprobe">
+        <label for="probe" id="probeLabel">查看预算点</label>
+        <input type="range" id="probe" min="0" max="20" value="20" aria-label="查看某个预算点">
+        <div id="probeText"></div>
+      </div>
+    </div>
+    <div class="comparison" id="comparison"></div>
+    <div class="lower-heading"><div><h2>同一预算下的结果</h2><p id="metricNote"></p></div></div>
+    <div class="tablebox"><table id="performance">
+      <caption class="sr">末端成功率、归一化面积、首次达标和失误率</caption>
+      <thead><tr><th>方法</th><th>末端成功率</th><th>归一化面积</th><th>达到 80%</th><th>首次达标中位数</th><th>关键失误率</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="footnote">均值与样本标准差以独立训练种子为单位。三图平均时先在种子内等权平均。达标分母是地图与种子组合数，中位数只含达标组合。末端关键失误率以动作前仍有解的决策为分母。</p>
+    <details id="cost" open><summary>交互、更新与诊断成本</summary>
+      <div class="tablebox"><table id="costs">
+        <caption class="sr">每个地图和训练种子的成本均值</caption>
+        <thead><tr><th>方法</th><th>真实步</th><th>模拟步</th><th>回放更新</th><th>Q 更新</th><th>评估步</th><th>搜索节点</th><th>训练秒</th><th>合计秒</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <p class="footnote">每张图、每个种子的平均成本。合计含训练、该口径的冻结评估和建图时间，排除读写。搜索节点为正向展开和反向标距的总次数。评估与诊断独立计量，均不用于学习。总转移只计训练的真实步和模拟步。</p>
+    </details>
+    <div id="failure"></div>
+    <div id="sensitivity"></div>
+  </section>
+
+  <section id="rules" hidden aria-labelledby="guide">
+    <div class="intro"><div><h1 id="guide">从哪一步开始，结局已经注定</h1>
+      <p>这些判断只适用于给定地图、规则和剩余时间。</p></div>
+      <a class="subtle" href="#lab">回到分支回放</a>
+    </div>
+    <div class="guide">
+      <section><h2>走到终点</h2>
+        <div id="atlas"></div>
+        <p>从起点进入路口。地图标明门需要的钥匙。进入 A 或 B 房会落锁，不能再进入路口或另一个钥匙房。拾取钥匙才能离房，任一把钥匙都能通过闸口。与门上下或左右相邻时才能开门。钥匙错误会卡门，立即失败。打开后要走过门，抵达旗帜才成功。</p>
+        <p>上、右、下、左、拾取、开门、等待均耗 1 步，奖励为 −0.01。撞墙、缺钥匙开门等无效操作也耗时。抵达再加 1，卡门再扣 1。最后一步抵达或卡门优先于超时。终止后再操作不耗时，奖励为零。</p>
+        <p id="mapGuide"></p><p>地图为 7×7。回放图裁去上下连续的整行墙体，通行区域完整保留。标题后的标签表示整条轨迹的结局，图下显示当前帧的状态。</p>
+      </section>
+      <section><h2>把动作换掉</h2>
+        <ol>
+          <li>点选原动作带上的第 t 步，从第 t 步执行之前的快照开始，保留前 t−1 步。面板下方的滑杆只控制观察时刻。</li>
+          <li>替换这一步。照旧轨迹逐项执行剩余的原动作。动作耗尽时仍在进行就标为未完成。无效操作仍会消耗一步。</li>
+          <li>重规划轨迹从替换后的状态出发，寻找最短可行路径。如果已经无解或时间不足，就停在分叉后并给出原因。</li>
+          <li>冻结策略再从同一状态尝试 96 次。所有候选共用相同的随机数，每次按固定探索率和随机并列规则选动作。此数值是特定策略的样本成功率。</li>
+        </ol>
+      </section>
+      <section><h2>为什么是这一步</h2>
+        <p>最短路搜索涵盖位置、库存、门和单向机关。先建立有向状态图，再从终点反向广度优先搜索。已抵达需要 0 步，结构性死局没有路。物理距离不扣除剩余时间，因此超时时仍可能显示有限距离。</p>
+        <p>关键失误是最后一个满足三个条件的决策。动作前仍可成功，存在至少一个可行替代，实际动作却使成功不可达。绕路仍有余量、两动作效果相同、前缀原本就无解和未找到关键点都会分别说明。</p>
+      </section>
+      <section><h2>怎样公平比较</h2>
+        <dl class="method-key">
+          <dt>A</dt><dd>只用实际执行的转移，每步更新一次。</dd>
+          <dt>B</dt><dd>从最近 2,048 条真实转移中均匀抽取，原样重放。</dd>
+          <dt>C</dt><dd>从同样规则维护的真实缓存里抽快照，均匀改成另一个合法动作，调用一次已知模拟器。</dd>
+          <dt>D</dt><dd>与 C 相同，但分叉点有 85% 的概率从 4 个候选中选真实 TD 误差绝对值最大者，另有 15% 均匀抽样。</dd>
+          <dt>M4</dt><dd>共 4 次模拟，第一次更换动作，之后按行为策略继续。终止则另起一段，累计恰好 4 步。</dd>
+          <dt>R4</dt><dd>沿用 M4 的模拟方式，每段内逆序逐条更新，仍用一步 Q 目标。</dd>
+        </dl>
+        <p>数字是每个真实步的额外模拟次数。C 和 D 每次独立抽取快照，允许重复。每个状态只有 2 至 4 个合法动作，排除原动作后最多 3 个替代。B 匹配同档模拟组的额外更新数。总转移固定时，B 能实际走更多步，因而总更新数也更多。</p>
+        <p>每张图单独训练表格策略。主实验以位置、钥匙、门、机关和剩余步数为表键。学习率 0.45，折扣 0.97，目标为即时奖励加折扣后的下一状态最大 Q 值。终止后没有自举。行为探索率从 0.28 衰减，最低 0.04，冻结评估探索率为 0.02。并列动作均匀抽取。</p>
+        <p>曲线面积按梯形积分并除以预算上限。固定评估随机带用于配对对照。95% 区间按训练种子重采样 5,000 次。区间跨零意味着尚不能区分。地图间没有共享表示，结果不能说明未见地图上的表现。确定性分支只描述模拟器内的干预效果，不支持现实因果推断。</p>
+      </section>
+      <section><h2>本地文件</h2>
+        <p>顶部可导出原轨迹，宽屏下每幅地图标题旁还可分别导出分支。重新载入时会按动作重算并核对全部快照，只接受当前版本和内置地图。导入的轨迹不包含策略参数。如无法匹配原有案例，将使用同图的参考策略并明确标注。文件仅在浏览器本地解析。</p>
+        <p>快捷键为空格播放或暂停、左右箭头单步、Home 回起点。焦点在输入控件时保留控件原有操作。</p>
+      </section>
+    </div>
+  </section>
+</main>
+<footer class="wrap"><span>CounterfactualRL</span><span id="provenance"></span></footer>
+<script type="application/json" id="payload">@@DATA@@</script>
+<script>@@ENGINE@@</script>
+<script>@@APP@@</script>
+</body></html>

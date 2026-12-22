@@ -1,0 +1,1272 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>CounterfactualRL · 哪一步改变了结局</title>
+<style>* { box-sizing: border-box }
+:root {
+  color-scheme: light;
+  --ink: #142943; --muted: #526981; --light: #ecf2f8; --line: #d9e4ed;
+  --sky: #f3f7fb; --slate: #203f61; --teal: #09715f; --coral: #b33b36;
+  --blue: #4056b9; --gold: #f4bc4e; --paper: #fff; --focus: #1367b2;
+  font: 15px/1.55 "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  color: var(--ink); background: var(--sky);
+  font-variant-numeric: tabular-nums;
+}
+body, h1, h2, h3, p, ol, dl, dd { margin: 0 }
+body { min-width: 300px; padding-bottom: 1px }
+a { color: var(--blue); text-decoration: none }
+button, select, input { font: inherit; color: inherit }
+button, select, .subtle { min-height: 38px; padding: 6px 13px; cursor: pointer; font-weight: 600;
+  border: 1px solid var(--line); background: white; border-radius: 8px; white-space: nowrap }
+button, .subtle, [data-icon] { display: inline-flex; align-items: center; justify-content: center; gap: 7px }
+button:hover:not(:disabled), .subtle:hover, select:hover { border-color: #93aabe; background: #eef5fa }
+button:active:not(:disabled) { transform: translateY(1px) }
+button:disabled { cursor: default; opacity: .38 }
+input[type="range"] { margin: 0; cursor: pointer; accent-color: var(--slate); min-width: 40px }
+input[type="range"]:hover { accent-color: var(--focus) }
+select { max-width: 100%; padding-right: 12px }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible,
+[tabindex]:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px }
+[hidden] { display: none !important }
+.sr, .skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden;
+  white-space: nowrap; clip-path: inset(50%) }
+.skip:focus { background: white; padding: 5px 20px; position: fixed; top: 10px; left: 10px; z-index: 4 }
+.wrap { width: min(1192px, 94%); margin-inline: auto }
+.topbar { background: white; border-bottom: 1px solid var(--line) }
+.head { display: flex; align-items: center; gap: clamp(24px,5vw,80px); min-height: 68px }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-size: 20px;
+  font-weight: 730; letter-spacing: -.65px; color: var(--ink); line-height: 1.15 }
+nav { display: flex; gap: clamp(15px,2.5vw,36px); align-self: stretch }
+nav a { color: var(--muted); position: relative; font-size: 15px; font-weight: 600;
+  display: flex; align-items: center; padding-inline: 2px; white-space: nowrap }
+nav a[aria-current], nav a:hover { color: var(--ink) }
+nav a[aria-current]::after { content: ""; height: 3px; background: var(--slate);
+  border-radius: 3px 3px 0 0; position: absolute; left: 0; right: 0; bottom: 0 }
+.tools { margin-left: auto; display: flex; gap: 8px }
+.tools button, .subtle { font-size: 14px; color: var(--slate) }
+#save { background: var(--slate); border-color: var(--slate); color: white }
+#save:hover, .play:hover:not(:disabled) { background: #315c86 }
+#notice, noscript { margin-top: 16px; padding: 11px 15px; background: #e3f3ed; border-radius: 6px; color: #095347 }
+#notice.bad { background: #fbe9e4; color: #872c24 }
+.intro, .lower-heading, .charttop, .rowline { display: flex; justify-content: space-between;
+  align-items: center; gap: 15px }
+.intro { padding: 30px 1px 23px }
+h1 { font-size: clamp(24px, 2.3vw, 33px); line-height: 1.3; letter-spacing: -.025em; font-weight: 720 }
+h2 { font-size: 20px; line-height: 1.4; font-weight: 680 }
+h3 { font-size: 16px }
+p { color: var(--muted) }
+.intro p, .lower-heading p { margin-top: 6px }
+.meta { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 13px; margin-bottom: 7px }
+.source { padding: 2px 8px; background: #dfebf6; border-radius: 5px; font-weight: 600; color: #2e5272 }
+.source.learned { color: #075749; background: #d9f1ea }
+.selector { font-size: 13px; color: var(--muted); line-height: 1.35; font-weight: 600; min-width: 216px }
+#example { display: block; margin-top: 7px; font-size: 15px; width: 100%; color: var(--ink); min-height: 43px }
+.instrument, .chartbox { background: white; border: 1px solid #d2dfeb; border-radius: 17px;
+  overflow: hidden; box-shadow: 0 4px 14px #15355906 }
+.tracks { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); padding: 20px 0 0 }
+.track { padding: 0 clamp(12px, 1.6vw, 24px); min-width: 0 }
+.track + .track { border-left: 1px solid var(--line) }
+.original { --tone: var(--coral); --wash: #fbece9 }
+.suffix { --tone: var(--blue); --wash: #eaeefc }
+.plan { --tone: var(--teal); --wash: #e2f5ee }
+.track-heading { display: flex; align-items: center; gap: 8px }
+.track-heading h2 { display: inline-flex; align-items: center; gap: 8px; font-size: 17px }
+.track-heading h2::before { content: ""; width: 10px; height: 10px; border-radius: 3px;
+  background: var(--tone) }
+.track-heading .status { background: var(--wash); color: var(--tone); border-radius: 5px;
+  padding: 3px 8px; font-weight: 650; font-size: 13px; margin-left: auto }
+.mini { padding: 3px; border-color: transparent; min-height: 30px; min-width: 28px; color: var(--muted) }
+.map { margin-block: 10px; position: relative }
+.grid-art { display: block; width: 100%; max-height: 270px; height: auto; border-radius: 10px;
+  background: #e8eff6; font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif; user-select: none }
+.state { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 3px; padding: 1px 0 }
+.state > div { display: flex; gap: 5px; align-items: baseline; white-space: nowrap; justify-content: center }
+.state span { font-size: 13px; color: var(--muted) }
+.state b { font-size: 15px; font-weight: 650 }
+.live-step { font-size: 13px; text-align: center; margin-top: 5px; color: var(--tone); min-height: 21px }
+.legend-line { display: flex; align-items: center; justify-content: center; margin: 14px 10px;
+  gap: 22px; font-size: 12.5px; color: var(--muted); flex-wrap: wrap }
+.legend-line span { display: inline-flex; align-items: center; gap: 7px }
+.keyline { display: inline-block; height: 0; width: 22px; border-top: 3px solid #3e5774 }
+.future { border-top: 2px dashed #637d99 }
+.forkdot { width: 10px; height: 10px; border: 2px solid #9c6501; border-radius: 50%; background: var(--gold) }
+#divergence { padding-left: 18px; border-left: 1px solid var(--line); font-weight: 600; color: var(--ink) }
+.transport { padding: 12px 22px; display: flex; align-items: center; gap: 17px;
+  background: #f7fafc; border-block: 1px solid var(--line) }
+.transport-buttons { display: flex; gap: 6px }
+.play { min-width: 88px; color: white; background: var(--slate); border-color: var(--slate) }
+.icon { width: 37px; padding: 5px }
+#scrub { flex: 1 }
+#counter { min-width: 85px; font-weight: 600; text-align: center; font-size: 14px }
+#speed { min-height: 34px; font-size: 13px; padding: 4px 6px }
+.decision { display: grid; grid-template-columns: 1fr auto; gap: 28px; padding: 17px 22px 19px }
+.rowline { gap: 5px; min-height: 28px }
+.rowline h2 { font-size: 15px }
+.rowline h2 span { font-weight: 500; color: var(--muted); margin-left: 4px }
+.rowline > span, .text-btn { font-size: 13px; color: var(--muted) }
+.text-btn { min-height: 26px; color: var(--coral); padding: 1px 5px; border-color: transparent }
+.text-btn:disabled { opacity: 1; color: var(--muted) }
+.choose-step, .change-action { min-width: 0 }
+.tape, #choices { display: flex; gap: 5px; padding: 5px 3px; margin: 0 -3px }
+.tape { overflow-x: auto; scrollbar-width: thin; scrollbar-color: #b9cada #f4f7fa }
+.tape button, #choices button { display: flex; flex-direction: column; justify-content: center;
+  line-height: 1.2; gap: 3px; border-radius: 7px; min-height: 53px; padding: 4px 2px; font-weight: 600 }
+.tape button { min-width: 39px; max-width: 51px; flex: 1 }
+.tape button small, #choices button small { font-weight: 500; font-size: 11.5px; color: var(--muted) }
+.tape button.is-critical { border-color: #cf837a; color: var(--coral); background: #fff4f1 }
+.tape button.is-critical small { color: inherit }
+.tape button[aria-pressed="true"] { color: white; background: var(--slate); border-color: var(--slate) }
+.tape button[aria-pressed="true"].is-critical { background: var(--coral); border-color: var(--coral) }
+.tape button[aria-pressed="true"] small { color: white }
+#choices button { min-width: clamp(38px, 4vw, 52px); flex: 1 }
+#choices .invalid { border-style: dashed; color: #677a8e }
+#choices button[aria-pressed="true"] { color: var(--blue); background: #edf1ff; border-color: var(--blue);
+  box-shadow: 0 0 0 1px var(--blue) inset }
+#choices button[aria-pressed="true"] small { color: var(--blue); font-weight: 650 }
+.proof { background: #eef5fa; display: flex; gap: 10px; align-items: baseline;
+  padding: 14px 22px; border-top: 1px solid #dbe6f0; font-size: 14px }
+.proof strong { white-space: nowrap; color: #22486c }
+.proof[data-kind="critical"] strong { color: var(--coral) }
+.proof[data-kind="recoverable"] strong { color: var(--teal) }
+.lower-heading { margin: 32px 0 14px }
+.lower-heading p { font-size: 14px }
+.tablebox { border: 1px solid var(--line); background: white; overflow-x: auto; border-radius: 12px }
+table { width: 100%; border-spacing: 0; font-size: 14px; white-space: nowrap }
+th, td { text-align: right; padding: 12px clamp(11px,1.4vw,20px); vertical-align: middle }
+th { background: #eaf1f7; font-size: 13px; font-weight: 620; color: #425b74 }
+td { border-top: 1px solid #e5edf4 }
+th:first-child, td:first-child { text-align: left }
+tr.selected td { background: #eef2ff }
+#options tbody tr { cursor: pointer }
+#options tbody tr:hover td { background: #f2f6fc }
+tr.selected td:first-child { box-shadow: inset 3px 0 var(--blue) }
+td small { color: var(--muted); font-size: 12px; margin-left: 8px }
+td button { min-height: 32px; padding: 3px 8px; gap: 5px; border-color: transparent; color: var(--slate); background: transparent }
+td .ratio { display: inline-flex; gap: 10px; align-items: center }
+.meter { height: 7px; width: 74px; display: inline-block; background: #dce5ef; border-radius: 8px; overflow: hidden }
+.meter i { display: block; height: 100%; background: var(--blue) }
+.ok { color: var(--teal) }
+.bad { color: var(--coral) }
+.footnote { font-size: 13px; line-height: 1.8; margin-top: 10px; max-width: 88ch }
+footer { border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: center;
+  justify-content: space-between; color: var(--muted); font-size: 13px; padding: 20px 0 34px; margin-top: 40px }
+.study-select { display: flex; gap: 18px; align-items: center; margin-bottom: 15px; flex-wrap: wrap }
+.study-select label { color: var(--muted); font-size: 14px; display: flex; align-items: center; gap: 9px }
+.study-select select { color: var(--ink); min-width: 75px }
+.segment { border-radius: 10px; display: flex; background: #dfe9f3; padding: 3px }
+.segment button { border: none; background: transparent; color: var(--muted); min-height: 34px; font-size: 14px }
+.segment button[aria-pressed="true"] { background: white; color: var(--ink); box-shadow: 0 1px 3px #173a5b18 }
+.chartbox { padding: 21px 26px 18px }
+.charttop { flex-wrap: wrap; gap: 12px }
+#series, #probeText { display: flex; gap: 5px; flex-wrap: wrap }
+#series button { color: #526580; padding: 5px 9px; min-height: 32px; font-size: 13px; font-weight: 550 }
+#series button[aria-pressed="false"] { opacity: .68; text-decoration: line-through }
+.swatch { display: inline-block; width: 10px; height: 10px; background: var(--line-color); border-radius: 50%; vertical-align: middle }
+#chart { margin-top: 10px; min-height: 230px }
+#chart svg { display: block; width: 100%; height: auto; touch-action: pan-y }
+.chartprobe { border-top: 1px solid var(--line); padding-top: 14px; display: flex; gap: 12px; align-items: center;
+  font-size: 14px; color: var(--muted); flex-wrap: wrap }
+.chartprobe input { flex: 1; min-width: 85px }
+#probeText { gap: 15px }
+#probeText span { white-space: nowrap }
+#probeText b { color: var(--ink); font-weight: 620 }
+.comparison { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr));
+  gap: 14px; margin-top: 16px }
+.comparison > div { border-left: 3px solid #9db3c9; padding: 2px 0 2px 13px }
+.comparison p { font-size: 14px; margin-top: 3px }
+.comparison strong { color: var(--ink) }
+details { margin-top: 24px }
+summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointer }
+#failure, #sensitivity { margin-top: 26px }
+#failure:not(:empty) { background: #fff; border-left: 4px solid #bc675c; padding: 19px 24px; border-radius: 4px 13px 13px 4px }
+#failure p, #sensitivity p { margin-top: 7px; max-width: 87ch }
+#failure button { margin-top: 12px }
+.guide { display: grid; grid-template-columns: 1fr 1fr; gap: 32px 52px; padding: 24px 28px;
+  background: white; border: 1px solid var(--line); border-radius: 16px }
+.guide section { min-width: 0 }
+.guide p, .guide ol, .guide dl { margin-top: 12px; line-height: 1.85; color: #344f6a }
+.guide ol { padding-left: 24px }
+.guide li { padding-left: 5px; margin-bottom: 8px }
+.method-key { display: grid; grid-template-columns: 36px 1fr; gap: 6px }
+.method-key dt { font-weight: 700; color: var(--ink) }
+#atlas { display: flex; gap: 8px 14px; flex-wrap: wrap; margin-top: 14px }
+#atlas span { display: inline-flex; gap: 5px; align-items: center; font-size: 13px }
+#atlas svg { width: 34px; height: 34px; background: #edf3f9; border-radius: 6px }
+@media (max-width: 1020px) {
+  .head { gap: 22px }
+  .tools button { font-size: 13px; padding-inline: 9px }
+  .track-heading { gap: 4px }
+  .track-heading h2 { font-size: 15px }
+  .track-heading .status { font-size: 12px; padding: 2px 6px }
+  .state > div { flex-direction: column; align-items: center; gap: 0 }
+  .legend-line { gap: 12px }
+  .change-action { max-width: 385px }
+  .decision { gap: 16px }
+  .guide { gap: 24px; padding: 22px }
+}
+@media (max-width: 860px) {
+  .head { flex-wrap: wrap; gap: 0; padding-top: 10px }
+  nav { order: 3; width: 100%; height: 46px; gap: 24px }
+  nav a { font-size: 14px }
+  .intro { flex-wrap: wrap; gap: 10px; padding-block: 22px 16px }
+  .selector { display: flex; align-items: center; gap: 10px; white-space: nowrap }
+  #example { margin: 0; min-height: 37px; font-size: 14px }
+  .track-heading { flex-wrap: wrap; gap: 3px 5px }
+  .track-heading h2 { flex-basis: calc(100% - 36px) }
+  .track-heading .status { order: 3; margin-left: 0 }
+  .track-heading .mini { margin-left: auto }
+  .tracks { padding-top: 12px }
+  .track { padding-inline: 10px }
+  .decision { grid-template-columns: minmax(0,1fr); gap: 8px }
+  .change-action { max-width: none }
+  #choices button { flex-direction: row; min-height: 43px; gap: 6px }
+  .guide { grid-template-columns: 1fr }
+  .study-select { gap: 12px }
+}
+@media (max-width: 630px) {
+  .wrap { width: calc(100% - 26px) }
+  .brand { font-size: 16px; letter-spacing: -.45px; gap: 6px }
+  .brand svg { width: 27px; height: 27px }
+  .tools { gap: 5px }
+  .tools button { font-size: 12px; gap: 4px; padding: 4px 7px; min-height: 34px }
+  .tools [data-icon] { display: none }
+  .meta { gap: 6px; font-size: 12px }
+  h1 { font-size: 23px }
+  h2 { font-size: 18px }
+  .intro p { font-size: 14px }
+  .intro { padding-block: 17px 14px; gap: 10px }
+  .selector { width: 100% }
+  #example { width: auto; flex: 1; min-width: 0 }
+  .tracks { grid-template-columns: minmax(0,1fr); padding-top: 0 }
+  .track { display: grid; align-items: center; grid-template-columns: minmax(0,1.13fr) minmax(0,1fr);
+    gap: 1px 10px; padding: 10px 12px }
+  .track + .track { border-left: none; border-top: 1px solid var(--line) }
+  .track-heading { grid-column: 2; align-content: center; min-width: 0; gap: 1px 4px }
+  .track-heading h2 { font-size: 14px; flex-basis: auto; gap: 5px }
+  .track-heading h2::before { width: 8px; height: 8px }
+  .track-heading .status { order: 0; font-size: 11px; padding: 2px 4px; margin-left: auto }
+  .track-heading .mini { display: none }
+  .map { grid-column: 1; grid-row: 1 / span 3; margin: 0 }
+  .grid-art { max-height: 155px; border-radius: 6px }
+  .state { grid-column: 2; gap: 2px }
+  .state span { font-size: 11.5px }
+  .state b { font-size: 13px }
+  .live-step { font-size: 12px; min-height: 0; text-align: left; margin-top: 0 }
+  .legend-line { margin: 8px 7px 10px; gap: 6px 12px; font-size: 11.5px }
+  #divergence { flex-basis: 100%; padding: 0; border-left: none; justify-content: center }
+  .transport { flex-wrap: wrap; gap: 8px; padding: 10px 12px; justify-content: space-between }
+  .transport-buttons { gap: 4px }
+  #scrub { flex: 0 0 100%; order: 4; height: 24px }
+  #counter { min-width: 58px; font-size: 12px }
+  #speed { font-size: 12px; padding-inline: 2px; max-width: 59px }
+  .icon { width: 31px }
+  .play { min-width: 61px; gap: 3px; font-size: 13px; padding-inline: 5px }
+  .decision { padding: 10px 13px; gap: 4px }
+  .tape, #choices { gap: 4px }
+  #choices button { min-width: 30px; flex-direction: column; gap: 3px; min-height: 51px }
+  .tape button { min-width: 36px }
+  .proof { display: block; padding: 11px 14px }
+  .proof strong { margin-right: 7px }
+  .lower-heading { flex-wrap: wrap; gap: 10px; margin: 22px 0 12px }
+  .lower-heading p { font-size: 13px }
+  th, td { font-size: 13px; padding: 10px 12px }
+  th:first-child, td:first-child { position: sticky; left: 0; z-index: 1; background-color: #f7fafc }
+  .tablebox { scrollbar-width: thin }
+  table { font-size: 13px }
+  td small { font-size: 11px; margin-left: 4px }
+  .chartbox { padding: 14px 12px }
+  .chartprobe { gap: 8px }
+  #probeText { gap: 6px 12px; font-size: 13px }
+  #series { gap: 4px }
+  #series button { font-size: 12px; padding: 4px 7px }
+  .segment { width: 100% }
+  .segment button { flex: 1 }
+  .study-select { gap: 10px 14px }
+  .study-select label { gap: 5px }
+  .study-select select { padding-inline: 6px; min-width: 52px }
+  .guide { padding: 18px 16px; font-size: 14px }
+  footer { flex-wrap: wrap; gap: 4px; margin-top: 26px; font-size: 12px }
+  #failure:not(:empty) { padding: 16px }
+}
+@media (max-width: 365px) {
+  .head { gap: 5px }
+  .brand { font-size: 15px }
+  .brand svg { display: none }
+  .tools button { padding-inline: 5px }
+  .transport { gap: 3px; padding-inline: 8px }
+  .track { padding: 9px 8px; gap: 1px 7px }
+  .track-heading h2 { font-size: 13px }
+  .track-heading .status { font-size: 10px }
+  #options td:first-child { padding-inline: 5px }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important }
+  button:active:not(:disabled) { transform: none }
+}
+@media print {
+  .topbar, .transport, .decision, .tools, button, .chartprobe { display: none !important }
+  .wrap { width: 100% }
+  .tablebox { overflow: visible }
+  th, td { padding: 4px; font-size: 11px }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳至实验</a>
+<header class="topbar">
+  <div class="wrap head">
+    <a class="brand" href="#lab" aria-label="CounterfactualRL 回放">
+      <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+        <rect width="36" height="36" rx="10" fill="#183654"/>
+        <path d="M7 18H14C21 18 18 8 25 8H28" stroke="#9fe5cd" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+        <path d="M14 18C21 18 18 28 25 28H28" stroke="#ffb8a9" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+        <circle cx="14" cy="18" r="3.3" fill="white"/>
+      </svg>
+      CounterfactualRL
+    </a>
+    <nav aria-label="主要视图">
+      <a href="#lab" aria-current="page">分支回放</a>
+      <a href="#study" id="studyLink">学习对照</a>
+      <a href="#rules">规则与方法</a>
+    </nav>
+    <div class="tools">
+      <button id="load" type="button"><span data-icon="upload"></span>载入轨迹</button>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+      <button id="save" type="button"><span data-icon="download"></span>导出原轨迹</button>
+    </div>
+  </div>
+</header>
+<main id="main" class="wrap">
+  <div id="notice" role="status" aria-live="polite" hidden></div>
+  <noscript>请启用浏览器的 JavaScript 以在本机运行回放。本页不需要网络。</noscript>
+  <section id="lab" aria-labelledby="story">
+    <div class="intro">
+      <div>
+        <div class="meta"><span class="source" id="source"></span><span id="mapName"></span></div>
+        <h1 id="story"></h1>
+        <p id="premise"></p>
+      </div>
+      <label class="selector">演示案例
+        <select id="example" aria-label="演示案例"></select>
+      </label>
+    </div>
+    <div class="instrument">
+      <div id="tracks" class="tracks"></div>
+      <div class="legend-line">
+        <span><i class="keyline prefix"></i>共同前缀</span>
+        <span><i class="forkdot"></i>分叉点</span>
+        <span><i class="keyline future"></i>后续路径</span>
+        <span id="divergence"></span>
+      </div>
+      <div class="transport">
+        <div class="transport-buttons">
+          <button class="play" type="button" id="play" aria-label="播放"></button>
+          <button class="icon" type="button" id="back" title="上一步" aria-label="上一步"><span data-icon="prev"></span></button>
+          <button class="icon" type="button" id="next" title="下一步" aria-label="下一步"><span data-icon="next"></span></button>
+          <button class="icon" type="button" id="reset" title="回到起点" aria-label="重置"><span data-icon="reset"></span></button>
+        </div>
+        <label for="scrub" class="sr">同步播放进度</label>
+        <input id="scrub" type="range" min="0" max="1" step="1" value="0">
+        <output id="counter" for="scrub"></output>
+        <label class="sr" for="speed">播放速度</label>
+        <select id="speed" title="播放速度">
+          <option value="1400">0.5 倍</option><option value="700" selected>1 倍</option><option value="350">2 倍</option>
+        </select>
+      </div>
+      <div class="decision">
+        <div class="choose-step">
+          <div class="rowline"><h2>分叉步 <span id="picked"></span></h2>
+            <button id="criticalJump" type="button" class="text-btn"></button>
+          </div>
+          <div class="tape" id="tape" role="group" aria-label="选择哪一步执行之前分叉"></div>
+        </div>
+        <div class="change-action">
+          <div class="rowline"><h2>替代动作</h2><span id="replacement"></span></div>
+          <div id="choices" role="group" aria-label="选择替代动作"></div>
+        </div>
+      </div>
+      <div class="proof" id="proof" aria-live="polite"></div>
+    </div>
+    <div class="lower-heading">
+      <div><h2>换掉这一步会怎样</h2><p id="policyInfo"></p></div>
+      <button id="saveComparison" class="subtle" type="button"><span data-icon="download"></span>导出本步证据</button>
+    </div>
+    <div class="tablebox">
+      <table id="options">
+        <caption class="sr">全部替代动作的照旧结局、可行性及冻结策略样本</caption>
+        <thead><tr><th>动作</th><th>照旧结局</th><th>重规划</th><th>最少步数</th><th>冻结策略成功</th><th>配对变化</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="footnote" id="policyNote"></p>
+  </section>
+
+  <section id="study" hidden aria-labelledby="research">
+    <div class="intro">
+      <div>
+        <h1 id="research">把模拟也算进去，结论会变吗</h1>
+        <p id="studyCaption"></p>
+      </div>
+      <button class="subtle" type="button" id="downloadResults"><span data-icon="download"></span>导出全量指标</button>
+    </div>
+    <div class="study-select">
+      <div id="budget" class="segment" role="group" aria-label="预算口径">
+        <button type="button" data-axis="real" aria-pressed="true">固定真实步</button>
+        <button type="button" data-axis="total" aria-pressed="false">固定总转移</button>
+      </div>
+      <label>地图<select id="layout" aria-label="评测地图"></select></label>
+      <label>每步分支数<select id="count" aria-label="每步分支数"></select></label>
+    </div>
+    <div class="chartbox">
+      <div class="charttop"><h2 id="chartTitle">学习曲线</h2><div id="series" role="group" aria-label="显示或隐藏曲线"></div></div>
+      <div id="chart" role="group" aria-label="成功率随训练预算变化"></div>
+      <div class="chartprobe">
+        <label for="probe" id="probeLabel">查看预算点</label>
+        <input type="range" id="probe" min="0" max="20" value="20" aria-label="查看某个预算点">
+        <div id="probeText"></div>
+      </div>
+    </div>
+    <div class="comparison" id="comparison"></div>
+    <div class="lower-heading"><div><h2>同一预算下的结果</h2><p id="metricNote"></p></div></div>
+    <div class="tablebox"><table id="performance">
+      <caption class="sr">末端成功率、归一化面积、首次达标和失误率</caption>
+      <thead><tr><th>方法</th><th>末端成功率</th><th>归一化面积</th><th>达到 80%</th><th>首次达标中位数</th><th>关键失误率</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="footnote">均值与样本标准差以独立训练种子为单位。三图平均时先在种子内等权平均。达标分母是地图与种子组合数，中位数只含达标组合。末端关键失误率以动作前仍有解的决策为分母。</p>
+    <details id="cost" open><summary>交互、更新与诊断成本</summary>
+      <div class="tablebox"><table id="costs">
+        <caption class="sr">每个地图和训练种子的成本均值</caption>
+        <thead><tr><th>方法</th><th>真实步</th><th>模拟步</th><th>回放更新</th><th>Q 更新</th><th>评估步</th><th>搜索节点</th><th>训练秒</th><th>合计秒</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <p class="footnote">每张图、每个种子的平均成本。合计含训练、该口径的冻结评估和建图时间，排除读写。搜索节点为正向展开和反向标距的总次数。评估与诊断独立计量，均不用于学习。总转移只计训练的真实步和模拟步。</p>
+    </details>
+    <div id="failure"></div>
+    <div id="sensitivity"></div>
+  </section>
+
+  <section id="rules" hidden aria-labelledby="guide">
+    <div class="intro"><div><h1 id="guide">从哪一步开始，结局已经注定</h1>
+      <p>这些判断只适用于给定地图、规则和剩余时间。</p></div>
+      <a class="subtle" href="#lab">回到分支回放</a>
+    </div>
+    <div class="guide">
+      <section><h2>走到终点</h2>
+        <div id="atlas"></div>
+        <p>从起点进入路口。地图标明门需要的钥匙。进入 A 或 B 房会落锁，不能再进入路口或另一个钥匙房。拾取钥匙才能离房，任一把钥匙都能通过闸口。与门上下或左右相邻时才能开门。钥匙错误会卡门，立即失败。打开后要走过门，抵达旗帜才成功。</p>
+        <p>上、右、下、左、拾取、开门、等待均耗 1 步，奖励为 −0.01。撞墙、缺钥匙开门等无效操作也耗时。抵达再加 1，卡门再扣 1。最后一步抵达或卡门优先于超时。终止后再操作不耗时，奖励为零。</p>
+        <p id="mapGuide"></p><p>地图为 7×7。回放图裁去上下连续的整行墙体，通行区域完整保留。标题后的标签表示整条轨迹的结局，图下显示当前帧的状态。</p>
+      </section>
+      <section><h2>把动作换掉</h2>
+        <ol>
+          <li>点选原动作带上的第 t 步，从第 t 步执行之前的快照开始，保留前 t−1 步。面板下方的滑杆只控制观察时刻。</li>
+          <li>替换这一步。照旧轨迹逐项执行剩余的原动作。动作耗尽时仍在进行就标为未完成。无效操作仍会消耗一步。</li>
+          <li>重规划轨迹从替换后的状态出发，寻找最短可行路径。如果已经无解或时间不足，就停在分叉后并给出原因。</li>
+          <li>冻结策略再从同一状态尝试 96 次。所有候选共用相同的随机数，每次按固定探索率和随机并列规则选动作。此数值是特定策略的样本成功率。</li>
+        </ol>
+      </section>
+      <section><h2>为什么是这一步</h2>
+        <p>最短路搜索涵盖位置、库存、门和单向机关。先建立有向状态图，再从终点反向广度优先搜索。已抵达需要 0 步，结构性死局没有路。物理距离不扣除剩余时间，因此超时时仍可能显示有限距离。</p>
+        <p>关键失误是最后一个满足三个条件的决策。动作前仍可成功，存在至少一个可行替代，实际动作却使成功不可达。绕路仍有余量、两动作效果相同、前缀原本就无解和未找到关键点都会分别说明。</p>
+      </section>
+      <section><h2>怎样公平比较</h2>
+        <dl class="method-key">
+          <dt>A</dt><dd>只用实际执行的转移，每步更新一次。</dd>
+          <dt>B</dt><dd>从最近 2,048 条真实转移中均匀抽取，原样重放。</dd>
+          <dt>C</dt><dd>从同样规则维护的真实缓存里抽快照，均匀改成另一个合法动作，调用一次已知模拟器。</dd>
+          <dt>D</dt><dd>与 C 相同，但分叉点有 85% 的概率从 4 个候选中选真实 TD 误差绝对值最大者，另有 15% 均匀抽样。</dd>
+          <dt>M4</dt><dd>共 4 次模拟，第一次更换动作，之后按行为策略继续。终止则另起一段，累计恰好 4 步。</dd>
+          <dt>R4</dt><dd>沿用 M4 的模拟方式，每段内逆序逐条更新，仍用一步 Q 目标。</dd>
+        </dl>
+        <p>数字是每个真实步的额外模拟次数。C 和 D 每次独立抽取快照，允许重复。每个状态只有 2 至 4 个合法动作，排除原动作后最多 3 个替代。B 匹配同档模拟组的额外更新数。总转移固定时，B 能实际走更多步，因而总更新数也更多。</p>
+        <p>每张图单独训练表格策略。主实验以位置、钥匙、门、机关和剩余步数为表键。学习率 0.45，折扣 0.97，目标为即时奖励加折扣后的下一状态最大 Q 值。终止后没有自举。行为探索率从 0.28 衰减，最低 0.04，冻结评估探索率为 0.02。并列动作均匀抽取。</p>
+        <p>曲线面积按梯形积分并除以预算上限。固定评估随机带用于配对对照。95% 区间按训练种子重采样 5,000 次。区间跨零意味着尚不能区分。地图间没有共享表示，结果不能说明未见地图上的表现。确定性分支只描述模拟器内的干预效果，不支持现实因果推断。</p>
+      </section>
+      <section><h2>本地文件</h2>
+        <p>顶部可导出原轨迹，宽屏下每幅地图标题旁还可分别导出分支。重新载入时会按动作重算并核对全部快照，只接受当前版本和内置地图。导入的轨迹不包含策略参数。如无法匹配原有案例，将使用同图的参考策略并明确标注。文件仅在浏览器本地解析。</p>
+        <p>快捷键为空格播放或暂停、左右箭头单步、Home 回起点。焦点在输入控件时保留控件原有操作。</p>
+      </section>
+    </div>
+  </section>
+</main>
+<footer class="wrap"><span>CounterfactualRL</span><span id="provenance"></span></footer>
+<script type="application/json" id="payload">{"cases":[{"alt":"N","id":"wrong","intro":"门需要 A。把路口的向下改为向上，比较照旧走与重新规划的结局。","layout":"short","name":"无法挽回 · 选错钥匙","origin":"手工样例","policy":"uniform","t":2,"title":"第 2 步选错钥匙，第 8 步才卡门","trace":{"actions":["E","S","PICK","E","N","E","E","OPEN"],"board":{"grid":["#######","#######","#A.####","SJT..DG","#B.####","#######","#######"],"limit":16,"target":"A"},"environment":"keys/1","seed":0,"states":[{"door":false,"key":"","latch":"","left":16,"status":"live","x":0,"y":3},{"door":false,"key":"","latch":"","left":15,"status":"live","x":1,"y":3},{"door":false,"key":"","latch":"B","left":14,"status":"live","x":1,"y":4},{"door":false,"key":"B","latch":"B","left":13,"status":"live","x":1,"y":4},{"door":false,"key":"B","latch":"B","left":12,"status":"live","x":2,"y":4},{"door":false,"key":"B","latch":"B","left":11,"status":"live","x":2,"y":3},{"door":false,"key":"B","latch":"B","left":10,"status":"live","x":3,"y":3},{"door":false,"key":"B","latch":"B","left":9,"status":"live","x":4,"y":3},{"door":false,"key":"B","latch":"B","left":8,"status":"jammed","x":4,"y":3}]}},{"alt":"E","id":"detour","intro":"在闸口少走一次弯路，照旧仍会超时。定位关键步，检查最后一次绕路还差几步。","layout":"short","name":"可恢复 · 反复绕路","origin":"手工样例","policy":"uniform","t":6,"title":"第 6 步绕远了，第 12 步才来不及","trace":{"actions":["E","N","PICK","E","S","S","N","S","N","S","N","S","N","E","E","OPEN"],"board":{"grid":["#######","#######","#A.####","SJT..DG","#B.####","#######","#######"],"limit":16,"target":"A"},"environment":"keys/1","seed":0,"states":[{"door":false,"key":"","latch":"","left":16,"status":"live","x":0,"y":3},{"door":false,"key":"","latch":"","left":15,"status":"live","x":1,"y":3},{"door":false,"key":"","latch":"A","left":14,"status":"live","x":1,"y":2},{"door":false,"key":"A","latch":"A","left":13,"status":"live","x":1,"y":2},{"door":false,"key":"A","latch":"A","left":12,"status":"live","x":2,"y":2},{"door":false,"key":"A","latch":"A","left":11,"status":"live","x":2,"y":3},{"door":false,"key":"A","latch":"A","left":10,"status":"live","x":2,"y":4},{"door":false,"key":"A","latch":"A","left":9,"status":"live","x":2,"y":3},{"door":false,"key":"A","latch":"A","left":8,"status":"live","x":2,"y":4},{"door":false,"key":"A","latch":"A","left":7,"status":"live","x":2,"y":3},{"door":false,"key":"A","latch":"A","left":6,"status":"live","x":2,"y":4},{"door":false,"key":"A","latch":"A","left":5,"status":"live","x":2,"y":3},{"door":false,"key":"A","latch":"A","left":4,"status":"live","x":2,"y":4},{"door":false,"key":"A","latch":"A","left":3,"status":"live","x":2,"y":3},{"door":false,"key":"A","latch":"A","left":2,"status":"live","x":3,"y":3},{"door":false,"key":"A","latch":"A","left":1,"status":"live","x":4,"y":3},{"door":true,"key":"A","latch":"A","left":0,"status":"timeout","x":4,"y":3}]}},{"alt":"WAIT","id":"equal","intro":"第 2 步后的位置不同，第 3 步又回到同一格。两种走法耗时相同。","layout":"short","name":"改了也一样 · 等待","origin":"手工样例","policy":"uniform","t":2,"title":"退一步或等一拍，都能抵达","trace":{"actions":["E","W","E","N","PICK","E","S","E","E","OPEN","E","E"],"board":{"grid":["#######","#######","#A.####","SJT..DG","#B.####","#######","#######"],"limit":16,"target":"A"},"environment":"keys/1","seed":0,"states":[{"door":false,"key":"","latch":"","left":16,"status":"live","x":0,"y":3},{"door":false,"key":"","latch":"","left":15,"status":"live","x":1,"y":3},{"door":false,"key":"","latch":"","left":14,"status":"live","x":0,"y":3},{"door":false,"key":"","latch":"","left":13,"status":"live","x":1,"y":3},{"door":false,"key":"","latch":"A","left":12,"status":"live","x":1,"y":2},{"door":false,"key":"A","latch":"A","left":11,"status":"live","x":1,"y":2},{"door":false,"key":"A","latch":"A","left":10,"status":"live","x":2,"y":2},{"door":false,"key":"A","latch":"A","left":9,"status":"live","x":2,"y":3},{"door":false,"key":"A","latch":"A","left":8,"status":"live","x":3,"y":3},{"door":false,"key":"A","latch":"A","left":7,"status":"live","x":4,"y":3},{"door":true,"key":"A","latch":"A","left":6,"status":"live","x":4,"y":3},{"door":true,"key":"A","latch":"A","left":5,"status":"live","x":5,"y":3},{"door":true,"key":"A","latch":"A","left":4,"status":"won","x":6,"y":3}]}}],"draws":[[[0.37036061701908096,0.7367737565847416],[0.13815510318185187,0.7883349473364888],[0.3996106882934809,0.2858964342796354],[0.2993234940145034,0.09910488774272708],[0.929364729568165,0.13172579538167117],[0.9567349652872805,0.8907223000794506],[0.0666262618539597,0.5979128681545149],[0.82247715131191,0.5509593297232642],[0.6990757182199798,0.10156951786004087],[0.7534104734110803,0.09510751573036158],[0.15522156927059094,0.8399150502242625],[0.1542955865969754,0.173371638905922],[0.37697196674250477,0.4197101285569479],[0.47943157339336495,0.2452118056111099],[0.4702770578761437,0.6330493416233092],[0.04114531224708762,0.035278043489667565],[0.8098982108781734,0.6091030023158938],[0.08383015716728925,0.9181881896768551],[0.06546679851806259,0.5533803644735384],[0.6916905509308988,0.6670330950638863],[0.2518572184075353,0.4246258452983842],[0.8309947326109536,0.269734940474999],[0.2117268595009676,0.9907206978867344],[0.49790113850281315,0.9727355261191204],[0.21869601695586072,0.25647601387428]],[[0.06487873536798128,0.03283464818419379],[0.07707083004709958,0.9022045154552846],[0.5652088690768735,0.5047554051466682],[0.35945733309941996,0.8863624903016216],[0.9990511982928304,0.9914566583600553],[0.17950909165456308,0.6548916553682126],[0.9821384661196711,0.6558644009273864],[0.2646637660303609,0.1547968864128484],[0.5521520193582966,0.1589020175910839],[0.10196161880370336,0.047028611095092154],[0.4374772086621245,0.5863132938971503],[0.4211827548950654,0.7290894157116363],[0.8153758144117685,0.9346561563548347],[0.648175714334868,0.11456512299612343],[0.45652504629123103,0.9967631318319198],[0.5042225312895211,0.4183658505905803],[0.9089608499324018,0.5182900602655747],[0.13757777772662738,0.898094338394923],[0.9079193506888285,0.6671955009863412],[0.24961399712887755,0.4640273996812577],[0.6304578807340996,0.0571930401645534],[0.5339694005818535,0.44404350079568045],[0.16453055540126604,0.08664510667387082],[0.35325162624706186,0.7690910431796575],[0.11210431163544532,0.9093207466844508]],[[0.9556133635427986,0.0068077798638731535],[0.036923126497845016,0.6745177908511479],[0.32374409597749776,0.1682911486129628],[0.7544036746464311,0.10693103056555975],[0.6563232159461965,0.8679293142448318],[0.9385557454717937,0.21064741608635063],[0.14688594235291175,0.39803877176471225],[0.9866282476699415,0.1311354739639824],[0.3154423863837431,0.7052440617880708],[0.7226811078352097,0.5983788281546979],[0.7893538319289476,0.459027594388038],[0.054649166150085304,0.7071619182068722],[0.08675888819032329,0.1625742523909629],[0.26562949466885954,0.9769476053018358],[0.0810869491823979,0.20741887839160922],[0.011522304159093832,0.6305559951631466],[0.7710665633779367,0.8512544673780722],[0.955219244657782,0.2943963910372136],[0.04897797352725619,0.8257417887477927],[0.9481734595453012,0.05771451664843674],[0.6980364673935333,0.4736917680059518],[0.8425135015897678,0.6112158175585722],[0.8158827876630129,0.18749518253113373],[0.6020850360060467,0.2640878986104773],[0.17453575460192772,0.7007577199601241]],[[0.024033351239870715,0.9594884828683616],[0.5156967521068155,0.0018990463610218944],[0.47977955350880563,0.37846309571212855],[0.9175986682940961,0.6517874465584703],[0.17299812759219224,0.14708787121468925],[0.7886748442221512,0.16962814131599646],[0.4037521846048847,0.7585445954333844],[0.5976759307583748,0.21367805783550087],[0.49998005810466317,0.2753450619903517],[0.2969878947053737,0.44707753976840037],[0.0055414958836900174,0.7079257728807947],[0.9747391928545146,0.8115877561764518],[0.018489417015361997,0.9421198169872878],[0.8098651641705481,0.29827092316741066],[0.12156030860282085,0.45847900546514053],[0.9035014017159602,0.1492618485125916],[0.6791712441455426,0.07330990490094247],[0.2798437392020654,0.8504691670303651],[0.8740489970961574,0.14304612379788162],[0.7452638901887577,0.47080690672417613],[0.3587904627795482,0.19071972747696309],[0.7987657356111082,0.7512874627707564],[0.4762485627690074,0.40099066835046526],[0.634347070599979,0.18708377059060866],[0.30968517529935524,0.2048510589782926]],[[0.16825181102705955,0.8909623919992806],[0.04792245255796612,0.09988161734498169],[0.0029831601794705342,0.8195862162668403],[0.5173592415031677,0.47527208254134745],[0.555051787121861,0.7149377705206816],[0.3736756208126508,0.5528331252376816],[0.34933509480439984,0.40784006645270143],[0.5146299605883423,0.9298553318615382],[0.8823249133948854,0.9162722918362548],[0.41771579483056687,0.6091493166615125],[0.64377647776236,0.2529313710928225],[0.546973242153794,0.7439717058796786],[0.12172332799504637,0.08944297950862778],[0.11448872997591353,0.8187157800615054],[0.6843013426571539,0.3932966350251642],[0.531209964909217,0.16955631634978563],[0.5870505315133544,0.7500037207094724],[0.8725061469573888,0.40957828097700455],[0.4280514266833797,0.7706605690653049],[0.29889200238379254,0.4933606960327983],[0.548111648433649,0.4652165155654946],[0.9932708264702366,0.5946908062206464],[0.022000051653764285,0.3449265572794672],[0.808065165856472,0.12615655723549313],[0.14139370221174508,0.0093167381129734]],[[0.010347638685328842,0.7169470727880585],[0.13490020805822012,0.45532741647829644],[0.6489134323414015,0.5004326410394769],[0.22023754905861748,0.9520907308497346],[0.0006023249046541723,0.6580496932459425],[0.5874681210844412,0.28691417212376435],[0.9208127359967169,0.3644948526327879],[0.1397372849407177,0.4869771436839899],[0.5671096367035112,0.15423771770443084],[0.4438081780174099,0.5821322025451356],[0.049263949579984256,0.000648197803187589],[0.16265060558727606,0.4576114961772363],[0.2320433112796494,0.9006083254797784],[0.5051557335949379,0.9073615760036898],[0.7120590793494931,0.6476388721054274],[0.9137006105963401,0.19971177024319875],[0.03769900737261245,0.3160593984730532],[0.3857211342800967,0.012325285479326764],[0.10117770886258282,0.9726380246404452],[0.4844321657026259,0.3516347859398027],[0.20914839816538966,0.3832744853283304],[0.775113336197183,0.7945607406974076],[0.8697668898743556,0.08805621205810288],[0.5634383068181473,0.2640424497353746],[0.5668560652387382,0.22021416941946437]],[[0.5523093580594878,0.5824473824501177],[0.8510183584278617,0.5137154949537074],[0.6700259182440742,0.7702368332122478],[0.9443878108205181,0.9434207371258524],[0.6348130320924421,0.2815178101573439],[0.21523844202523057,0.021206350273921593],[0.669382288962213,0.09973508875844639],[0.5689616833064394,0.9897860949596107],[0.5930303804829445,0.48421946162502216],[0.3999994032740348,0.8062998443067958],[0.7958540064147278,0.8236239354446636],[0.22233215905881576,0.2288115183364855],[0.9965331329798746,0.962180125709864],[0.244214035322322,0.4956492730506884],[0.5821721375500115,0.0919518647492451],[0.3349914140229704,0.5818667969820323],[0.7116517533044986,0.07266795864963671],[0.49704261467444966,0.6201944131912827],[0.749063351584212,0.6409171272689469],[0.023480150430642666,0.6585737183868945],[0.7303894118066158,0.9239703518507145],[0.4806814910926177,0.7970075458472414],[0.9695426265119246,0.24337303012718248],[0.7598307277593929,0.5070938861908341],[0.6867542183238143,0.2759557106117946]],[[0.586381175401051,0.38860663274354024],[0.1317343435218742,0.29033771387359797],[0.4147450385164294,0.3366972286050878],[0.17994487428249906,0.7282267392737775],[0.6153276091155914,0.5260818688858633],[0.14749714191060304,0.7859947318691632],[0.4701757338491327,0.3934991169540093],[0.29779738027470004,0.03858227136440551],[0.13247096568027794,0.35413646582327496],[0.49659619617241,0.885211072845818],[0.7440556611307463,0.2735670591855802],[0.35754769135687603,0.7006937743704307],[0.9488038971089746,0.0026350105086209163],[0.03970240246319934,0.3674574143927861],[0.20350093073739306,0.8947735260975189],[0.512283875554637,0.9124812473243167],[0.44353808233819625,0.5672485307292414],[0.07750801860974244,0.5300488205162561],[0.26344950922843413,0.931445819966872],[0.877745022192062,0.3961061068267304],[0.7702865917388744,0.7286461633119745],[0.5892192427623635,0.14220487917060864],[0.2516907442056078,0.5696279618136518],[0.6428376566931213,0.44613017100599706],[0.8412544422457635,0.6420227392291611]],[[0.8103293871498517,0.4818285873941025],[0.5400999963627884,0.18421282031216235],[0.27122673991988777,0.99654735552047],[0.5150900047804741,0.7901433061830089],[0.1721135738487245,0.8121223978901889],[0.8489496320041999,0.43635601199550156],[0.564303046329031,0.36539774818452886],[0.5482581738745669,0.6337994000282551],[0.1063155187110092,0.5569843566664736],[0.46620561516853365,0.9268946215144306],[0.8437625621711845,0.5867413168417969],[0.5772553564535474,0.142345422953572],[0.2222322051376987,0.8980136483429988],[0.7733890246386166,0.9930912789255532],[0.3126079075588275,0.35237072485787146],[0.6657127460064962,0.38489836699369373],[0.2230158900929602,0.545022311060075],[0.342777037306757,0.38557542288067725],[0.14197833885080158,0.5457494817266075],[0.31129249371124446,0.6317298102550334],[0.3802165929413024,0.6617922029197851],[0.622528383032197,0.14804041794171252],[0.8392480052109228,0.49435896521772205],[0.8162579795116749,0.17288441724818848],[0.7858305094190621,0.19985965721002918]],[[0.3294941501939884,0.46486032318163606],[0.7240013871736519,0.0005391973558069862],[0.8531964875041826,0.2980856986321634],[0.18260056076332953,0.8863826993750882],[0.8719344262009868,0.13497655349417337],[0.8580385370890988,0.0395506511063094],[0.8550963127875637,0.31947326434939227],[0.8044141104585766,0.9016026252724317],[0.8473393836210836,0.7228400054020767],[0.5554389466029103,0.18316473575939052],[0.35295701111951194,0.8121522249665981],[0.963747356776089,0.7484960435516115],[0.8957568520060953,0.3815103984624987],[0.42865153077013796,0.6307379435897885],[0.2598144633459567,0.8822380061964481],[0.9210261524647814,0.06441205393613358],[0.15521102445958423,0.9861285090134121],[0.15457198348602796,0.18510552544517445],[0.7783925974347023,0.3579735012984703],[0.19570231057765441,0.16089804698317833],[0.8242181489406704,0.9178620071102342],[0.6196303886296601,0.5307549609118951],[0.08328924895848755,0.8029743740593215],[0.829451117337737,0.8486488726731766],[0.9388113340967413,0.7133814624986171]],[[0.6695918246264464,0.10600340131479136],[0.04003601027378367,0.08036202618559407],[0.933589494936357,0.8660101441024886],[0.06787922368141008,0.8078740231647893],[0.8863820469802223,0.3440185949548521],[0.07197586867054839,0.2470553945380336],[0.19243597209615115,0.7193570108837325],[0.64552393193805,0.23306258789267587],[0.3249293888403054,0.7135703897374752],[0.5715901023536339,0.8256456990266325],[0.5569130646662268,0.7785795768461018],[0.9090275740462757,0.1597763773376354],[0.4347063797588129,0.6659741016173313],[0.013642528661290121,0.3414803602672607],[0.5844185806653089,0.4874835017075265],[0.11444129617138943,0.4027191756177758],[0.4447884829187283,0.18336406778238534],[0.3108251318121459,0.3045507527863426],[0.34088801952199854,0.5093884726617525],[0.32974463473305793,0.6204370979135153],[0.32389476721757204,0.3362474452834219],[0.5267211805070463,0.35522279588287387],[0.12576994443513856,0.8851654320289629],[0.0980790182362653,0.6461938079636073],[0.6453417533389602,0.32640760492898635]],[[0.5476854169877671,0.9121245444387515],[0.3461748958544709,0.7891515024950128],[0.9198092530718851,0.5262612947710673],[0.8018067923777714,0.022097661848571204],[0.4840280718470642,0.603591321574968],[0.40015785251371205,0.7886931373346717],[0.7127368006630534,0.9912686699889961],[0.7316281108879381,0.39630076864816044],[0.07164056439870259,0.02453966312163791],[0.026718007947035605,0.948528402409256],[0.8863902486205468,0.34617594559140774],[0.9087484426107559,0.10601180704128366],[0.24755775745725894,0.18045074285152607],[0.30036200301001104,0.45710363909322893],[0.07093792457119474,0.45235179355565414],[0.8034538302550128,0.8846871206880546],[0.3065350806231337,0.6420405438802576],[0.6338269969058447,0.3602479756525846],[0.41005148246028245,0.3382271841389456],[0.9152776172018424,0.087385402918296],[0.7588168338822677,0.9509393358638549],[0.1724900993163958,0.44368392319947314],[0.29419752667013555,0.9608567756156025],[0.7379309286648934,0.35608581216619195],[0.8857462655561591,0.1027049333545853]],[[0.5787668411168515,0.9555883374666817],[0.752814478982063,0.08788778786913953],[0.7991149928907026,0.05792863618718436],[0.5061232200261552,0.05175859152311968],[0.9470340739624203,0.17357668977564344],[0.8970538500347031,0.18415499744799257],[0.369477628013374,0.005380387539332787],[0.2962400866968009,0.05739055699345463],[0.4943433409054381,0.5064021355506314],[0.9417551200061489,0.14416142511623076],[0.19711608020959837,0.30461556524366973],[0.3443281555207143,0.40173057413780355],[0.3765542363945983,0.7225490713264543],[0.2102073238543638,0.3763770685997315],[0.37963397921893716,0.2946373682778066],[0.9078564877547908,0.170969254971303],[0.43985289593273547,0.9066398236520167],[0.902558333239477,0.9889726172999111],[0.6807083106251948,0.5704610880129147],[0.05510187350314644,0.9945155766635433],[0.41952738267913814,0.7168581816449311],[0.793305427639834,0.20739096188488504],[0.8020056350432644,0.11169637793894438],[0.20766504471446856,0.5651217194756235],[0.3696002073230312,0.26544829817087634]],[[0.7535137105471816,0.34051083354843237],[0.6567498972179941,0.2781856939672511],[0.1000161009084175,0.9944060916872337],[0.007335211417497489,0.78467591151278],[0.29884664257325977,0.28889980864582987],[0.3201406010460679,0.5828923366707743],[0.7983336824657796,0.383118668129086],[0.41521946456019176,0.6335217109601913],[0.42003617234442203,0.5355038038290191],[0.43916278876415726,0.14692683984631683],[0.3673499118473862,0.36356408659793116],[0.2964024409126327,0.753854759524145],[0.5634185913223559,0.8768705319259276],[0.3861112035098301,0.3857173281948273],[0.14475982572480306,0.6718175748385105],[0.18667865130500827,0.5752783192850203],[0.4344456200080793,0.7762298807920696],[0.2300298114588869,0.8158314801326755],[0.17388743029334708,0.8162785753197919],[0.5760145301962122,0.5858757730781141],[0.29250782678866827,0.5070851567652697],[0.8814383443090825,0.4455243177323891],[0.47715916500285505,0.5888184769324999],[0.1437962710732018,0.1486686282235583],[0.6644825599087866,0.24357862624054005]],[[0.7676761441333243,0.07671541351939659],[0.9093511583807107,0.12809569974908952],[0.06246104336218017,0.9495883363424016],[0.0628017536486618,0.9291314628293733],[0.13582586224876358,0.6200451681704567],[0.589243771157823,0.6223264434142595],[0.9193454859298076,0.8363726812778834],[0.9078311914891731,0.48395192687646005],[0.5332201445705065,0.9560752798917692],[0.8079264318686017,0.16717627223360465],[0.28862277803125,0.4790087172213888],[0.9909893402365116,0.29194319796400403],[0.03538351873075929,0.6138688544352513],[0.5421212818202501,0.8018139820537904],[0.5869466686151328,0.7473570049723652],[0.29799844350681626,0.7049535930568285],[0.4028819474560338,0.12268480103430535],[0.9593417356682893,0.9694808318734529],[0.4698939568719779,0.6942764554655552],[0.8716919547050723,0.365978735814832],[0.9763557779725756,0.692301095342526],[0.5572128633270186,0.7012478188400859],[0.7098648538089511,0.21142336757060698],[0.7544933275116741,0.5895980604272594],[0.8100338485359773,0.2764771800455331]],[[0.7065795385668336,0.660184076433504],[0.7664202238595649,0.6879528490453546],[0.9248874204228447,0.7030754569921608],[0.9845612556284233,0.8833382456714644],[0.8708272265282677,0.40456023537220387],[0.7957711366815392,0.2482245890343543],[0.47010146435211264,0.23456608458674155],[0.1669978015687711,0.6673796235495287],[0.32982505483383096,0.5841879100223476],[0.1293969425717374,0.003830700087903316],[0.5488663781662197,0.3060445314286807],[0.8862657118031344,0.9282155351740945],[0.772754369129487,0.34396552328546326],[0.2927268809927862,0.3914960244893745],[0.03396453414593725,0.8269488660999942],[0.740057056266028,0.7266332655384192],[0.7178365254687252,0.42744656930238334],[0.009601979757800305,0.5530883064953637],[0.358599534077816,0.3693274807712863],[0.906672652490625,0.9585664591489955],[0.8647777020521599,0.3880619878672036],[0.43349471893399094,0.07351465717960404],[0.6694708714486911,0.8916995243387177],[0.2936283895011943,0.7245803427919991],[0.7001637688893618,0.6283710216996783]],[[0.558603999329841,0.4357988151866956],[0.8383642810127931,0.08462384620149355],[0.8988915435285009,0.8726129403275048],[0.8449847649280433,0.07352764627592367],[0.8187920431547465,0.11764436172847603],[0.6122887743360371,0.4457618928102772],[0.8044310740112671,0.8262473444992331],[0.12653782703536387,0.4737623663174536],[0.9096765845429668,0.20736569305617591],[0.34185999304723,0.3379618588122022],[0.36457756375981665,0.9639549683168919],[0.01035002085698189,0.48088964305119486],[0.7042809752246633,0.6505915296844708],[0.4607795578871141,0.9683441131585108],[0.28457260156793185,0.15788496052222933],[0.23473543761787274,0.8834561184034767],[0.08576026180077867,0.1572860327084531],[0.3832397563346712,0.0911542036914944],[0.8000713990168314,0.5644589964917249],[0.12393780461900106,0.4884838246718769],[0.41701397259349904,0.7733195447721675],[0.6528559036810297,0.0029364334730334063],[0.2120311050879553,0.26011263770030557],[0.6739055046998517,0.7276772770317552],[0.3505664269375276,0.59591031416569]],[[0.9413365679377397,0.6350239298510231],[0.28572264371208866,0.8003901745302959],[0.9000781808764501,0.7210070979445126],[0.5042175342634271,0.8478878018934941],[0.852405778389268,0.08712119273172803],[0.282095601023837,0.20020137701698837],[0.08107557140003552,0.45882122683696425],[0.29786041096230953,0.5029010966025694],[0.9440062391294125,0.5155476387328934],[0.4024299825579014,0.8897782968974645],[0.11167785024922239,0.9816466546085816],[0.8748965963493321,0.49884602014965673],[0.11337787814069789,0.09396249506557863],[0.6506241176437416,0.49483756162232395],[0.49197594925855415,0.511945165095861],[0.09467669434882697,0.09195601991281444],[0.05185655793994759,0.05106318085978667],[0.7452180776712979,0.051676924943831026],[0.9929216721931953,0.6885095345305451],[0.7996754828317292,0.2555760748086231],[0.23326200208302617,0.13583095399851075],[0.6303825461628086,0.23877884494799795],[0.9794355752514411,0.5455871560496687],[0.017767442971280745,0.864617425142098],[0.07810273570892978,0.22173939191781966]],[[0.5350689446875567,0.9532182167128987],[0.771003677012566,0.6590920223401577],[0.7731882007027591,0.7785598101184512],[0.18948375726581534,0.5835439681667965],[0.7821735877817309,0.3528631037902358],[0.9260808172594199,0.06402991054091622],[0.9279045077769617,0.5355911114609062],[0.955092658089957,0.12421665396882675],[0.46381852366746523,0.9704429480474743],[0.3468373732261303,0.3490732115019409],[0.42856478319780833,0.5572889107142207],[0.18447524205305987,0.05553846261161133],[0.41139934819902413,0.08219903916384386],[0.5831780606992363,0.7678418076131566],[0.9415079394233827,0.588934040521087],[0.8594027410531433,0.3334958749289002],[0.26262536827994554,0.08313365889926816],[0.4866449284123149,0.809255656163031],[0.5268685267492113,0.46333078350404777],[0.009686221338910062,0.9183284316918765],[0.43057679133313986,0.8805782868558266],[0.14244411695225412,0.09113533555611997],[0.7711424037275008,0.8564870798803427],[0.380955655259235,0.1408434544974596],[0.572875057031889,0.20051166949026356]],[[0.6995550112394041,0.2699496475045453],[0.9194643423707234,0.9525690697417282],[0.4579745097413327,0.7654318290269351],[0.38142639345551477,0.9740753198344143],[0.8348627459916071,0.617891018346255],[0.9572104689222838,0.24771332751008124],[0.7594246433783862,0.8656989586351056],[0.8119143238712614,0.786053379566072],[0.9281204310294882,0.8081628512215708],[0.777951112667796,0.2758740510744845],[0.734283700678523,0.2387516155979651],[0.8831938620842377,0.720613883919663],[0.5876747426541945,0.6589115754342618],[0.6943763620505867,0.775162262459354],[0.05328771993386572,0.27007009945679505],[0.4551891780943931,0.5431286165732614],[0.30521229270927264,0.8026455191131587],[0.19794703975795602,0.46792063655157634],[0.9804097368880695,0.2779813708437068],[0.142377422818733,0.4707597093678847],[0.021933769430536376,0.49508245136978446],[0.7403369788855201,0.9816706645041035],[0.020609605990930868,0.48763867749659107],[0.5461731911088608,0.1634230300919648],[0.5398742094862701,0.623782882288635]],[[0.7948898960624716,0.2469475951144552],[0.46303113814870145,0.4226790423357082],[0.8533581655257508,0.8121096770360803],[0.603247361325607,0.1973760178131827],[0.9136194934169303,0.5457305098633233],[0.2597845137134842,0.10337797224826151],[0.6893341871912916,0.6060637945962579],[0.8859780668967611,0.8888952826233053],[0.09063408987848576,0.05337202137713648],[0.5312523328054342,0.105522177951346],[0.9552970378181824,0.6507824743121443],[0.5287494489794676,0.9298964522000756],[0.6031664915392271,0.14780023338043802],[0.258902148717014,0.14584433316329426],[0.624250204074071,0.44415022521393255],[0.6270667843609945,0.0011148734222446999],[0.4786099210703867,0.23435933203943993],[0.44690620594994857,0.38217742477395367],[0.29432827543596385,0.7168934272919213],[0.8942472340792669,0.39537598120863326],[0.725434272189558,0.43829896558939496],[0.7449059315077698,0.6394420484788673],[0.4007242803709288,0.6092849692943413],[0.16182336342880754,0.45004511064592223],[0.6666038080275529,0.6248745550654045]],[[0.42593806927186195,0.14259716462985172],[0.6989416397622482,0.07531579212228301],[0.05425879023016511,0.1582603410557576],[0.7029561504154478,0.42662202711949926],[0.11915004916150418,0.26182193226488293],[0.2797464356864299,0.9795998606399667],[0.2647200017120658,0.923959201529119],[0.6307181523109071,0.7715160846216523],[0.4222550288778849,0.7752933647717012],[0.9700285282206561,0.5512660169801906],[0.9697696776775269,0.10543325602971643],[0.306574117483019,0.005142680271357669],[0.27298726705903487,0.5052269605632401],[0.012637146836720015,0.269794755017455],[0.4225438895531155,0.32345894754810267],[0.29539496888449723,0.42177096688572846],[0.3343947641603915,0.033864764478753084],[0.7737200091389065,0.45855490189864656],[0.4478097085537198,0.3650042806100552],[0.7118039770768786,0.8651995741862009],[0.3272985597730155,0.6197196049330818],[0.1049041455755293,0.3815806454816816],[0.7456353708907744,0.6965614141361139],[0.006780900937608414,0.35356497658525543],[0.5103759802837841,0.9097057240111379]],[[0.543567639834253,0.8821522645697039],[0.8510180878335994,0.77328966165079],[0.5971850395728676,0.7217291955468857],[0.8816440168530734,0.8644464607073312],[0.9703876939626206,0.29299574900450065],[0.44251856796819367,0.8164122454778213],[0.8909635212052212,0.9370002221598838],[0.9491865107970338,0.8301286183383297],[0.37351998399825714,0.3994259980036531],[0.03350272711706659,0.5541293045476718],[0.3217746369325889,0.664789291354203],[0.34801312561296904,0.11528229826302794],[0.9375771730530812,0.8850559326360045],[0.7532119496293876,0.038116871538460106],[0.3685116128536241,0.48568592544182754],[0.37506587800368296,0.8265159348135052],[0.7401750066088514,0.7788569878850395],[0.5100355227843758,0.4428205114245075],[0.7802495368818275,0.014600586698357843],[0.1356226211811562,0.6768813123576909],[0.6827284233120653,0.5800781717445239],[0.7645287376596139,0.7198116833677473],[0.8226862313883243,0.8414568629440314],[0.39038937889520553,0.6226835819392846],[0.5708637268961962,0.9344747397617381]],[[0.46241123691748853,0.47636660111785134],[0.6965660378485012,0.4423884577289886],[0.23386001691220326,0.7247429079550225],[0.48605220870552757,0.7456406141877516],[0.29406231770694724,0.8677798663307128],[0.46018055860145934,0.8642524485243526],[0.3186133632780095,0.5719749790774903],[0.3483544646528126,0.6804000814909803],[0.36910758063795757,0.9899849714477008],[0.006178102877224978,0.5154149712610907],[0.14856901656482735,0.5130314902838674],[0.12128956239685607,0.2590234942011519],[0.7829370055653794,0.8233188474220712],[0.28881485687754005,0.9081683694252517],[0.2482068863147684,0.01558249445027804],[0.77427014231867,0.5137097660611524],[0.9587429965670212,0.46183951126507927],[0.924696707015809,0.544710951804243],[0.8108124624630197,0.7756517385233528],[0.0645497669506998,0.6678682832614709],[0.47107057209142955,0.7269240691545262],[0.9422368613057479,0.9098033066853431],[0.03813359627936641,0.6642337183232148],[0.03921247601821587,0.4426936650465376],[0.7639652034301181,0.3212810081693258]],[[0.5067153413797475,0.49082616664729506],[0.4867178260036521,0.6558440309907616],[0.12250571626258322,0.9016941574796857],[0.43139602046802994,0.3993165010667422],[0.42150215242304334,0.1823761291179813],[0.7717041019910033,0.7393560323566429],[0.46788474563225335,0.6396649488101297],[0.8923891686295129,0.010269367471850699],[0.38690943126925603,0.04313807737644071],[0.12014898421768028,0.8376338439349351],[0.45163602617391274,0.5776231836699275],[0.5265757371340011,0.5015503997091277],[0.6729910079851504,0.34754320109976666],[0.7652288150079014,0.404036613984733],[0.29277295206465115,0.6790177262903049],[0.5989877493686454,0.0024129857762889007],[0.06937011796068815,0.015316906905506356],[0.4564060898645522,0.9667281592640392],[0.05503047085680435,0.22800437763076187],[0.459579270104024,0.07622624227120511],[0.6293459329002578,0.11142608417651267],[0.4752883744302523,0.2023292208941524],[0.3807911445676051,0.3421086394328522],[0.47046541100767836,0.3235066860271498],[0.4946278258407443,0.7219926466783897]],[[0.034547396481665604,0.5994740962601957],[0.2314596210887988,0.5829392817503044],[0.9197018697432942,0.48181504392705365],[0.9049578796556,0.8822698623715902],[0.5212474695195563,0.4164862540657971],[0.31949334450348266,0.08061533727270043],[0.7997585456643905,0.8407729043718634],[0.4961954140848429,0.8355658510809221],[0.7420479440136736,0.2028155444170312],[0.0810441379549498,0.3837878266636435],[0.9240494736889544,0.3018723150106749],[0.9453250550416601,0.3697671460366545],[0.9466763602589534,0.637832333038852],[0.002604919969273478,0.1816583275963427],[0.05047184700233309,0.8558636710009772],[0.008480279017240244,0.9681636480673913],[0.4977334528908447,0.7843033025302394],[0.7977322798701351,0.19375868448360634],[0.7345579824436956,0.6039732523984416],[0.4075456911005225,0.15371309575209646],[0.1883889381709375,0.19639854441039317],[0.5562818986321683,0.2312297737215574],[0.7640665882858682,0.364729434511186],[0.5879781907564203,0.20591264459783498],[0.21891924017997233,0.20878530222142389]],[[0.5409121281883564,0.9771863179260104],[0.20462263905634537,0.8384719465027988],[0.46371527988366656,0.014666769605252927],[0.8203939988740293,0.9521021301915618],[0.19970966097486853,0.4695435435927995],[0.7932020986911662,0.17052910731224602],[0.31845382631339403,0.4478003648415877],[0.20226226248390744,0.6079017546326633],[0.5076875971244953,0.3683220906187843],[0.0781057653358802,0.9787322608683829],[0.03184583395406826,0.39802928670451887],[0.35774921007263016,0.9558419298663982],[0.23437554487698842,0.8235793245135475],[0.6485955749033865,0.7068615998811376],[0.7270306908024952,0.6505531520821451],[0.9184555845948704,0.3882553537245641],[0.78197678694229,0.19577621749255325],[0.3260847562757079,0.3853144782763297],[0.8945061465004682,0.9402257224245433],[0.630855310341447,0.6803466105540082],[0.05730865381613015,0.5948512447451435],[0.8066763875441142,0.5308030807412508],[0.9078479439740706,0.42972779672407513],[0.4551845571426899,0.30294704423726493],[0.2832214463847623,0.6780376361766887]],[[0.49035722538572546,0.6688016243849195],[0.2846185505779467,0.8757795019373458],[0.22587027533598159,0.16856083322984705],[0.999832162945668,0.4731950403208418],[0.801752436729479,0.9923501818309328],[0.2611894773254375,0.2822380238933777],[0.43179381508751946,0.49849769781838904],[0.4120329102683393,0.29105851208727607],[0.6585879826373005,0.782679985830478],[0.29592665385738826,0.6684870300447726],[0.1961947201063624,0.6225981118786488],[0.28891464071133954,0.8960945485114025],[0.7991386173911929,0.9682793051866067],[0.40884388303984365,0.6193340845218389],[0.3541298074426086,0.3094834688088376],[0.6994958136160199,0.2749784666266821],[0.6838574928227757,0.23252977136654096],[0.16581847823072327,0.322438506552013],[0.33698829671719144,0.3357494335413469],[0.3762969979210059,0.023883478681886006],[0.9948834750023037,0.8165808829591386],[0.16951794567962963,0.18157091912412937],[0.5139890027729997,0.15237637554059158],[0.5950052288084736,0.9571753560496833],[0.593713411791639,0.8764291567511767]],[[0.2232170630315159,0.20050472610638248],[0.9213128574470535,0.1756486825149166],[0.4548978841549175,0.6633881102217715],[0.569482707756793,0.8736119960731076],[0.3577239015867273,0.16475377017131465],[0.7496214764340677,0.9136250496886779],[0.3280740881648323,0.10540483383578425],[0.49608804702823206,0.5852743773521835],[0.7401430350208424,0.6002834709416304],[0.5958476824111686,0.9018155645186927],[0.5216915440773955,0.07139123438138628],[0.5374963050286475,0.475257111379082],[0.9014173119708576,0.08047651030694636],[0.6852782462421609,0.5403540362510688],[0.6985600191461061,0.3039881494004255],[0.45364370812532706,0.41446314360477987],[0.15124480263734863,0.6923631997553761],[0.8219714466142599,0.9480305929092837],[0.3262728747761552,0.921009634282737],[0.5923040279014631,0.051840280126238425],[0.09819037957115062,0.31076761504889183],[0.5224967196067917,0.952308243143098],[0.08313266049277734,0.19183362354389866],[0.7641005314074736,0.46783184262321076],[0.10545727019701057,0.14733391881028712]],[[0.9021889926506564,0.3091945942790676],[0.39645562748801944,0.019928693327107005],[0.16315329892834418,0.0070644573470010075],[0.2223478559436184,0.4141041734158055],[0.7341073653493622,0.47748378049310847],[0.3946315323113033,0.4670535845206505],[0.5571095750486973,0.04360496614197917],[0.9604731497016041,0.9008022866256606],[0.7488097259953834,0.942999727751168],[0.6222059093738642,0.9285676051535275],[0.8098013106040869,0.1341806891914552],[0.9304029287656022,0.1724585384654017],[0.9484649623864421,0.35581833215541436],[0.6855395381237557,0.9577913468719758],[0.952919306167361,0.5997090463908926],[0.20403500298012056,0.8074380673502759],[0.5782228703361546,0.12195069318563212],[0.5661118649212848,0.5529584018349],[0.7448383384755562,0.930448519080855],[0.34807877284934885,0.29954661037463903],[0.20346336421583278,0.8495961023355442],[0.8522075559726796,0.8616710808112495],[0.918167131518601,0.45456024917716564],[0.47153773797849996,0.815785187395399],[0.2080064094355355,0.8615278163370318]],[[0.3051291693958663,0.44163287395087303],[0.4295001864387783,0.22749484295386035],[0.6501814164508696,0.24962156080839948],[0.9144007152057113,0.6937348040596544],[0.016358809157791643,0.41502340890071776],[0.22583383719233185,0.15948069840139423],[0.1143683583677193,0.2519838131338994],[0.1105332260556523,0.35058780821624225],[0.07093811321409871,0.03943676521899664],[0.24636553998461286,0.310155374712878],[0.8044589327889735,0.1193621435453942],[0.6114492129540047,0.7573508148242701],[0.8709958633675543,0.2282226039421038],[0.6338084165039608,0.9507112378059032],[0.53967845691819,0.055198645042222716],[0.2658297202018969,0.8871765323778015],[0.50505948856735,0.035798276055147626],[0.2597055591641898,0.7131366308484436],[0.5212165458980873,0.8533476006654428],[0.2689320434093049,0.8289747861625173],[0.40317787442196584,0.8571903698565763],[0.39268732356463754,0.2559622750868279],[0.3337721029666858,0.49509554618946305],[0.007693353454772955,0.7696380408452632],[0.7104945171413172,0.34989013296620297]],[[0.3812367806096394,0.43542050938807697],[0.5460858079112014,0.24841019307663392],[0.6652416321347694,0.1998103446696986],[0.5666037189587051,0.07691846345136788],[0.10917564120496615,0.20197179974413892],[0.40335575586261685,0.5957570249178803],[0.3443537446387388,0.9054642760688355],[0.9334451563363535,0.16647480080814436],[0.1555589336801052,0.7448272892760139],[0.9623844492733504,0.5758676287880612],[0.9321628557713185,0.9064343496904279],[0.3429150619346715,0.7079405080980855],[0.3256824118349265,0.9374289497643644],[0.6105722951121956,0.5540588934921479],[0.34948211353023484,0.6767647572758813],[0.5812686934558414,0.9528233784980419],[0.3972255612585853,0.5848338702324628],[0.7363276748073074,0.5965818948481255],[0.18508277085200897,0.9839447357500628],[0.23942903745700417,0.10250532110269406],[0.5468538821241434,0.9630461773765301],[0.30276450269763755,0.31478241242018346],[0.5455987710290474,0.2119351546834859],[0.905506053370286,0.8052219580566462],[0.9871881719206886,0.6608589424181426]],[[0.8321914085371315,0.07725758161200624],[0.7885050383726576,0.728989816800231],[0.2921464365375104,0.904749369339976],[0.5531648786396323,0.28247744361089544],[0.5706937860694742,0.019491818039284015],[0.9931953351282012,0.9991836641883203],[0.3831137558588553,0.4517862839326675],[0.39376555579067996,0.9537786726877264],[0.8549790161642872,0.9595729659343308],[0.4972717208136076,0.6512097501596262],[0.18895553122572606,0.04360477261779194],[0.17137745377428049,0.6790767407136572],[0.8579265450646582,0.7971274508807714],[0.2685991403770924,0.14008641561938917],[0.921420183522732,0.4059227589186811],[0.15569780607659456,0.7550526611700361],[0.42466407372716775,0.5625929318897301],[0.6336276094875947,0.6812705266940179],[0.5193067555064039,0.09643968675003844],[0.8631689776019946,0.7324556786158815],[0.9159215933649272,0.17230920114605186],[0.9393446465251664,0.5371521205294211],[0.5433965992729948,0.9137061870424684],[0.7982645795541342,0.46063166675270095],[0.06589108288480183,0.7115443793087206]],[[0.1993824540935627,0.012264421826954086],[0.8349885936246347,0.7700537021631256],[0.8630543160760911,0.9433909814341762],[0.04505657746886871,0.8137977821574609],[0.39970068509073575,0.9703080373135488],[0.17855963940726216,0.051820056423503846],[0.8882276084147628,0.49618697631966],[0.04436808143859128,0.9171391087958061],[0.6925970086724915,0.39913075940666676],[0.13614469411208885,0.8579714771641385],[0.7542300655613234,0.5469121831911664],[0.9147071998011997,0.22687067014728846],[0.3112075155774323,0.47664642750892927],[0.25338501259541035,0.8417813490554955],[0.8647104279451995,0.6465120878100157],[0.556089653094156,0.7862187714058085],[0.1107073734022771,0.13997007104800963],[0.1432798780964305,0.22044673611568866],[0.8677662091760322,0.23393206114108034],[0.004356947779586173,0.9301876073483899],[0.010213519668686,0.8352301337823137],[0.6730365282177191,0.8392416090009819],[0.8493852339264972,0.06828511110893587],[0.48143756804448856,0.7009694932801944],[0.8556128134240555,0.9802131394462995]],[[0.6144529986229313,0.3367431933216729],[0.7816779273433392,0.08808781252558218],[0.41728526771373553,0.018047617046519138],[0.8343673227755457,0.7016596780676851],[0.30092425661666156,0.018497053918925976],[0.5000531896061232,0.1552639484121061],[0.18877620407700635,0.48598372709963966],[0.159610760379289,0.270523583978744],[0.32037795986826945,0.6776495306269474],[0.6730470591715194,0.5014234629439078],[0.17078092645075793,0.8276004581948296],[0.7764159529386772,0.813477678722493],[0.15763901681973136,0.3472548125321405],[0.6060004949477471,0.43201271249061823],[0.16801123060353595,0.3613767469232968],[0.6363053591077928,0.8254358539933103],[0.3870508810083718,0.17487580632487942],[0.9651113970309265,0.3728296792972672],[0.594342442182771,0.09170552469491844],[0.34280676410523714,0.33435697072085646],[0.22564221605321577,0.5969076108678192],[0.49707147926961004,0.4710451981941799],[0.3546279478619676,0.3780070593976813],[0.8422535674659575,0.7753528161169689],[0.06316481511026162,0.06113453470578545]],[[0.8395291010736973,0.275991266590768],[0.784004478954886,0.4443124215628428],[0.5754192254274606,0.10972935815395857],[0.32545752924763427,0.06269543944125944],[0.5619656493491476,0.0685601356247797],[0.9642982620777368,0.4207170686935421],[0.11423697330018534,0.08291628358750291],[0.20176787547425812,0.7127434201224861],[0.26486929880376,0.2964570615416908],[0.8035045508079545,0.9461312346580364],[0.25016346426990554,0.7417477103998519],[0.74041423038749,0.789003492661717],[0.4609317432986467,0.1723903007585822],[0.2712617518038607,0.2808754767307733],[0.10546905064945555,0.19435253288404108],[0.3226966864916875,0.348206448431851],[0.570863297604538,0.0888025663201405],[0.13557468130070405,0.7793956764790546],[0.8758794102859797,0.6306127447237494],[0.5623237751858421,0.3181340163915868],[0.9107307854942074,0.8459691761234236],[0.48625594524623716,0.1334849263583915],[0.6533104472952656,0.9103489883446294],[0.21545343743594914,0.19477290638656297],[0.9682470474516449,0.09852882039252653]],[[0.36453702321157067,0.011347356717104407],[0.6674655392723831,0.5759318072302079],[0.44539183341711475,0.5023507567601029],[0.017731871060228555,0.9844004240394483],[0.10098407429921374,0.7314528328234705],[0.4723444319230651,0.7240442417016618],[0.004667463526106697,0.1865129337899213],[0.30838954154881515,0.7996487181081184],[0.9958270449701715,0.46115796454146196],[0.03111828644072434,0.09311310501833037],[0.2028331000713257,0.04206329861242586],[0.3824070117953935,0.6156382473942976],[0.6775233531899995,0.3168803458463121],[0.6989262765503169,0.2799099772506395],[0.19511605842170565,0.8212671622669155],[0.9012291001799589,0.01088702729979818],[0.14265572805315196,0.976431231086346],[0.3595878141062925,0.8805576038078914],[0.297675061195962,0.8114812781388627],[0.07812088577896148,0.4915837985773529],[0.8156457769305313,0.16091646337382515],[0.2028644807286537,0.05085453727818201],[0.9368249553317891,0.09885446886938554],[0.9573990134706198,0.4813377312899776],[0.7217548305145377,0.2559340623572419]],[[0.16082726775651612,0.45983479816869344],[0.36591161095570635,0.8785873605235623],[0.14788420838142824,0.8836440032546777],[0.5334788891340589,0.0384750763740227],[0.7660673238355626,0.05696638004004684],[0.3142835984957998,0.7347466415422166],[0.3652520617683177,0.17703362328179495],[0.818044706217008,0.18075706560317173],[0.2362817510918801,0.11541500774466451],[0.23322620514760062,0.00849201644428399],[0.3245993956298955,0.46754565532040737],[0.12908162081293517,0.003528378988450376],[0.7239537180207338,0.8322394084594023],[0.5453023657080096,0.07120291873894014],[0.18420937379690372,0.2620262038424005],[0.21982993901712533,0.4135488511940705],[0.8624521146791306,0.06882916815328133],[0.7233254435827106,0.8579609673321175],[0.7107153624997031,0.5266462660678682],[0.07455016475040732,0.49373580989930677],[0.945824188447796,0.4851590554169911],[0.008822577536823362,0.2777481960576905],[0.28741077514912783,0.4169398293071791],[0.33096886975709017,0.8897804816127733],[0.11452080140542475,0.8546443834683906]],[[0.657921131048231,0.4951537178175913],[0.06421111651832512,0.33679103175544467],[0.545857009371191,0.42105515702957896],[0.7832002529059325,0.5099102644031247],[0.8606219879830473,0.18892869492642628],[0.03320924392164193,0.9968128782585456],[0.8355279716975298,0.3434116065389745],[0.13196011113742978,0.07940381616921321],[0.9891911526514605,0.26562494567425143],[0.12937906043843517,0.8574591116890184],[0.24842504872882798,0.1100224788508054],[0.17755298791262786,0.7583021024296671],[0.44887474514486325,0.45607169227332367],[0.21021722229130402,0.8955440355112158],[0.894866599198956,0.4793044644077058],[0.8101219701636725,0.705940611082441],[0.9242382640936045,0.3506570708507981],[0.5879440591892556,0.35420256844260656],[0.7043238208329706,0.11777215186324619],[0.04074318685122125,0.02026545174789096],[0.9574785355254606,0.38003792380036594],[0.8304004825239838,0.3170783072913571],[0.7846775866717134,0.9880258206003255],[0.8433842821321041,0.021856168221080274],[0.557804909283768,0.6792088086643544]],[[0.021779552662509194,0.8162536711844685],[0.1083311197271628,0.850077833296543],[0.6318233526504935,0.5963570076963727],[0.490702782613915,0.31036107358211573],[0.7403862709011505,0.8859239816547491],[0.6614399833500717,0.09507509873364295],[0.28175393541153715,0.3807340610168055],[0.11932498637834565,0.4448469126985308],[0.6547162650085998,0.6679681564390344],[0.7080578204293806,0.8145455057052463],[0.3665891430524927,0.03819101709653172],[0.871289593870086,0.13282558175300352],[0.013183705369909426,0.022543187990226365],[0.09298346378884959,0.42638650044589466],[0.4520749462541288,0.20829324488308532],[0.2520467618630752,0.4945475162617208],[0.3807420398737492,0.3137739144629933],[0.26826691287020754,0.2413568988947422],[0.9467259409493723,0.028065124383790385],[0.4109713401056969,0.34356123650557113],[0.6572545492811229,0.3297805666891468],[0.4169892275976861,0.24869331991835986],[0.5297745183660073,0.6805287330104889],[0.2924622521476683,0.7717221627380162],[0.6668393351704973,0.13924873924476122]],[[0.685998567141431,0.3698479487128222],[0.8348453052516571,0.9895979501762127],[0.23771463903359025,0.655859541869401],[0.4001712490642174,0.8542502277033867],[0.9209670977650043,0.07780138838700623],[0.18083506398834592,0.41737782466713746],[0.2372294330873801,0.6750649654275042],[0.29833078074515507,0.3702303706809297],[0.2692741768233654,0.08296100713191068],[0.23490570677356293,0.25244972669983423],[0.1622670830482289,0.5577647443306895],[0.24303698090882464,0.7693286289303193],[0.2913163800464248,0.45022084199002843],[0.8974458192658588,0.5183317676822772],[0.8978576326583592,0.7253818717970358],[0.23783302851032173,0.7298955000874205],[0.12049820459654015,0.01838841659051027],[0.07046571580414107,0.16111333737214484],[0.7189027170102397,0.43189892443473255],[0.9299703055600642,0.5351493005045262],[0.07732484929021877,0.03149954668063648],[0.4821685400015787,0.29856217492874926],[0.7215863057399519,0.3288818715041729],[0.4499290265947573,0.012024698321590921],[0.08181256850107688,0.8353288778526687]],[[0.15946913797612128,0.34726949234459137],[0.2527428217075345,0.8187365862100441],[0.43619406326948795,0.9340616003783251],[0.6406890448790438,0.06579025133851302],[0.6278925036218201,0.13984251511983348],[0.07956054745737418,0.25917416854225883],[0.6368323940652117,0.10443089831564623],[0.749999472207221,0.37938633787358134],[0.480998203887133,0.13001674897406512],[0.47174138088754614,0.27064708515218916],[0.7769623657923771,0.20373417437375707],[0.6862869976902544,0.4059084558068431],[0.6925472938093514,0.14999490655021253],[0.5413373388990156,0.6256492270572748],[0.12213634235602899,0.1195998253394216],[0.03240393311443868,0.8655739283975826],[0.1427706388584159,0.33200105538403857],[0.8855524848517021,0.2556377988235947],[0.09244140106474874,0.7501825700981755],[0.8023564236197378,0.2715263507600031],[0.4737941574721677,0.3592210199003497],[0.7977542053046546,0.22256084941218734],[0.2362651831268442,0.7519287610120378],[0.6007100803565776,0.28149860138443783],[0.6907164497333357,0.22902480253193735]],[[0.7719266293891482,0.4265108224093521],[0.21160061573331468,0.9450889018822476],[0.24093015508878068,0.15609422271790208],[0.18709071759674478,0.1253225886663385],[0.7110445425486213,0.2991599875426423],[0.6343465138856559,0.5420594840118902],[0.5329261455802561,0.14949205697377965],[0.43175064628285664,0.4218898391010114],[0.15842301151904448,0.2339665837312348],[0.04641306840188886,0.5052331835011264],[0.0771030699389944,0.7187777082419023],[0.22596818345690117,0.814886295147473],[0.06684107460250499,0.9074350448042083],[0.14127490038586565,0.40950741760459486],[0.9911390828581313,0.38088800945537926],[0.691084088505557,0.4262150549465622],[0.9808922068275022,0.28730351297262624],[0.9748171641617073,0.19000262481680597],[0.9913146913240551,0.23251411558072144],[0.9967073787229436,0.6126170820658233],[0.001608465894519573,0.8896439421371564],[0.040634308887880444,0.18541424502680426],[0.9693022500815104,0.4160441010149728],[0.84673343379435,0.9053509862275955],[0.47782177387801894,0.9680426797004898]],[[0.7165711297374429,0.7809687683106605],[0.17332242645494067,0.866893086581577],[0.45151068094403923,0.025256726292900877],[0.2976133620342062,0.8457294319216898],[0.22010803071029028,0.6010084451557011],[0.20304992367547936,0.7923724608832633],[0.7590496857310475,0.8598700411625364],[0.3449047490479856,0.8232438715911174],[0.04614070123958591,0.21481902309579126],[0.5528403252810105,0.35521450326812465],[0.974003388429881,0.016790865047874637],[0.9908641043687453,0.807741719949614],[0.35839023609035536,0.12538908294152273],[0.20184899593387817,0.13680000188726815],[0.5414687117231329,0.7632687519256932],[0.19404599444696813,0.6821481014213101],[0.9735959603834652,0.3443208430834971],[0.8414656603222962,0.4539056597047184],[0.7162978214117887,0.9796584879335472],[0.18020349942469183,0.5802655725258985],[0.26146813226779275,0.9862145152761755],[0.28163493359557024,0.04956576063790541],[0.8905864744622768,0.14224176882785167],[0.40978637674058116,0.12253560281045783],[0.5734068416402112,0.5554061124930711]],[[0.1500074848110231,0.09603499805448501],[0.14738335681898307,0.854781635014504],[0.7395863110207701,0.42869293587586843],[0.6356765213013782,0.8825973602577681],[0.5584141506365587,0.0385039197407111],[0.7323146823741649,0.37425524482057626],[0.8482210514144832,0.5601661099671547],[0.045135776151949414,0.8755859317810691],[0.8216771462156413,0.6613276589141573],[0.05518321838443141,0.8910023146318446],[0.5982129214019386,0.41449681857761467],[0.7910940753385636,0.1076932260421185],[0.37506766400724745,0.03268570153175465],[0.3328448174058084,0.9314655962376573],[0.7501030674721212,0.2197272135441667],[0.8139664646864895,0.4562709728729052],[0.4290506480508137,0.5220519703203258],[0.6831780132040214,0.5776651627444821],[0.45209672076825624,0.5934171832042417],[0.49875988592410425,0.6683172385190543],[0.46609538695323205,0.325511212437539],[0.49732678335340763,0.9938404199613],[0.5282016899032297,0.5344682169628978],[0.9947475779141486,0.20782984963891116],[0.08488363024409273,0.5398656805707029]],[[0.4374870980291016,0.42981973266819273],[0.7790550865948143,0.739035818686754],[0.897273673259876,0.8563162447942452],[0.8215122954999815,0.31610861598111817],[0.8501707977893463,0.34328065414780295],[0.7310286772259159,0.3583243354399458],[0.4150803817381745,0.2898645937459321],[0.8779034394696769,0.29990143016431803],[0.2541358751577647,0.3518613541751646],[0.12818879246700832,0.1099162891361154],[0.10182831228471345,0.9572207603618373],[0.1609940266080908,0.6522001327401332],[0.6764413509994617,0.49915712801123213],[0.006338668666207692,0.8839303228076472],[0.6674730864655417,0.5730896717527917],[0.621122623343228,0.404900728451527],[0.12538959460018817,0.690215345615255],[0.16467148615862137,0.9232928954810148],[0.3687088421438083,0.8027661136205188],[0.041353106416734176,0.3741662595815911],[0.9462717933326683,0.6782408618302396],[0.025285768018495025,0.3801416411972305],[0.46008814962975053,0.5656582709500448],[0.48111610025850393,0.3951759143935305],[0.4137813519844271,0.24452607551083605]],[[0.053175810118526456,0.040504653075828845],[0.3407771022627162,0.6667818019016778],[0.4145371037139436,0.8555553377987627],[0.6181742838510011,0.7498972200851579],[0.5878542769788484,0.8305854942018077],[0.46296985466648755,0.39305564732892073],[0.7875433872159854,0.6574802271336877],[0.06364684804644671,0.1915935699166338],[0.021147328036569157,0.10064825804027411],[0.08213351650556477,0.0987806819646202],[0.8300469062514326,0.5564311599183801],[0.6965100025388,0.6240618086081452],[0.4745061479716415,0.6871350346754895],[0.7252589164442083,0.14860579039468436],[0.4078476723062321,0.6570512114139122],[0.7924635130707149,0.9538834450009906],[0.8154201698150264,0.45796778244670466],[0.18959748436983648,0.44186949133045306],[0.6564038204710595,0.7979138641751138],[0.18085893983001888,0.5556948010050368],[0.6264097911007334,0.9353237160282895],[0.495260659787933,0.26042504926080257],[0.8071691384106993,0.8793615130283113],[0.059125038018569276,0.29491917235966336],[0.6941750945796337,0.5340849119040235]],[[0.34229757345568246,0.43809660931266226],[0.34673098163263627,0.07597189646061298],[0.06545785275586591,0.49385490567211143],[0.22079581059372266,0.8987198309302598],[0.5249317117782357,0.5448411343665095],[0.43264296137502545,0.031241909054040562],[0.5900070839774906,0.7473212852487501],[0.5868203725573513,0.2990952027709364],[0.8948207641643376,0.7899917913504028],[0.6364042972325953,0.5179303788655379],[0.7484751715561238,0.8162211973706974],[0.3783858947190276,0.38957135983762214],[0.8145770274932798,0.3296387984556206],[0.44693855557410433,0.4413061862308991],[0.6397059631727083,0.4310305475729914],[0.8717624999280165,0.9505382701350492],[0.5381488709838448,0.28424371881066657],[0.28702587878179453,0.02837878083825396],[0.3312005441998507,0.5904257491649236],[0.433678801213501,0.8421217002461905],[0.6655478283413404,0.23702465907988368],[0.6841955450878966,0.7083160815747569],[0.9267133711408976,0.13295572330671945],[0.9627972655347723,0.19225430490929962],[0.8527712838736643,0.34881433558085795]],[[0.2853028953888904,0.0009938668075060164],[0.5797432637855918,0.6548593430625683],[0.7759725414404751,0.2962082590444506],[0.6260474427221758,0.14431710182073954],[0.8106504363579493,0.6574202250095188],[0.19698343561134746,0.7357530926432403],[0.12122556981580934,0.7116339196852886],[0.23444827007950364,0.8804165010010461],[0.27273369991618746,0.43178237085094906],[0.1883901079515009,0.8590953983907669],[0.75758133619482,0.6281736233016729],[0.057025470748605644,0.6202850069545903],[0.5781436115764471,0.8028541167811849],[0.9490019734372158,0.018954556561597946],[0.8709428509288751,0.5809723996461607],[0.1762881526309833,0.26536083880170624],[0.2231562545280864,0.5971416574338871],[0.36158585649342234,0.07473672593302905],[0.8343697545633585,0.10103064234825432],[0.79063711763031,0.27836285713946096],[0.5979615987506771,0.1987277069897081],[0.9373085680093538,0.05026820298601675],[0.00042075999962642996,0.003519924877136038],[0.9699203077889342,0.1860251686852542],[0.46905007415080446,0.7008914839033769]],[[0.22555169277452514,0.7970788174941343],[0.0656688478679881,0.9725497455145703],[0.8761610453666059,0.6855969829703162],[0.4769402276161091,0.11649879969921073],[0.08526130341790095,0.6310875886567591],[0.18761993395662424,0.5071296424290989],[0.7458393313278127,0.7925142860555447],[0.19469426426837733,0.7371963091344784],[0.19048327170556767,0.19882069904795407],[0.8967742568293043,0.18473604763621831],[0.5560105509484231,0.19583009074159063],[0.3045272509015664,0.11118338188576193],[0.8858081658834599,0.9885029256334008],[0.5735385704128224,0.9628025037375284],[0.26319874796472764,0.12422730345925648],[0.5103499663713909,0.12256128543389566],[0.7603699167992637,0.36948701505848225],[0.9757700022958299,0.09836926136489255],[0.1621539397253784,0.5449739715606065],[0.5159315937207865,0.42428382048273094],[0.4581095835584862,0.24541540523214378],[0.9312257816673193,0.1868199264834287],[0.7176013672809199,0.9129728528216567],[0.2433960012525972,0.26205381973569253],[0.018557686977077936,0.02544501593600612]],[[0.001433448815790661,0.6274924639849321],[0.022289826104482047,0.16156031930552484],[0.151216677555301,0.2968153001162941],[0.7829498027478382,0.8302617534170857],[0.7134843742992169,0.08692650807036517],[0.40625479992247127,0.3166558671950265],[0.013134925636039019,0.824283520681475],[0.5187660082004242,0.4433875542714548],[0.31426441913136405,0.3176887944544119],[0.493918492471787,0.04550812875766297],[0.32046951202934404,0.19935026197616912],[0.8424394094056503,0.3547873545562057],[0.950479396688352,0.6059645773579553],[0.6015141408922232,0.9709631755537894],[0.8068152597802846,0.2601058449077315],[0.022981431571973854,0.6210879500702302],[0.958669044461027,0.60663203670564],[0.955479517860452,0.8678556198082591],[0.7593991693703107,0.587846483352641],[0.8875923462428859,0.5532496658637233],[0.8170345474805818,0.4347310181048357],[0.07673070573696916,0.5977919911183741],[0.975179770797293,0.8362967443905012],[0.251417876234058,0.16533071707859792],[0.06637508035573136,0.5116434147064077]],[[0.25935684808776804,0.652593655512244],[0.4653898435378834,0.7097244283532091],[0.7242862889142927,0.7976594915449239],[0.13634958594546487,0.2164147890264363],[0.41211086389343476,0.3466715094713839],[0.13845795125411176,0.1403767976778474],[0.49288599404637035,0.23680863600679147],[0.11171226110249866,0.764022337584625],[0.20840675266229924,0.7034617638776303],[0.9569416876484678,0.4191082220403619],[0.8897226126467258,0.4002168631218199],[0.6042663398289637,0.21478683256792663],[9.62808092674905e-05,0.5819146495517962],[0.5506998125935219,0.10666364007286422],[0.9659198280152722,0.844548050736958],[0.686529186880677,0.8314295397376715],[0.6412053109340785,0.08792256000181398],[0.5425137812620774,0.7774305157741372],[0.187053529433733,0.6681599679223612],[0.5827151281623101,0.5396987847258584],[0.5730717891288404,0.9344840471444981],[0.5632115188684667,0.8615431830269943],[0.3243664956227412,0.978303710221551],[0.6412263660561666,0.36571347319285974],[0.855023577129046,0.09359008633596932]],[[0.8872514898197613,0.9863446912379779],[0.496643544934543,0.5075100882573464],[0.7215717696605988,0.7557416722074275],[0.7391648478630967,0.7113435745257392],[0.4636026711394102,0.5059732232657238],[0.7811592099858267,0.15571342924250586],[0.3336863263102098,0.5228626020965021],[0.6402540735305953,0.6460243429970226],[0.6775704395675133,0.6404320400423075],[0.31710278490558064,0.8681769513372017],[0.75757772458781,0.8093246306331793],[0.9874067642192286,0.6359001893928419],[0.9017550507537151,0.9262768305798786],[0.5447479990803157,0.6248556410370034],[0.5086291873263326,0.7571247483562981],[0.27600066298079573,0.9371785283415353],[0.5123183916834134,0.6626227515051516],[0.07911567873381464,0.6727310830761256],[0.12503442944351995,0.11259844172270905],[0.6534587019882527,0.5750364606611086],[0.35145152617618036,0.9532677639744727],[0.8366015332827589,0.9029164161307301],[0.8571515613338558,0.7884141799226453],[0.27376774872943255,0.2508551962932375],[0.09170026065350056,0.20798836303078883]],[[0.02535055167481015,0.9697840587695906],[0.8720080105668817,0.48177040778551794],[0.2766108827475281,0.20378586554087508],[0.9229977673147569,0.6622049335133011],[0.7966179286965471,0.9630569596027789],[0.9942538760089425,0.12870912715072502],[0.916820339186657,0.17340273981111365],[0.5641981594834403,0.3371279812228182],[0.011450620097129272,0.272836625532058],[0.8530468295154485,0.5440760051389463],[0.7957005699146299,0.6918373518683828],[0.5685017454956932,0.5153698633578218],[0.9955152315406989,0.13635349570502397],[0.9276763617908942,0.6902567293696417],[0.049695255453038656,0.9499630442179016],[0.09456401986898433,0.18925099014109292],[0.6338842054619644,0.10828068578728167],[0.2337130498289065,0.1397204926252943],[0.05845589335036516,0.23800199046992465],[0.7028451340409602,0.06102910386153371],[0.4162814978750706,0.6127703114667045],[0.3670130670469942,0.5563992800251646],[0.3575488340470111,0.8735173807988413],[0.10301887658048137,0.3477357400012073],[0.6496932487701721,0.37998161261500674]],[[0.9829676232699464,0.5336359931840025],[0.437147844493054,0.6950698000153831],[0.5603023781935015,0.03119759671692046],[0.8334875114820337,0.0017371488578790117],[0.16029704671015577,0.36998615560608306],[0.4338959370391915,0.5110562461004555],[0.38309653104819796,0.2421417323550744],[0.052953797258632695,0.7228920456821539],[0.9849331379916041,0.3062641610069905],[0.17078480945912333,0.3856734403741858],[0.9099849579832373,0.357730285226608],[0.05044441387451515,0.98262000429049],[0.9910613357928787,0.7537249619669922],[0.42793378031418106,0.5409611210245384],[0.48259923833756513,0.8578861815986857],[0.8904340761658647,0.08022610679502484],[0.21302770540695037,0.2937237234770672],[0.6571164540422813,0.10047903011065407],[0.11438382464269514,0.7648154358294939],[0.6003993972403736,0.07682222330650823],[0.19181559112871005,0.013726562360091843],[0.16829268705603917,0.4883293664090289],[0.1347763555356507,0.9830023323549442],[0.7402845740338906,0.878619758455732],[0.6564883167495026,0.34676087419626755]],[[0.10658379105902949,0.7919242415490804],[0.5263727350447649,0.5730278483881127],[0.9372371577235211,0.04471189687435784],[0.25430124315233593,0.507096824236563],[0.28578185460757344,0.8933673185301488],[0.05497073663624752,0.37152093834539957],[0.22172071043294606,0.8262214112467363],[0.08806741232377946,0.4516401787860027],[0.9744078807279348,0.6221273809947893],[0.021701489484131753,0.5856062863532054],[0.045818651022972,0.2550493348409054],[0.42671746487892825,0.801636074230965],[0.07571241506838366,0.7150252033596146],[0.23146164635417288,0.4806007723976091],[0.4239200098917659,0.19443576300112952],[0.05041135487718462,0.8184998509189033],[0.5729684109883139,0.6366270270108891],[0.8947255591337042,0.9092597375257998],[0.8179636280573424,0.8649089173931502],[0.11178072399491579,0.5692486476134057],[0.8997123095437467,0.9616681080267836],[0.5208925214284609,0.29534791649329484],[0.7050449554140567,0.873373798564651],[0.9258165925739463,0.06083669848321349],[0.0414709239243094,0.18561980413768286]],[[0.09709292587121465,0.6810005021817499],[0.09622628721726245,0.6404080959238649],[0.4721273011989894,0.9757343280044787],[0.3794047190674996,0.60308714220546],[0.055010885331883475,0.9190713993714218],[0.15820637736572418,0.47166049865527504],[0.6914901176388658,0.9194901836117746],[0.989112777998037,0.10628066700636185],[0.5043554646897744,0.4994874752516171],[0.48733995029104193,0.18081861741896066],[0.07373018647049412,0.03307466672937276],[0.7444770907700258,0.33092388805119766],[0.6422571475350783,5.3859186397220427e-05],[0.9727874642163624,0.9263124445941129],[0.17870825549527403,0.5959632722409681],[0.9947969968051406,0.6809788400311582],[0.8086947773252919,0.3437867123931425],[0.9446375678247149,0.9900325838641998],[0.1835073722642232,0.6807404395091545],[0.14764539208662342,0.16499162409621038],[0.8718780955746398,0.06895979273384578],[0.10809399620496518,0.9944191609163252],[0.5019841082504994,0.381415851220672],[0.630778955889738,0.4251695619372564],[0.9632824784248039,0.20988509223659269]],[[0.09423953058808188,0.9225311826580814],[0.8461299374706199,0.3440544338442374],[0.2631327863549151,0.38682817852906015],[0.04934471134399154,0.2833633830113266],[0.22680137342693063,0.16623404357450877],[0.822222398082173,0.17832984978744115],[0.8129559975367494,0.5146436453767579],[0.6544092630021571,0.3406387964247092],[0.3015552426674676,0.10529218710338861],[0.08514088901444217,0.7630411859203243],[0.635567470038647,0.892482630311741],[0.2494671161689519,0.5138451322252338],[0.034099232860224093,0.35595959269920563],[0.3165162524597016,0.6760419430918657],[0.8463423047989446,0.5608613479937333],[0.2289828133349895,0.6479704970376277],[0.7414931569269846,0.5176619109378726],[0.5740594829929896,0.05887089177759042],[0.4488563531469786,0.32228927187981926],[0.054924802656834415,0.39114122770202175],[0.6120388421576473,0.7782269291080192],[0.06807390221316911,0.5739452768088316],[0.09518605975686178,0.7676229118619365],[0.11117187100307202,0.5276994461943151],[0.8405602419605289,0.7889640713804866]],[[0.011972441635767717,0.7126497327658032],[0.661918263314066,0.8892824558680085],[0.7583100725675347,0.08642123169295679],[0.12288703145109037,0.6193289946006082],[0.2712393887678902,0.5920156205098327],[0.6791720338643575,0.7521314698079715],[0.9201978890993876,0.9096827051228615],[0.11221946416185191,0.327184101414709],[0.07161246543029298,0.11730768969457439],[0.8833274078034186,0.4007850315011059],[0.9981291218644753,0.02493193497238555],[0.32467641314983764,0.20317979849255208],[0.2641124053403965,0.9914366860791134],[0.8048455648050388,0.2370831614595108],[0.7061764837274338,0.1498007295535776],[0.37400340797164366,0.2993948546665405],[0.700095796150956,0.2919817768553411],[0.9202450634579342,0.8129667441774763],[0.33778179572913536,0.6934431771723736],[0.8868997587119737,0.2504520614744351],[0.7529327937865987,0.2103462698953915],[0.046053536433673936,0.9894357718976957],[0.8620524809290228,0.9418203312301889],[0.5764502663429107,0.7368852107085236],[0.36685388261889185,0.5477785030413752]],[[0.2711414253423139,0.48068433364433605],[0.7348282165956507,0.2311552288374641],[0.23976338912431683,0.22474063750405426],[0.8177368114673169,0.11113857254922666],[0.4230834132979462,0.9452113180103087],[0.21047874249090892,0.3014425742712974],[0.17218343785507295,0.48227032986657004],[0.167484612761578,0.5872804174436379],[0.17994473421568813,0.9613270168614683],[0.4525031859027805,0.025528993513269094],[0.33003414782881957,0.5189906480078867],[0.13505582660192794,0.31882497601412707],[0.4456377098046098,0.9569029443075003],[0.6531571173766129,0.020854446707390673],[0.7290049258110955,0.4127003187317243],[0.9086227420244827,0.7791097934062486],[0.3179818905838784,0.9551148929167816],[0.5263370500268032,0.7566853953996519],[0.43197029766027906,0.6034027381515178],[0.17905485088925088,0.5870843465711507],[0.19890835914131932,0.7951308888688495],[0.2881689872956371,0.9806720626735029],[0.8067262931533892,0.7926743095850989],[0.5629829582283065,0.024934202194030974],[0.9700712248996319,0.08863739156097539]],[[0.39498332624829224,0.580538718919909],[0.8416972520382618,0.09981491616215177],[0.11419957895219501,0.18526082813621192],[0.4988604459173738,0.05866151639847561],[0.9049111985128899,0.20762377834330192],[0.39400647031518987,0.7668612364127286],[0.5459400351532246,0.2787200491148788],[0.7483369987771699,0.41958210498237936],[0.6210024270520971,0.45628280955207545],[0.7561359705634202,0.867042610799339],[0.31541497887862346,0.5261691483631415],[0.621522268213131,0.1657600748974516],[0.3621552184036434,0.8156240224358384],[0.676205410317519,0.46395665080075066],[0.4620006270554051,0.8449952186166723],[0.88233792258026,0.38581796081848363],[0.622814653941978,0.270412545400757],[0.8892737734634657,0.7235516011733768],[0.3205236363860883,0.9663224894837423],[0.02338474715819472,0.4837710328476089],[0.6131842759922206,0.07007404784197901],[0.5940084881107285,0.40069104237895825],[0.586405105113909,0.49039995060458597],[0.9972982322297139,0.38658118094332117],[0.9057968328585724,0.6657123845749344]],[[0.07154342551113946,0.4177871825967334],[0.7594048219028631,0.616115692261753],[0.24175704843341383,0.0018537996676776247],[0.8220111943582256,0.8909750521701931],[0.40666398589984076,0.37077970057624965],[0.340654555193032,0.47973094737893696],[0.18494859869654245,0.9735830713528445],[0.40535806820631515,0.36046998748334047],[0.6525196107892753,0.651978184796238],[0.2958360801714953,0.43731916615193067],[0.8964504843692201,0.3362057199477241],[0.6297858273531554,0.27657553762813347],[0.7516832268687992,0.753872167798159],[0.4788635245652567,0.9920347055076171],[0.8494392606586694,0.41171843827403964],[0.7346863597905904,0.6598875044321798],[0.25957242130118097,0.18490513219087257],[0.9535010341324599,0.6590542695999303],[0.2801135101940613,0.3847893673113273],[0.8404810986402491,0.24217417449877632],[0.912025558628306,0.7228537453612877],[0.6864070246304252,0.5270954620161135],[0.21706804724873785,0.9886575457397616],[0.4083397553173099,0.46908883791399125],[0.04185362273122806,0.8228371396804104]],[[0.30783450082017194,0.6566381619138142],[0.2238335442735916,0.6649264803446208],[0.6668514634042142,0.7513899191296408],[0.785907092644003,0.6547659201351106],[0.6726817440186867,0.8347254434599223],[0.8966579738710488,0.7777344899813111],[0.08671996758499323,0.7813216680591485],[0.3767689878886785,0.17079416753866394],[0.716128119907151,0.35234240971991926],[0.21792551046430708,0.8721688393047932],[0.2672671711222758,0.7047138907970154],[0.43402744999440035,0.07775491457967842],[0.712429286443723,0.703648063206169],[0.07206621896488308,0.32094109459049613],[0.28144631008577015,0.16795442399497618],[0.12329723820016103,0.8507685883212769],[0.6291832656960026,0.46180491949037994],[0.833255983134171,0.36013858368665985],[0.8607304067963848,0.7430878651745096],[0.8127443803397177,0.1470380138819386],[0.9411732545702617,0.2275608930331955],[0.17031523065793364,0.8309990366852603],[0.690604866895742,0.2779391143125276],[0.24046773427337542,0.5805785346902944],[0.02053048344416819,0.2994014185833962]],[[0.5788829090227255,0.5184311445359353],[0.8332827071220007,0.9860477241340202],[0.5073987627500011,0.841151540486148],[0.20153442026202195,0.7556662280476292],[0.008607147942840676,0.44281701594554823],[0.20279002280115888,0.08486262002015499],[0.7837509871838143,0.6598922424414837],[0.5445149975101291,0.32295307761301617],[0.4752622673837472,0.8278945168701001],[0.6462991868603666,0.2311604928358777],[0.6427798364448118,0.780065168463185],[0.9026515216294798,0.6326937572017778],[0.116583659587012,0.3123682612068164],[0.6774101948316337,0.8110582497509765],[0.6546952571497419,0.8097806936526023],[0.1945198799845107,0.6471982015081423],[0.30917472340138574,0.9005332950145697],[0.04980820813570852,0.34246543108247585],[0.6081551398460251,0.5980995659497851],[0.18229270157572264,0.16869954061548242],[0.7796516415920144,0.8379084977700134],[0.9222322568570459,0.5493754376749429],[0.5026050726523833,0.523857463105158],[0.01263179199336062,0.3812067305546082],[0.07074659141701323,0.6109790029493913]],[[0.7668782694039742,0.21259247362314881],[0.5611205594091047,0.3385346477804123],[0.00818438658945042,0.23518314268826968],[0.03118776704761861,0.4679182792840787],[0.008773054406565395,0.7659091597712651],[0.637082559024381,0.48166446836631993],[0.33196187465327487,0.4338751183051016],[0.7117893113931077,0.3227825836703391],[0.12088869458538587,0.46534422433903844],[0.6086797185770769,0.3567492605437642],[0.8221490416777567,0.7001564968657158],[0.554230030963335,0.28595206940695994],[0.8712372209215116,0.6457906004120691],[0.309314704996006,0.7239861050048951],[0.14529479107663157,0.14701287084982728],[0.09336594984504065,0.6527196641547354],[0.9933888311047652,0.8926944852975716],[0.17320394400578742,0.5860385084959907],[0.32425369805170967,0.6038260161117439],[0.4035509766948516,0.7221204133888718],[0.45477251951519804,0.6554628157574065],[0.13508263160177936,0.6814299748572015],[0.4552622655363605,0.4596043709170188],[0.5539174379576473,0.6472009174087259],[0.5894412184944703,0.3828396253061591]],[[0.47764045463165494,0.9828213480340052],[0.8685003243217267,0.9138396955663284],[0.9407393395510583,0.9954383736514066],[0.023786006521694603,0.6294911655531468],[0.07743445594850085,0.08339520335847483],[0.46482563944894395,0.02378495165728023],[0.9585589470069932,0.6682792204277016],[0.044595032878629426,0.545040825502167],[0.035230136790775246,0.5090201434237305],[0.244380420763754,0.44192762131880936],[0.961746673638904,0.8584451941685456],[0.6679359043515612,0.2954217891923894],[0.15855932190311817,0.9233277475146486],[0.6765286382568295,0.7437091987993493],[0.5973049621675097,0.975109016255842],[0.7156422004075798,0.6670404390909194],[0.9281755576146539,0.5071117526045222],[0.7435780407129896,0.5790022677900154],[0.28095604079626524,0.4981758413988884],[0.46871778585912305,0.7371365220109715],[0.12089385428714505,0.47340490208252806],[0.22376444494854575,0.5845419134014586],[0.7277733258843521,0.9528443736741649],[0.9033449776933672,0.899459927048906],[0.7962060725146357,0.7148698154575901]],[[0.7995016934356942,0.8094204398637816],[0.5515159463843888,0.9246241267376196],[0.22510783528356804,0.7945907776679126],[0.7104152223994789,0.9382411212541754],[0.5324940166642761,0.7811939151064856],[0.919176133865103,0.7105950272453893],[0.6924424050438226,0.5695018933692043],[0.7578671939532858,0.025127937833448133],[0.8701071377163053,0.7795197629942585],[0.7177407781035368,0.0925014020291034],[0.5759220436843414,0.4339464527235085],[0.569216457829672,0.3739641891184844],[0.7012572049530928,0.8467388686339244],[0.992801602343642,0.3254409159449335],[0.09196065492694505,0.5468873838143034],[0.7793296039574822,0.516929727631978],[0.8806167707118122,0.2699680699253948],[0.8067987644780102,0.6430421937909021],[0.04176190512118616,0.5340036788463937],[0.06458246933821532,0.2003965539286694],[0.6616315404564277,0.024143441655733677],[0.015978042912288548,0.011432489852577943],[0.1751535686950627,0.7726848049712624],[0.9237791468215839,0.48794658629800136],[0.7490226387012819,0.1325859797570278]],[[0.19292307154286614,0.4760940354106853],[0.35197677780357806,0.05614782858762324],[0.3150111387026373,0.38151040306051476],[0.28156432074826776,0.7940962813446049],[0.4899167016183601,0.10615315592630359],[0.2563006281488903,0.6827308021643554],[0.9802828927985878,0.37723205363493983],[0.8345252053248636,0.6357703911215495],[0.62525096658571,0.0571097755024913],[0.13871256901892437,0.6327513863041939],[0.979812976552798,0.6879440980455848],[0.5918567837750067,0.20402929331580055],[0.03221917072085112,0.2900298747626905],[0.10519664346781676,0.005403806250796728],[0.7039564488417844,0.608424427488821],[0.5421650881424213,0.5075009037980587],[0.6364496580298381,0.6167872364817465],[0.4661459595407691,0.7498224712177863],[0.9279675863574505,0.17907149010409906],[0.91921770694678,0.012251291491707561],[0.368796489464307,0.15309824748032974],[0.18347661711621177,0.6297005631870658],[0.02911702264814564,0.7219435858146634],[0.3472112216336831,0.5747263244675846],[0.35151073172884273,0.07298706418155487]],[[0.9319506220628824,0.7473006781819916],[0.22580657289951922,0.4245079602755636],[0.029250166764923757,0.05097521490604917],[0.584063745111254,0.9155591100102463],[0.40643962360101016,0.19664184567507115],[0.11852788369806277,0.298931283860861],[0.38488069565321603,0.9859449078619221],[0.9199472376983513,0.0627620541031284],[0.2940332775440677,0.991165930862686],[0.6540089433455947,0.06489578242612026],[0.4162267513837796,0.27011106861684175],[0.7164068214278511,0.8397276771364156],[0.18773698154973606,0.8352444033437082],[0.7460583579476698,0.27986187638655546],[0.9723205188316077,0.44199935437900084],[0.9562792725048849,0.4037906025822776],[0.9519844102054547,0.43356997287937016],[0.9564319441489101,0.12905316824211477],[0.8757129458110555,0.008368475698722344],[0.9564116974416611,0.607975488665008],[0.09525523373896594,0.5264070253008221],[0.8865938716877462,0.2826064707169813],[0.639202404810674,0.08878876558432847],[0.08303671026748549,0.7550923436112825],[0.006697470040989417,0.947939466094445]],[[0.46077744885744876,0.0898686152763638],[0.779763173363268,0.3476093625338542],[0.7728477090197622,0.03240582337455822],[0.1858976145518958,0.5760020469687801],[0.27164713407525376,0.8976325394403439],[0.0401465187345903,0.5073048071784464],[0.905069514966264,0.41824022261343285],[0.6185470796850118,0.6505108325635172],[0.9878377648315522,0.4010449046699667],[0.04355401384062774,0.02943407293239031],[0.676290144375553,0.536167584938195],[0.9757280335799855,0.3836429862588573],[0.012005334951235791,0.19061715070755447],[0.3523202861867243,0.5029138009523016],[0.40690670761184355,0.0035140138067681903],[0.9096312156036197,0.7455055645200942],[0.839334293259182,0.47425923497521005],[0.914284045044882,0.0793581127711388],[0.5967624378493805,0.9203292570303054],[0.978591325174,0.6891463663744195],[0.27745390048900986,0.011568339927583104],[0.6262801755561158,0.3441221897075454],[0.536210941709886,0.9334201121460307],[0.7729697616089926,0.4646273547540807],[0.6718750411247029,0.7740141505075541]],[[0.546869711475599,0.6338286916874882],[0.19881026552870296,0.09107427372841648],[0.29868468694064143,0.06601417875054127],[0.6071151673561405,0.0776102768496525],[0.43273646499624674,0.13357719028717097],[0.1680800743983586,0.6019290257901139],[0.7564864769243045,0.5530568210523449],[0.9548972449736509,0.327020696573067],[0.9169039446595011,0.10964902898537443],[0.678116904369691,0.8088375780364194],[0.7111221976542327,0.9366249240230109],[0.39904130773991153,0.25999897256882376],[0.3652792315852703,0.8396435513746565],[0.6887691712151454,0.09914975214994781],[0.9885606528825001,0.17661555299358755],[0.7798995100979915,0.9046585043660382],[0.14500414099945802,0.8263104335502169],[0.3517469732495938,0.3962891264036449],[0.005497990107444561,0.5629645283275847],[0.9173373244758183,0.4580582922754698],[0.25060846958276495,0.684183853611536],[0.06014155424245904,0.2964010401653605],[0.6010727756188907,0.5252593377723336],[0.4322059866402098,0.7273917188211642],[0.40034046731228146,0.39986929296934415]],[[0.7742829054391088,0.9235492514680822],[0.5525239923924445,0.5460861714273099],[0.5018177930974936,0.958932335812872],[0.19069158971555533,0.7350035587010946],[0.5853496794561065,0.5908038775110576],[0.35725635969740654,0.761373886216125],[0.8599976697810323,0.725559888373295],[0.2756932869023576,0.40492146227179726],[0.61197656681246,0.17678904175108467],[0.4128244342309477,0.5774895905740824],[0.7261844208065225,0.14658010978411584],[0.456154036098561,0.20413604143081077],[0.779532131245731,0.21084551058037204],[0.9759135272597925,0.6352138205917028],[0.907537117824462,0.9314693866747212],[0.12202962116094074,0.16814831093882243],[0.6003203736787998,0.30081752323081135],[0.8502036574728475,0.3360786270473691],[0.5710049348012887,0.5088088416220451],[0.7378575991833062,0.9047008927508238],[0.26419644132346254,0.9016908747272337],[0.6285411800885964,0.5639101292766617],[0.8136009740245383,0.654171297336819],[0.7383623571799781,0.5735893442525171],[0.6540210339756921,0.9771214862570803]],[[0.5281450089558303,0.7900908158910888],[0.3148771781829409,0.2192077842934469],[0.024456446458831937,0.39779851896495844],[0.29686823748112057,0.6274349998148817],[0.40052289044822376,0.9545287357663961],[0.8260829654648066,0.7493266612131405],[0.36071656389434803,0.6605749550557165],[0.49350118172036417,0.5398262102449324],[0.98064896087773,0.1423380637942605],[0.8081725844792099,0.18860179078054962],[0.8182915123179989,0.9764055291931926],[0.4368020891330827,0.4596007353669683],[0.7691466907077126,0.40755520980072535],[0.9999344956037509,0.06614559029771472],[0.03263705471682976,0.2750275363269652],[0.3801731028864227,0.35327869103959486],[0.8001962291791137,0.8334210096000699],[0.6758547795986319,0.9631908043839712],[0.5568804121621354,0.9402833548036381],[0.23284078095026395,0.6029876672015863],[0.1740902710268405,0.243714315887965],[0.8023408902739377,0.8836970711382444],[0.8848320781353961,0.4350550803785673],[0.662581491770306,0.26690305190159425],[0.02397554973702909,0.7533154102678123]],[[0.5487297659962139,0.6792042997728105],[0.5343922256584376,0.323160318967476],[0.19276695663444776,0.7507597965423832],[0.8694648953177636,0.5818999760671294],[0.49206358848555143,0.5213642551917358],[0.02977029277470733,0.6144688518921995],[0.7363486820724204,0.7145325801343214],[0.34189430228717255,0.21217285197496727],[0.34462042560959116,0.6516677050761972],[0.4574857899198671,0.3965433691108937],[0.16565879662706795,0.9593445770178842],[0.28093897028620196,0.13096330503953613],[0.07955634286352276,0.7256775291753306],[0.4759926148930075,0.25794597463323876],[0.8931822945303768,0.6109857395571413],[0.31819258703003206,0.37663874854638224],[0.5639239090362302,0.17029943317620944],[0.9581551867733856,0.24616693936287315],[0.0967557030023215,0.6455240836937258],[0.32351279075953976,0.9866411091225603],[0.8067881472788301,0.8805455895405868],[0.5199272208773102,0.10489151247463835],[0.1406681393774868,0.3853214237297945],[0.36991303548660803,0.7988642104857312],[0.3368772477921129,0.6324069756303304]],[[0.7932390911274955,0.0901517335280565],[0.09062750360127014,0.7287421988963892],[0.48854201084193405,0.32698137629742285],[0.09685807360749155,0.5013602820462043],[0.5697601335548224,0.9195234057946913],[0.08901574024095216,0.017353870838572427],[0.5639720495038989,0.12185216829331824],[0.005152178290722564,0.28162871045536897],[0.6284463601617549,0.7866699391855283],[0.06992063286257921,0.7702418234518762],[0.7853742086276898,0.6700663726373273],[0.34944471681385725,0.9173332405141799],[0.10935255103674213,0.42621499097569027],[0.015583839105256514,0.49811518007098265],[0.29619441138563984,0.8254180954135601],[0.06369548127531877,0.17336887515310662],[0.6112219437369321,0.04583065614185544],[0.33398040545736807,0.9676925375251629],[0.2470925780762543,0.14476658577181523],[0.01023360407760221,0.0013578751135324696],[0.7799323079932994,0.5142489967910888],[0.7335055418981322,0.5255630639994188],[0.598275121656855,0.19860692384134648],[0.09521765003626137,0.5164930222880216],[0.9420617301296714,0.2609393624476146]],[[0.7318100222847257,0.7630803650745911],[0.07373866823736386,0.8486889312501064],[0.23849629289348462,0.9351087192724794],[0.701610192581043,0.458043412564511],[0.18420061288959666,0.27333486709600174],[0.27324568137291205,0.5902557306929749],[0.3549713744967351,0.7331165766488683],[0.3947693452985884,0.37596296758763004],[0.27464448015066834,0.37317497496440344],[0.41708002625780793,0.5851403861680239],[0.5581342875533172,0.6427111524498353],[0.2703959966740208,0.956887473541415],[0.8620946912627457,0.7941110760042333],[0.6779951725849183,0.26252255948135994],[0.5696841679945062,0.34880426187141567],[0.21581601546383622,0.173955574011452],[0.3055820580234172,0.3021839489268525],[0.2388686133775788,0.7451647727846118],[0.11411959014157647,0.39467511950241074],[0.21341738291539747,0.8714962283960768],[0.7328171009469558,0.3075864713802908],[0.7776277975232135,0.18384951337064326],[0.29662385354943654,0.2888836554972365],[0.0961797609377858,0.7719497366851933],[0.03347587411400388,0.6011628236459866]],[[0.29676296314680173,0.6522929353783975],[0.020902414594312968,0.21823541708601202],[0.8738499683166091,0.7168739869612746],[0.7393040258425428,0.0021570755725376367],[0.06275507995617013,0.7709887991884217],[0.1928170572135608,0.4320933020742138],[0.052403557107003174,0.06757131954395024],[0.11661909795065739,0.5486487296737028],[0.5465283651765062,0.7525320193496942],[0.06913586176165676,0.22883994872193247],[0.5482225207647744,0.4286667201596538],[0.7946208833896805,0.45203235996623903],[0.7114913901409707,0.7929012871122313],[0.16572746247442116,0.015468224194138624],[0.8878637353809853,0.39203521850420486],[0.35167400266804527,0.5326004353818118],[0.361930360657471,0.26850805958441015],[0.2889586028399197,0.2775759442053156],[0.649096009726346,0.6255774427132347],[0.6625811683010528,0.941049605704345],[0.181376484025905,0.9960019744107369],[0.37512622579736987,0.9063693673701729],[0.08314569684185791,0.4647269046092575],[0.3852992246326602,0.04156054564142064],[0.5061506220424533,0.36651418318715834]],[[0.12231353736721251,0.37840197650798413],[0.7737483352767819,0.2351401965292932],[0.9981185755484266,0.766458742186322],[0.07021399685823138,0.4228478688563838],[0.7436435290007243,0.8185078573478581],[0.9918267683612101,0.1495742128069425],[0.03269839712559641,0.40649994507835174],[0.838382708676651,0.8633332145375041],[0.12830496809221825,0.8671969771990004],[0.5801828785313339,0.2528946002027781],[0.09810859065620325,0.5034711315725239],[0.10308393437046215,0.9112322124178229],[0.8583597912510359,0.10294823047665325],[0.26438367965776743,0.22662952538993686],[0.27609536200670093,0.9307648185789056],[0.5673996616883474,0.10754878782737332],[0.6808135193146488,0.5568685688860818],[0.9574013618766635,0.29661440409058937],[0.5545004651370408,0.45542888478219146],[0.062088633035261576,0.8028906834290598],[0.49313650533055686,0.9194972580073012],[0.6235280434241222,0.9003706395084294],[0.770830304018409,0.6909542043092396],[0.5680442532701264,0.9203105804565871],[0.3785589925094104,0.02291815191329094]],[[0.07153696592228254,0.24479969069667318],[0.042336922968244206,0.15984544226905306],[0.632690748084666,0.5587751561511282],[0.7881904044982957,0.023671315787657576],[0.1988738117457718,0.9422947741518939],[0.8747300555876351,0.6337105103129912],[0.9577524465247033,0.2984131481744755],[0.014033702700726125,0.8559134782548722],[0.9600975292429981,0.6248429556770257],[0.5200099015953598,0.6220176038348608],[0.1128379887576505,0.05659598286816725],[0.5385854651387467,0.6442742126134311],[0.7217906039934516,0.10961269081663882],[0.061192863178171075,0.035879973686198996],[0.46022711550468176,0.10050818396054917],[0.5487097826229301,0.3084448443885943],[0.9565046602589997,0.06845823574021959],[0.5618020407290836,0.7604697496467788],[0.4046126523903675,0.5293952414171614],[0.3217619147782458,0.3505183757009349],[0.11405661890441499,0.3017444108597451],[0.49494707539924754,0.6344709606533974],[0.8853906142956637,0.41062169291091544],[0.7313463014141508,0.5627123593103112],[0.8870970330430031,0.0324547438736662]],[[0.6648830972897348,0.6269886152023172],[0.7859183138806067,0.06480181202697743],[0.21518787666251338,0.9777535796260384],[0.21442567391877143,0.7475004454758657],[0.7332922316488947,0.2604376124038761],[0.8115030883799673,0.26904140042243085],[0.5181837047927904,0.4033670118432673],[0.0030931021474709386,0.8964554728164464],[0.622239790275398,0.851270285922312],[0.04964605983434822,0.1810801713418626],[0.24957970336123259,0.5002364436112847],[0.8893441272791751,0.2356109152628184],[0.7809737771644513,0.21695118080397846],[0.8486010174320622,0.04862057298029776],[0.3927111582310586,0.7784708152109424],[0.5779310774546844,0.3554588898087012],[0.6947318112098084,0.29953353173204966],[0.2316137702568536,0.4182385619008536],[0.32082504194235195,0.5494278973225079],[0.5630086104504061,0.5105940320304329],[0.5887868141720283,0.8407676073377225],[0.03936654802390438,0.4475939221416704],[0.9744644215042895,0.7251784672616547],[0.549354735855172,0.3904263033335511],[0.016739020440899477,0.0008159163261274305]],[[0.4379217047004901,0.4622321521883411],[0.9283853656693533,0.6750849385730274],[0.9308614797774343,0.34499736862554087],[0.31342807416350327,0.9684006460295238],[0.6387697345606531,0.0119931624865246],[0.9268101400131317,0.4329646122790093],[0.16622947427558188,0.9768949397880228],[0.6608742958924211,0.4666940996734942],[0.6937095729737833,0.4926276088518553],[0.1872428847874491,0.47905043065111175],[0.38051248571813967,0.8634948741319093],[0.34084726969702395,0.8580452349683043],[0.909156161262489,0.3830582218198727],[0.18388782095846978,0.4260806745381224],[0.10798865036359828,0.9012974316310334],[0.8728634432926315,0.5785358892455489],[0.06015702492037889,0.01653839502992538],[0.9319467776752302,0.1998952191646287],[0.0065129232496838885,0.49441680339243077],[0.8573280982343158,0.412287772161402],[0.7680089461908126,0.5788707520119211],[0.8429939449989761,0.7259587695420912],[0.6575442940041102,0.9344154633084204],[0.5177684928766635,0.08633611218578763],[0.3815841091255746,0.7003209187242487]],[[0.9820137722886534,0.04494887098309075],[0.16421152778576986,0.8010417493588429],[0.5303457489384855,0.37728050225876797],[0.9504370897071825,0.9221969725364791],[0.7384603099011017,0.7716095371296842],[0.8077028723624438,0.6508105359462243],[0.6338021746998209,0.10332378880867898],[0.18600599749129054,0.0056261271907868116],[0.7731711793366068,0.13330939579445567],[0.10394272974202357,0.6062974081868957],[0.3110441605221136,0.7475243286380182],[0.3659715346671617,0.17794873498401365],[0.7137819876770094,0.8673052671477935],[0.5409561532576437,0.21668569567929052],[0.9437550849259098,0.2179469674686787],[0.49097236724734017,0.9617923884441892],[0.2546083413406913,0.8721577393666118],[0.15251471645595227,0.7097788921612026],[0.3989208589678358,0.8167360639043136],[0.4982110935348776,0.2847194254483598],[0.2306346055592292,0.6969755331563798],[0.9006669268659762,0.3631981576439046],[0.25181400628747375,0.29409672085210814],[0.7233943868770033,0.13596890950868912],[0.37375325237099055,0.9166931339724671]],[[0.522891556729725,0.4021459995493978],[0.42368045004071553,0.7782242674151171],[0.6949365197821683,0.15849331463482097],[0.7725119288488614,0.25126397917564247],[0.7094433342408069,0.6694845680214131],[0.5895474850939543,0.597017745094115],[0.43294591721838793,0.8719400507908622],[0.9201474729968189,0.7656794225212175],[0.34868662571783193,0.7210930654367048],[0.43965805158082205,0.7071470517610086],[0.2421258253767994,0.6611083286463785],[0.7535322950992908,0.1274423543537445],[0.5067216959578361,0.18654901034264426],[0.9583385609264081,0.08622542911116393],[0.8861058263385706,0.02593146647993405],[0.503354007289426,0.6265661701108723],[0.8611212957396224,0.9493068638027703],[0.49802823514895034,0.7580120398712819],[0.4672597222242968,0.5315821251412824],[0.45702759293038264,0.2162702555915883],[0.9893320260767583,0.8016627960512681],[0.34246036651902245,0.1612216573580233],[0.8890116197533728,0.6658093789777454],[0.14264657629215427,0.053376828964102785],[0.8612065595585741,0.4838691699512607]],[[0.5777821613640457,0.3017042570792048],[0.6093306051837059,0.9777257102096715],[0.852523414948665,0.36313315820440983],[0.5956810711497478,0.731848335893954],[0.17236597475538995,0.16610018375068247],[0.8652044320602861,0.5527405202934488],[0.692838776854981,0.0987376501915117],[0.12730232061325242,0.4046654015326322],[0.46011665131728496,0.20276497699044405],[0.2928861518419281,0.7360409953045218],[0.0038802089511986715,0.8492437276100148],[0.40219403468365467,0.32731599537000355],[0.7882318822469253,0.8531266246371677],[0.7792209959605907,0.7375694705712756],[0.48119820686147163,0.8603770222049502],[0.6300467634533674,0.47276418982680757],[0.4170545850495655,0.9645102426303807],[0.14175154593123618,0.4969413227940681],[0.9618973127302849,0.26480043302262124],[0.7134424688676364,0.4075597329352917],[0.07448601990625292,0.44856270404325715],[0.3308562631715276,0.5000969844140262],[0.9368977872270661,0.9966176010839221],[0.1177764510141992,0.4588698901089491],[0.14534370546404973,0.13852203617054148]],[[0.744344443586191,0.34253082276880076],[0.5008928604484434,0.9395783232238573],[0.4102301825548885,0.335115168819591],[0.9453316365364581,0.22964522488745887],[0.43633685894714747,0.9137257435852975],[0.4544024400858323,0.47061203218392567],[0.7800575989243521,0.2875039387226006],[0.8770218500300796,0.06619232714776213],[0.7132964899116688,0.22722700810472196],[0.7830800874437539,0.9687965150850724],[0.9397508271912286,0.937193068001995],[0.1219676345391193,0.18873707515924387],[0.9578869149248006,0.8433091457500969],[0.07186005443139143,0.9829901310582173],[0.6559291016501912,0.6650400544179199],[0.5847198444446602,0.004420405235250557],[0.4001710400565138,0.9692790419371022],[0.10742612011847963,0.6130417196904806],[0.8872426353958598,0.5984292129571256],[0.5832085517795208,0.8645935311517241],[0.9229166747639932,0.35308685341461754],[0.8795240183339262,0.8100677985853985],[0.20635140744803848,0.3921274388698337],[0.8139943512199692,0.8375512919530257],[0.5206596244816525,0.6671196064901669]],[[0.0183769390500631,0.4700880409427348],[0.4888268363171009,0.2379001259957333],[0.5583603051496266,0.35656458827300885],[0.7026365459346959,0.6591797504294824],[0.7013031176375608,0.9698855225352703],[0.2400022111741743,0.5180092459676512],[0.3390177553700664,0.8251519073178422],[0.4709183653234845,0.6819660658139481],[0.9915261616292059,0.5738279625860876],[0.15349302546315713,0.6976017753421755],[0.3670757677822698,0.40352469582362893],[0.05885575469091042,0.8198780452794533],[0.769263722006039,0.04727941081750253],[0.20043529965632523,0.20720258813067327],[0.4854910923769562,0.30343747906755447],[0.8742946334805464,0.19661228882919168],[0.6977517160207103,0.1859150655915729],[0.058881638816768445,0.10479836748456284],[0.05185975199189585,0.483542206285119],[0.420822455073393,0.9847354470527173],[0.780531965527482,0.9475570392760657],[0.9363314616753293,0.5701212605340771],[0.38326493603771694,0.10152166498535842],[0.3098003586942234,0.7785921377034805],[0.9791877629040185,0.8759549165534936]],[[0.9393855837472367,0.9783141130620481],[0.16074944135294955,0.5390410833448146],[0.3542548150182653,0.5611413603446344],[0.678895493674834,0.5189876322963485],[0.09347316876871692,0.851993644067362],[0.7642770647367911,0.7983054832664611],[0.07182857789939445,0.7636059829628945],[0.888294794311725,0.7136965839755821],[0.14206450866917608,0.03994355902392244],[0.7306843580349919,0.4855237608534344],[0.017304356957477562,0.7339782581030505],[0.3815800673462252,0.08989487184729039],[0.4463283446651034,0.041204282585285745],[0.6486476549162796,0.6229888708232394],[0.6512899805921615,0.4606007874028333],[0.057686401362145645,0.5500816569712471],[0.9200873724258051,0.9416303528411053],[0.612921085332089,0.41574826583789215],[0.09627552337361767,0.5981124454911403],[0.8544361405402212,0.19363352714469573],[0.31697973121217116,0.05672304967977693],[0.7656895527413254,0.012662365781783813],[0.040709490286738315,0.5940493261443718],[0.4797160327969835,0.19792566760040908],[0.30144656720080165,0.36663992926078026]],[[0.5698041582959377,0.11642412521040191],[0.6578055591976715,0.5686665888172544],[0.8572618202893441,0.4220225463391022],[0.02456731052043104,0.294041564760014],[0.1889177926914829,0.5228794415862617],[0.6671719781432338,0.24991093618202687],[0.4286348874807949,0.29856745248212624],[0.12559952817736864,0.8986810020584698],[0.8081054847403327,0.47236017949964004],[0.41132375016391987,0.17555170330836534],[0.0972668778023481,0.7342400274289377],[0.003989771414801946,0.4332204867672732],[0.37323833142606033,0.10789998345995899],[0.4075084131792981,0.4550203575635662],[0.3289062101015501,0.5179967541113102],[0.9406202208253442,0.42840951050515974],[0.26127259816485837,0.979439339640926],[0.6786957563818832,0.9918155009974392],[0.4039787038858129,0.9486416582579202],[0.33556153509633224,0.9267681871158077],[0.19997477349596304,0.25927811436167103],[0.9461018656125194,0.08843638258380182],[0.5475522906883415,0.7415049401433998],[0.986724981520305,0.2208840934204196],[0.8327749475118128,0.1325604042360824]],[[0.22887042376901634,0.47076504804936437],[0.9936761638493494,0.7741530313030447],[0.40969780398638544,0.9737065599770576],[0.6797222914185107,0.6312930783676709],[0.929068815900724,0.3686635880579968],[0.5111488523550382,0.1631305726882991],[0.21450552353652175,0.6476907538779871],[0.3849848177420353,0.2934448536425094],[0.7315921556382649,0.8746812756974293],[0.5785213062090921,0.17929721308206137],[0.9015357468113835,0.5904865721102744],[0.38563721665671846,0.5810485670911761],[0.3559088360147409,0.4451529720340599],[0.005614718978626865,0.6817875414303307],[0.5846628147364811,0.13399715146920965],[0.4750076843535054,0.5134629129472821],[0.17421945435695474,0.4801125629619173],[0.5506373072154914,0.4493804354896429],[0.2016450594656376,0.5410371297867173],[0.6476930729457382,0.05636814098729903],[0.4896454546390441,0.07248332024800141],[0.42163808794647106,0.6567694806324486],[0.5241465641110937,0.10189239300011366],[0.08941900182329399,0.3203161947250751],[0.6312687511624844,0.12879260323837305]],[[0.5638442287888642,0.43210546405203465],[0.9636895123427672,0.4930750137634726],[0.5795593278307257,0.3232927883593043],[0.3177385125164299,0.3122077777137885],[0.29036307418462237,0.45417854638641786],[0.5103969470126801,0.761760732081552],[0.7320392830953381,0.45258009428986845],[0.5677086017781632,0.9211065484542825],[0.35847873570903,0.14295098534155848],[0.26045211334419116,0.08573344645605963],[0.9794953790093978,0.010119569531777839],[0.8150393095283327,0.003581084301976567],[0.13944733230899886,0.15049887847141896],[0.1717096927079328,0.5571252581662453],[0.3239710597227464,0.362024563743636],[0.6250695179523196,0.036820777215887834],[0.3566042909226905,0.11472065943135301],[0.887764190244976,0.29375866529843975],[0.6800143755515077,0.28050629402133753],[0.8541336366679828,0.9416852654859137],[0.774891151412575,0.866284702206423],[0.7971989712003517,0.7795006342618478],[0.46831273938922624,0.9965227859126329],[0.6958234662893882,0.07337913784513017],[0.0039728584245509735,0.8204600626518519]],[[0.40937026631266793,0.5020090397492438],[0.9487197938157416,0.03540365944066459],[0.879456927990009,0.6388847197277351],[0.4244230980547572,0.983926552086765],[0.9021477845937739,0.3192873325434571],[0.4062849017066035,0.782592217748269],[0.8011841362358195,0.9532982485042482],[0.497318077464204,0.001989441737669906],[0.304817873145662,0.7664593290176208],[0.47896051341120105,0.5471364314651525],[0.8966137982078322,0.10785933341587073],[0.5423362106365552,0.40607471685232677],[0.18853206087847973,0.011636191509058369],[0.6250187326271747,0.20186868172615735],[0.7463569188954785,0.6459377865154478],[0.7386070816767978,0.6797380079021718],[0.9059482883213754,0.5810182888638719],[0.9110140740138464,0.8852497018194707],[0.6504515732830063,0.7817133573030314],[0.5200798411501001,0.20356701924415366],[0.7360153637317391,0.7105522721014275],[0.010121182566469544,0.5839359671984752],[0.9430472722126968,0.013120965768183557],[0.6220626705117492,0.8589992826602945],[0.4814642503240789,0.9650540965960348]],[[0.569522616306825,0.7350711987446014],[0.8017847449332459,0.2859218727497439],[0.9620839401741813,0.8825598572164699],[0.07098997479992486,0.7083575654071352],[0.33027008855592954,0.08225005008164665],[0.40305805698521546,0.917068703577586],[0.6582932031921387,0.9191340915389101],[0.9109378193974089,0.24191805350935658],[0.32719208555070733,0.4873384631280626],[0.30887717567780404,0.9731538526377469],[0.9790725832982556,0.6034032228818699],[0.48821770081405935,0.520242727203695],[0.36831454413370246,0.5263452089896489],[0.09653025723197328,0.3650772480366976],[0.3035233953987675,0.6978853866965999],[0.5506498594842345,0.3081844321559768],[0.8569769415851526,0.027911538333714625],[0.4859490348641745,0.27514810390752575],[0.012928411471460177,0.85461003120202],[0.4506299984332127,0.0845849287783097],[0.23993846232106653,0.594223027799574],[0.0410884761974839,0.0379246650361339],[0.20491818012295504,0.3786172006697184],[0.4704570040901912,0.14629752487988468],[0.07368190681863429,0.28833416566992953]],[[0.9559879805061355,0.18249487624437544],[0.7332728714236995,0.07542413297733808],[0.7762163417158883,0.9172885079207069],[0.14575339579053403,0.7722725659070884],[0.7327796902960345,0.10669992327022226],[0.5665823106252816,0.6096503567091954],[0.88808464763853,0.35544590232714623],[0.9584121870412038,0.27347450226408554],[0.4706952562771227,0.08644766501147771],[0.8741820752947093,0.06528765846247975],[0.19661149724900795,0.05912157547395891],[0.8394624258020046,0.4738519171709624],[0.9580471363152756,0.3460950561903442],[0.22266591300183414,0.019022409361293624],[0.24475054312450484,0.06169586328077914],[0.20304166151914105,0.6238907729935365],[0.14252582036036465,0.81099360850525],[0.2326914262047347,0.34816496872254754],[0.16547803194705824,0.752104221199791],[0.6086776852778311,0.9529689236067252],[0.6777799480214612,0.9084157031241579],[0.9967168983932138,0.19202031479425807],[0.6556106311266555,0.5183879966963453],[0.6758367639379859,0.2734336465664037],[0.29854712466579236,0.7968635450246724]],[[0.6919885840059379,0.0354620464382035],[0.9929426552704321,0.6155505709815035],[0.5621428016436895,0.44727393498294565],[0.9794300192918851,0.7990033735982927],[0.7856082630979895,0.7656928661560676],[0.44980156712725405,0.8723740988648422],[0.22418026663869395,0.9008784797954866],[0.4357754868738496,0.19784305400413782],[0.6829150279917122,0.7310050480232589],[0.7246095854007547,0.8035589108552751],[0.3153060472585095,0.8817514567531057],[0.09581890273381355,0.8649715649777598],[0.7944029230971046,0.8379917450807295],[0.6172392474635856,0.06482342582448275],[0.49385673767405813,0.7469165052255977],[0.8186166407584574,0.9963454017194082],[0.4940314486840798,0.18369630919658753],[0.305143715601662,0.9142599193199836],[0.9070118969123749,0.41476253192388324],[0.8079448819154337,0.4367249939106199],[0.08109481824637177,0.7689577091073858],[0.8122010491232444,0.015978577456504106],[0.6127186287046447,0.3499447087711486],[0.003019899691425909,0.6904786689514515],[0.23145018883647084,0.5400184658117878]],[[0.4888809131104348,0.29227372100806914],[0.6327344080378209,0.25854830055960876],[0.6413958444280332,0.3039675458348995],[0.11103829470478965,0.16997859181480302],[0.9837478797370663,0.9882421351737467],[0.9187371384363888,0.306813380785978],[0.9355270427693372,0.31275788379506164],[0.32021558307669484,0.057978290572917035],[0.7490569725808647,0.5456426408923181],[0.2509018915814919,0.34571236354996115],[0.07259131724666978,0.47113049285836406],[0.3347799541716965,0.9566712655512881],[0.16311522159394198,0.24974197915164897],[0.12480855082590492,0.7769627188335039],[0.08197530449862689,0.871738844390727],[0.09461287675648888,0.2944402805722913],[0.887972459346205,0.28224342721803153],[0.14306095061354873,0.5177170063894952],[0.5464497239133753,0.20032078137123832],[0.6596162497774112,0.9179578741831007],[0.2207336742496695,0.07616248809960457],[0.2670153090004307,0.4586404905788519],[0.23871243618098414,0.46404596623188343],[0.5470182801283275,0.94833494784142],[0.43024933342244887,0.4520114648139699]],[[0.8527726463953865,0.34673061256071236],[0.6730069439885246,0.7808496310347649],[0.13172922374685725,0.8288227218462778],[0.49394529705273416,0.566367998599395],[0.5434734937633136,0.4992271333369547],[0.2664761624533174,0.13515399904387748],[0.08162702641793129,0.14586876342323551],[0.2729684229681698,0.38190904473721654],[0.07916285673841261,0.617088344696229],[0.6272479763549574,0.5612818314167213],[0.8682116665025919,0.26146533909942116],[0.36501405448720936,0.8966107361956103],[0.9413016812091631,0.4937088212670948],[0.8998643544349956,0.4265284074226632],[0.19176984140642428,0.17640787492594945],[0.7644398107079289,0.13562108540320006],[0.30912750448177295,0.7785342428327328],[0.5281822948264712,0.8955004921692974],[0.36709204128522666,0.8707510404555541],[0.7081086419624162,0.01338264209907214],[0.1925376754269158,0.7785381947482041],[0.15299717632517906,0.024643697303821765],[0.8427630509611913,0.8058765156011934],[0.7394856506995796,0.17638197535895572],[0.7280017446139603,0.4453697405632915]]],"initial":"wrong","maps":{"long":{"grid":["####...","####.#.","#A.#.#.","SJT..#.","#B.###.","######D","######G"],"limit":25,"target":"A"},"medium":{"grid":["#######","####...","#A.#.#D","SJT..#G","#B.####","#######","#######"],"limit":20,"target":"B"},"short":{"grid":["#######","#######","#A.####","SJT..DG","#B.####","#######","#######"],"limit":16,"target":"A"}},"note":"手工样例，均匀策略，离线演示","policies":{"uniform":{"data":{"clock":"exact","rows":[]},"epsilon":1,"label":"未训练的均匀随机策略"}},"references":{"long":"uniform","medium":"uniform","short":"uniform"},"study":null,"tapeSeed":913}</script>
+<script>/* Dependency-free mirror of the documented key world. Tested against the Python engine. */
+"use strict";
+const KeyWorld = (() => {
+  const actions = ["N", "E", "S", "W", "PICK", "OPEN", "WAIT"];
+  const moves = {N:[0,-1], E:[1,0], S:[0,1], W:[-1,0]};
+  const version = "keys/1";
+  function tile(b, x, y) {
+    return (b.grid[y] && b.grid[y][x]) || "#";
+  }
+  function initial(board) {
+    const y = board.grid.findIndex(row => row.includes("S"));
+    return {x:board.grid[y].indexOf("S"), y, key:"", door:false, latch:"",
+      left:board.limit, status:"live"};
+  }
+  function pose(s) {
+    return [s.x, s.y, s.key, +s.door, s.latch].join("/");
+  }
+  function stateKey(s) {
+    return [pose(s), s.left, s.status].join("/");
+  }
+  function step(b, s, a) {
+    if (!actions.includes(a)) throw Error("未知动作");
+    if (s.status !== "live") return {after:s, event:"absorbed", reward:0};
+    const n = {...s, left:s.left-1};
+    let event = "invalid";
+    if (moves[a]) {
+      const x = s.x + moves[a][0], y = s.y + moves[a][1];
+      const c = tile(b, x, y);
+      const blocked = c === "#" || (c === "T" && !s.key) || (c === "D" && !s.door)
+        || (s.latch && ("JAB".includes(c) || !s.key));
+      if (!blocked) {
+        n.x = x; n.y = y; event = "move";
+        if ("AB".includes(c)) { n.latch = c; event = "commit"; }
+        if (c === "G") { n.status = "won"; event = "goal"; }
+      }
+    } else if (a === "PICK" && !s.key && "AB".includes(tile(b,s.x,s.y))) {
+      n.key = s.latch; event = "pick";
+    } else if (a === "OPEN" && s.key && !s.door &&
+        Object.values(moves).some(([dx,dy]) => tile(b,s.x+dx,s.y+dy) === "D")) {
+      if (b.target !== s.key) { n.status = "jammed"; event = "jam"; }
+      else { n.door = true; event = "unlock"; }
+    } else if (a === "WAIT") event = "wait";
+    if (n.left === 0 && n.status === "live") n.status = "timeout";
+    const reward = (n.status === "won" ? 1 : n.status === "jammed" ? -1 : 0) - 0.01;
+    return {after:n, event, reward};
+  }
+
+  class Graph {
+    constructor(board) {
+      this.board = board;
+      this.edges = new Map();
+      this.valid = new Map();
+      this.distanceByPose = new Map();
+      const start = initial(board);
+      const seen = new Set([pose(start)]), queue = [start], parents = new Map(), reverse = [];
+      for (let i = 0; i < queue.length; i++) {
+        const s = {...queue[i], left:2};
+        const src = pose(s), edges = [], allowed = [];
+        for (const a of actions) {
+          const {after:n, event} = step(board,s,a);
+          if (event === "invalid") continue;
+          allowed.push(a);
+          if (n.status === "jammed") continue;
+          const dst = pose(n);
+          edges.push([a,dst]);
+          if (!parents.has(dst)) parents.set(dst, []);
+          parents.get(dst).push(src);
+          if (n.status === "won") {
+            if (!this.distanceByPose.has(dst)) {
+              this.distanceByPose.set(dst,0);
+              reverse.push(dst);
+            }
+          } else if (!seen.has(dst)) {
+            seen.add(dst); queue.push(n);
+          }
+        }
+        this.edges.set(src,edges);
+        this.valid.set(src,allowed);
+      }
+      for (let i = 0; i < reverse.length; i++) {
+        const dst = reverse[i];
+        for (const src of parents.get(dst) || []) {
+          if (this.distanceByPose.has(src)) continue;
+          this.distanceByPose.set(src,this.distanceByPose.get(dst)+1);
+          reverse.push(src);
+        }
+      }
+      this.expanded = this.edges.size + this.distanceByPose.size;
+    }
+    legal(s) {
+      return s.status === "live" ? this.valid.get(pose(s)) : [];
+    }
+    distance(s) {
+      if (s.status === "jammed") return null;
+      if (s.status === "won") return 0;
+      return this.distanceByPose.get(pose(s)) ?? null;
+    }
+    feasible(s) {
+      const d = this.distance(s);
+      return s.status === "won" || (s.status === "live" && d !== null && d <= s.left);
+    }
+    plan(s) {
+      if (!this.feasible(s)) return null;
+      const out = [];
+      let k = pose(s);
+      while (this.distanceByPose.get(k) > 0) {
+        const shorter = this.distanceByPose.get(k)-1;
+        const [a,next] = this.edges.get(k).find(([,q]) => this.distanceByPose.get(q) === shorter);
+        out.push(a); k = next;
+      }
+      return out;
+    }
+  }
+
+  function append(board, seed, states, used, events, rest) {
+    for (const action of rest) {
+      const before = states[states.length-1];
+      if (before.status !== "live") break;
+      const change = step(board,before,action);
+      states.push(change.after); used.push(action); events.push(change.event);
+    }
+    const last = states[states.length-1];
+    return {board, seed, states, actions:used, events,
+      outcome:last.status === "live" ? "unfinished" : last.status};
+  }
+  function play(board, seq, seed=0) {
+    return append(board, seed, [initial(board)], [], [], seq);
+  }
+  function exportTrace(tr) {
+    return {environment:version, board:tr.board, seed:tr.seed, actions:tr.actions, states:tr.states};
+  }
+  function same(a,b) {
+    if (a === b) return true;
+    if (!a || !b || typeof a !== "object" || typeof b !== "object" ||
+        Array.isArray(a) !== Array.isArray(b)) return false;
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length &&
+      keys.every(k => Object.prototype.hasOwnProperty.call(b,k) && same(a[k],b[k]));
+  }
+  function restore(input, maps) {
+    if (!input || input.environment !== version || !Number.isSafeInteger(input.seed))
+      throw Error("需要 keys/1 版本的轨迹和整数种子");
+    const board = Object.values(maps).find(b => same(input.board,b));
+    if (!board) throw Error("本页只载入随附的三种地图");
+    if (!Array.isArray(input.actions) || !input.actions.length || input.actions.length > board.limit ||
+        !input.actions.every(a => actions.includes(a))) throw Error("动作序列为空、超出时限或含有未知动作");
+    const trace = play(board,input.actions,input.seed);
+    if (!same(exportTrace(trace),input)) throw Error("快照与重放结果不符，或终止后仍有动作");
+    return trace;
+  }
+  function diagnose(tr, graph) {
+    return tr.actions.map((action,i) => {
+      const s = tr.states[i], after = tr.states[i+1];
+      const alternatives = graph.legal(s).filter(a => a !== action && graph.feasible(step(tr.board,s,a).after));
+      const d0 = graph.distance(s), d1 = graph.distance(after);
+      let kind = "progress";
+      if (!graph.feasible(s)) kind = "already_unreachable";
+      else if (!graph.feasible(after)) kind = alternatives.length ? "critical" : "no_alternative";
+      else if (pose(s) === pose(after)) kind = "neutral";
+      else if (d1+1 > d0) kind = "recoverable";
+      return {t:i+1,action,kind,left:after.left,before:d0,after:d1,alternatives};
+    });
+  }
+  function branch(tr, t, action, graph) {
+    if (!Number.isInteger(t) || t < 1 || t > tr.actions.length) throw Error("无效决策步");
+    const after = step(tr.board,tr.states[t-1],action).after;
+    const plan = graph.plan(after);
+    const extend = rest => append(tr.board, tr.seed, tr.states.slice(0,t), tr.actions.slice(0,t-1),
+      tr.events.slice(0,t-1), [action,...rest]);
+    return {suffix:extend(tr.actions.slice(t)), replan:extend(plan || []), plan};
+  }
+
+  function policy(data) {
+    const rows = new Map();
+    for (const [x,y,key,door,latch,left,best] of data.rows)
+      rows.set(pose({x,y,key,door,latch})+"/"+left,best);
+    return (s, allowed, epsilon, u, tie) => {
+      const t = data.clock === "tail4" ? Math.min(s.left,5) : data.clock === "exact" ? s.left : -1;
+      const best = rows.get(pose(s)+"/"+t) || allowed;
+      const options = u < epsilon ? allowed : best;
+      return options[Math.floor(tie * options.length)];
+    };
+  }
+  function outcomes(s, graph, act, epsilon, draws) {
+    return draws.map(path => {
+      let state = s;
+      for (const [u,tie] of path) {
+        if (state.status !== "live") break;
+        const a = act(state,graph.legal(state),epsilon,u,tie);
+        state = step(graph.board,state,a).after;
+      }
+      if (state.status === "live") throw Error("随机序列长度不足");
+      return state.status === "won";
+    });
+  }
+  function compare(tr, t, graph, act, epsilon, draws) {
+    const s = tr.states[t-1], actual = tr.actions[t-1];
+    const cache = new Map(), answers = {};
+    for (const a of actions) {
+      const n = step(tr.board,s,a).after, k = stateKey(n);
+      if (!cache.has(k)) cache.set(k,outcomes(n,graph,act,epsilon,draws));
+      answers[a] = {n,k,wins:cache.get(k)};
+    }
+    const candidates = {};
+    for (const a of actions) {
+      const {n,k,wins} = answers[a];
+      const {suffix,plan} = branch(tr,t,a,graph);
+      const old = answers[actual].wins;
+      candidates[a] = {legal:graph.legal(s).includes(a), suffix:suffix.outcome,
+        changed:suffix.outcome !== tr.outcome, viable:graph.feasible(n), distance:graph.distance(n),
+        left:n.left, same_state:k === answers[actual].k, plan, wins:wins.filter(Boolean).length,
+        n:wins.length, gains:wins.filter((v,i) => v && !old[i]).length,
+        losses:wins.filter((v,i) => !v && old[i]).length};
+    }
+    return {decision:diagnose(tr,graph)[t-1], candidates};
+  }
+  return {actions, version, initial, step, Graph, play, exportTrace, restore, diagnose,
+          branch, policy, compare, same, stateKey};
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = KeyWorld;
+</script>
+<script>"use strict";
+const LabArt = (() => {
+  const paths = {
+    N:"M12 20V4M5 11l7-7 7 7", E:"M4 12h16m-7-7 7 7-7 7",
+    S:"M12 4v16m-7-7 7 7 7-7", W:"M20 12H4m7-7-7 7 7 7",
+    PICK:"M14 5a4 4 0 1 1 5 5 4 4 0 0 1-5-5ZM14 10 4 20m2-2 3 3m0-6 2 2",
+    OPEN:"M6 10h12v11H6zm3 0V7a4 4 0 0 1 8 0m-5 8v2",
+    WAIT:"M12 3a9 9 0 1 0 .01 0M12 7v6l4 2",
+    upload:"M4 16v4h16v-4M12 16V4m-5 5 5-5 5 5",
+    download:"M4 16v4h16v-4M12 4v12m-5-5 5 5 5-5",
+    prev:"M5 5v14M19 5l-10 7 10 7z", next:"M19 5v14M5 5l10 7-10 7z",
+    reset:"M3 10a9 9 0 1 1 1 7M3 4v6h6",
+    play:"M6 4l13 8-13 8z", pause:"M7 5v14m10-14v14", close:"M6 6l12 12M6 18 18 6"
+  };
+  const icon = (name, size=17) => '<svg viewBox="0 0 24 24" width="'+size+'" height="'+size+
+    '" fill="'+(name === "play" ? "currentColor" : "none")+
+    '" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+
+    (name === "pause" ? 4 : 1.95)+'" aria-hidden="true"><path d="'+paths[name]+'"/></svg>';
+  const cell = 44;
+  const center = n => n*cell + 22;
+  function symbol(c, s, b, occupied=false) {
+    if (c === "S") return '<circle r="12" fill="#dbe5f0" stroke="#93aac4" stroke-width="1.5"/>'+
+      '<text fill="#344f6a" y="5" text-anchor="middle" font-weight="700" font-size="13">起</text>';
+    if (c === "J") return s.latch ?
+      '<path d="M-12 -12L12 12M-12 12L12 -12" fill="none" stroke="#9cafc1" stroke-width="3.5" stroke-linecap="round"/>' :
+      '<path d="M-13 0H0V-13M-5 -8L0 -13 5 -8M0 0V13M-5 8L0 13 5 8" fill="none" stroke="#6c89a6" stroke-width="2.3" stroke-linejoin="round"/>';
+    if (c === "T") return '<path d="M-14 -14V14M-9 -14V14" fill="none" stroke="'+
+      (s.key ? "#88b5af" : "#879eb5")+'" stroke-width="2.5" stroke-linecap="round"/>'+
+      '<path d="M-3 0H11M5 -6L11 0 5 6" fill="none" stroke="#6991a4" stroke-width="2"/>';
+    if (c === "G" && occupied)
+      return '<g transform="translate(7 -7) scale(.73)">'+symbol(c,s,b)+'</g>';
+    if (c === "G") return '<path d="M-8 13V-14" stroke="#1b6459" stroke-width="3" stroke-linecap="round"/>'+
+      '<path d="M-7 -14Q-2 -18 5 -14Q9 -11 15 -14V2Q9 5 4 2Q-1 -1 -7 2Z" fill="#16866d"/>'+
+      '<path d="M-14 13H-2" stroke="#1b6459" stroke-width="3" stroke-linecap="round"/>';
+    if (c === "A" || c === "B") {
+      const picked = s.key === c;
+      const dark = c === "A" ? "#895003" : "#205699";
+      const light = c === "A" ? "#ffca5c" : "#8bc6fc";
+      const size = occupied ? "translate(10 -9) scale(.62)" : "translate(2 1)";
+      return '<g opacity="'+(picked && !occupied ? ".56" : "1")+'"><text font-size="13" fill="'+dark+
+        '" font-weight="800" text-anchor="middle" x="-12" y="-6">'+c+'</text>' +
+        '<g transform="'+size+'">'+
+        (picked ? '<path d="M-5 4L0 9 10 -2" fill="none" stroke="'+dark+'" stroke-width="2.4"/>' :
+          '<g transform="rotate(42)" stroke="'+dark+'" stroke-width="1.8" stroke-linejoin="round">'+
+          '<path d="M-3 -2V16H5V12H2V9H6V5H2V-2Z" fill="'+light+'"/>'+
+          '<circle cy="-7" r="8" fill="'+light+'"/><circle cy="-7" r="3" fill="white"/></g>')+'</g></g>';
+    }
+    if (c === "D") {
+      if (s.door) return '<path d="M-12 14V-14H12V14" fill="none" stroke="#189377" stroke-width="3"/>'+
+        '<path d="M-11 -13L-2 -9V16L-11 13Z" fill="#81d3b7" stroke="#14886f" stroke-width="1.5"/>';
+      const jam = s.status === "jammed";
+      return '<rect x="-13" y="-15" width="26" height="31" rx="3" fill="'+(jam ? "#ffdfd8" : "#f2daac")+
+        '" stroke="'+(jam ? "#b33b36" : "#926326")+'" stroke-width="2"/>'+
+        '<path d="M-9 13V-11H9V13" fill="none" stroke="#a67531" stroke-width="1.3"/>'+
+        '<circle cx="7" cy="4" r="1.7" fill="#735328"/><text x="-2" y="6" font-size="13" font-weight="800" text-anchor="middle" fill="#634116">'+b.target+'</text>'+
+        (jam ? '<path d="M-15 -14L15 14M-15 14L15 -14" stroke="#ba3329" stroke-width="3.5" stroke-linecap="round"/>' : "");
+    }
+    return "";
+  }
+
+  function atlas() {
+    const labels = {S:"起点",J:"单向路口",A:"钥匙 A",B:"钥匙 B",T:"持钥闸口",D:"门",G:"终点"};
+    return Object.entries(labels).map(([c,label]) =>
+      '<span><svg viewBox="-22 -22 44 44" aria-hidden="true">'+symbol(c,{},{target:"A"})+
+      '</svg>'+label+'</span>').join("");
+  }
+  function path(states, start, end, color, width, dash="", opacity=1) {
+    if (end <= start) return "";
+    const points = states.slice(start,end+1).map(s => center(s.x)+","+center(s.y)).join(" ");
+    return '<polyline fill="none" points="'+points+'" stroke="'+color+'" stroke-width="'+width+
+      '" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="'+dash+'" opacity="'+opacity+'"/>';
+  }
+  function draw(trace, index, fork, label) {
+    const b = trace.board, states = trace.states, s = states[index];
+    let blocks="", marks="", first=b.grid.length, last=-1;
+    b.grid.forEach((row,y) => [...row].forEach((c,x) => {
+      const wall = c === "#";
+      if (!wall) { first=Math.min(first,y); last=Math.max(last,y); }
+      const fill = wall ? "#d0ddeb" : c==="G" ? "#e2f5ed" : "white";
+      blocks += '<g transform="translate('+x*cell+' '+y*cell+')">'+
+        '<rect x="1.3" y="2.5" width="41.4" height="40.8" rx="5" fill="'+(wall ? "#bdcedf" : "#d5e2ed")+'"/>'+
+        '<rect x="1.3" y="0.8" width="41.4" height="40.5" rx="5" fill="'+fill+'"/>'+
+        (wall ? '<path d="M8 6H35" stroke="#dce7f2" stroke-width="1.6" stroke-linecap="round"/>' : "")+'</g>';
+      if (!wall && c !== ".") marks += '<g transform="translate('+center(x)+' '+center(y)+')">'+
+        symbol(c,s,b,s.x===x && s.y===y)+'</g>';
+    }));
+    const top=first*cell-18, height=(last-first+1)*cell+36;
+    const split = Math.min(fork-1,states.length-1), at=states[split];
+    const shared=path(states,0,Math.min(index,split),"#3e5774",5);
+    const future=path(states,index,states.length-1,"var(--tone)",3.5,"5 7",.65);
+    const past=path(states,split,index,"var(--tone)",5);
+    const ring='<circle cx="'+center(at.x)+'" cy="'+center(at.y)+'" r="16.2" fill="none" stroke="#ae7407" stroke-width="3.7"/>'+
+      '<circle cx="'+center(at.x)+'" cy="'+center(at.y)+'" r="16.2" fill="none" stroke="#ffcc60" stroke-width="2.3"/>';
+    const small = "ABG".includes(b.grid[s.y][s.x]) ? " translate(-4 6) scale(.82)" : "";
+    const player='<g transform="translate('+center(s.x)+' '+center(s.y)+')'+small+'">'+
+      '<circle r="13.5" fill="white" stroke="var(--tone)" stroke-width="1.2"/>'+
+      '<circle r="10.7" fill="var(--tone)"/><rect x="-7" y="-5" width="14" height="9" rx="4.5" fill="#fff"/>'+
+      '<path d="M-3 -1.8V1M3 -1.8V1" stroke="var(--tone)" stroke-width="2" stroke-linecap="round"/></g>';
+    return '<svg class="grid-art" role="img" aria-label="'+label+'" viewBox="-7 '+top+' '+
+      (b.grid[0].length*cell+14)+' '+height+'" xmlns="http://www.w3.org/2000/svg">'+
+      blocks+future+shared+past+marks+ring+player+'</svg>';
+  }
+  return {icon, atlas, draw};
+})();
+if (typeof module !== "undefined" && module.exports) module.exports=LabArt;
+
+"use strict";
+const LabStudy = (() => {
+  const $ = id => document.getElementById(id);
+  const colors={A:"#455e78",B:"#995f0b",C:"#2b55bd",D:"#00715a",M:"#bd394c",R:"#803ba5"};
+  const styles={A:"4 4",B:"",C:"",D:"8 4",M:"4 3",R:""};
+  const label={A:"真实",B:"回放",C:"分支",D:"误差优先",M:"多步",R:"逆序"};
+  const layouts={all:"三图平均",short:"短延迟",medium:"中延迟",long:"长延迟"};
+  const fmt = x => x.toLocaleString("zh-CN",{maximumFractionDigits:1});
+  const pct = x => (100*x).toFixed(1)+"%";
+  const sign = x => (x>0 ? "+" : x<0 ? "−" : "")+Math.abs(x).toFixed(3);
+  const dot = k => '<i class="swatch" style="--line-color:'+colors[k[0]]+'"></i>';
+  const shortName = m => m+" "+label[m[0]];
+  const number = (v,sd,format) => format(v)+(sd === null ? "" : '<small>± '+format(sd)+'</small>');
+  function setup(study,download,goTo) {
+    const cfg=study.config;
+    let axis="real", level="all", k=1, probe=cfg.intervals;
+    const hidden=new Set();
+    let active=[], block, left=50, usable=620;
+    $("studyCaption").textContent=cfg.seeds.length+" 个配对训练种子，每张图单独训练，每个预算点冻结评估 "+
+      cfg.episodes+" 次。横轴始终使用当前选择的预算。";
+    $("downloadResults").onclick=() => download("metrics-"+study.run+".json",study);
+    for (const item of Object.keys(study.views.real)) $("layout").add(new Option(layouts[item],item));
+    for (const n of [1,2,4]) if (study.views.real.all.rows["C"+n])
+      $("count").add(new Option(n+" 次",String(n)));
+    function render() {
+      block=study.views[axis][level];
+      const rows=block.rows;
+      active=["A","B"+k,"C"+k,"D"+k,...(k===4?["M4","R4"]:[])].filter(m => rows[m]);
+      if (active.every(m=>hidden.has(m))) hidden.clear();
+      document.querySelectorAll("[data-axis]").forEach(btn => {
+        btn.setAttribute("aria-pressed",String(btn.dataset.axis===axis));
+      });
+      $("chartTitle").textContent=layouts[level]+"的学习曲线";
+      $("series").innerHTML=active.map(m =>
+        '<button type="button" data-curve="'+m+'" aria-pressed="'+!hidden.has(m)+'">'+
+        dot(m)+shortName(m)+'</button>').join("");
+      $("metricNote").textContent="预算上限为 "+fmt(cfg.budget)+
+        (axis==="real" ? " 个真实步。模拟另计。" : " 次训练转移。模型组实际走 "+fmt(cfg.budget/(k+1))+" 步。")+
+        "相邻评估点相隔 "+fmt(cfg.budget/cfg.intervals)+" 个预算单位。";
+      document.querySelector("#performance tbody").innerHTML=active.map(m => {
+        const r=rows[m];
+        return '<tr><td>'+dot(m)+' '+shortName(m)+'</td><td>'+number(r.rate,r.rate_sd,pct)+'</td><td>'+
+          number(r.auc,r.auc_sd,v=>v.toFixed(3))+'</td><td>'+r.reached+" / "+r.n+
+          '</td><td>'+(r.median_first===null ? "未达标" : fmt(r.median_first))+'</td><td>'+
+          number(r.error,r.error_sd,pct)+'</td></tr>';
+      }).join("");
+      document.querySelector("#costs tbody").innerHTML=active.map(m => {
+        const r=rows[m];
+        return '<tr><td>'+shortName(m)+'</td>'+["real","sim","replay","updates","eval_steps","nodes"]
+          .map(key=>'<td>'+fmt(r[key])+'</td>').join("")+
+          '<td>'+r.training_s.toFixed(3)+'</td><td>'+r.measured_s.toFixed(3)+'</td></tr>';
+      }).join("");
+      const pairs=["C"+k+"-B"+k,"D"+k+"-C"+k,...(k===4 ? ["M4-C4","R4-M4"] : ["C"+k+"-A"])];
+      $("comparison").innerHTML=pairs.filter(name=>block.pairs[name]).map(name => {
+        const delta=block.pairs[name], uncertain=delta.low<=0 && delta.high>=0;
+        return '<div><strong>'+name.replace("-"," 减 ")+'　面积差 '+sign(delta.mean)+'</strong><p>'+
+          "95% 区间 ["+sign(delta.low)+", "+sign(delta.high)+"]"+(uncertain?"，尚不能区分。":"。")+"</p></div>";
+      }).join("");
+      chart();
+    }
+    function chart() {
+      const w=Math.max(260,$("chart").clientWidth), h=w<560 ? 285 : 322;
+      const top=29, bottom=h-53;
+      left=49; usable=w-left-19;
+      const x=i=>left+usable*i/cfg.intervals, y=v=>bottom-(bottom-top)*v;
+      const axisName=axis==="real" ? "真实环境步数" : "真实与模拟转移总数";
+      const text=(px,py,s,anchor="middle",fill="#526981",size=12) =>
+        '<text x="'+px+'" y="'+py+'" text-anchor="'+anchor+'" font-size="'+size+'" fill="'+fill+'">'+s+'</text>';
+      let graphics=text(0,13,"成功率","start","#314f6b",13);
+      for (let mark=0; mark<=5; mark++) {
+        const py=y(mark/5), highlight=mark===4;
+        graphics+=text(left-9,py+4,mark*20+"%","end");
+        graphics+='<path d="M'+left+' '+py+'h'+usable+'" stroke="'+(highlight?"#859cb3":"#dbe5ee")+
+          '" stroke-dasharray="'+(highlight?"4 4":"none")+'"/>';
+      }
+      const nTicks=w<520? 4: 5;
+      for (let i=0; i<=nTicks; i++)
+        graphics+=text(left+usable*i/nTicks,bottom+20,fmt(i*cfg.budget/nTicks),
+          i===nTicks?"end":i===0?"start":"middle");
+      graphics+=text(left+usable/2,h-5,axisName,"middle","#314f6b",13);
+      graphics+='<path d="M'+x(probe)+' '+top+'V'+bottom+'" stroke="#7290aa" stroke-width="1.3"/>';
+      const visible=active.filter(m=>!hidden.has(m));
+      for (const m of visible) {
+        const line=block.rows[m].curve.map((v,i)=>x(i).toFixed(2)+","+y(v).toFixed(2)).join(" ");
+        graphics+='<polyline points="'+line+'" fill="none" stroke="'+colors[m[0]]+'" stroke-width="2.6" '+
+          'stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="'+styles[m[0]]+'"/>';
+      }
+      for (const m of visible) {
+        const py=y(block.rows[m].curve[probe]);
+        graphics+='<circle cx="'+x(probe)+'" cy="'+py+'" r="4.3" fill="'+colors[m[0]]+'" stroke="white" stroke-width="1.6"/>';
+      }
+      $("chart").innerHTML='<svg role="img" viewBox="0 0 '+w+' '+h+'" aria-label="横轴为'+axisName+
+        '，纵轴为成功率，可使用下方滑杆读出各点">'+graphics+'</svg>';
+      $("probeLabel").textContent="预算 "+fmt(probe*cfg.budget/cfg.intervals);
+      $("probeText").innerHTML=visible.map(m=>'<span>'+dot(m)+' '+m+' <b>'+
+        pct(block.rows[m].curve[probe])+'</b></span>').join("");
+      $("probe").value=String(probe);
+    }
+    $("budget").onclick=e=>{
+      const btn=e.target.closest("[data-axis]");
+      if (btn) { axis=btn.dataset.axis; render(); }
+    };
+    $("layout").onchange=e=>{level=e.target.value; render();};
+    $("count").onchange=e=>{k=Number(e.target.value); hidden.clear(); render();};
+    $("series").onclick=e=>{
+      const btn=e.target.closest("[data-curve]");
+      if (!btn) return;
+      const m=btn.dataset.curve;
+      if (hidden.has(m)) hidden.delete(m);
+      else if (active.filter(v=>!hidden.has(v)).length>1) hidden.add(m);
+      btn.setAttribute("aria-pressed",String(!hidden.has(m))); chart();
+    };
+    $("probe").max=String(cfg.intervals);
+    $("probe").oninput=e=>{probe=Number(e.target.value); chart();};
+    function point(e) {
+      const px=e.clientX-$("chart").getBoundingClientRect().left;
+      const i=Math.max(0,Math.min(cfg.intervals,Math.round((px-left)*cfg.intervals/usable)));
+      if (probe!==i) {probe=i; chart();}
+    }
+    $("chart").onpointerdown=point;
+    $("chart").onpointermove=e=>{ if (e.pointerType==="mouse") point(e); };
+    window.addEventListener("resize",()=>{if (!$("study").hidden) chart();});
+    const fail=study.failure;
+    if (fail) {
+      $("failure").innerHTML='<h2>固定总转移下的最大退步</h2><p>在 C1 减 B1 的全部 '+
+        fail.count+' 个地图与种子组合中，'+layouts[fail.map]+'的种子 '+fail.seed+' 面积差为 '+sign(fail.delta)+
+        '。末端成功次数分别为 '+fail.cwins+' / '+cfg.episodes+' 和 '+fail.bwins+' / '+cfg.episodes+
+        '。此处特意展示最差组合，不能代表平均表现。</p>'+
+        (fail.example ? '<button class="subtle" id="showFailure" type="button">回放学得的失败案例</button>' : "");
+      if (fail.example) $("showFailure").onclick=()=>goTo(fail.example);
+    }
+    if (study.checks?.length)
+      $("sensitivity").innerHTML='<h2>改变输入或时钟表示</h2>'+
+        study.checks.map(message=>'<p>'+message+'</p>').join("");
+    return {render};
+  }
+  return {setup};
+})();
+if (typeof module !== "undefined" && module.exports) module.exports=LabStudy;
+
+"use strict";
+function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,URL,Blob,
+                     setInterval,clearInterval,setTimeout}) {
+  const $ = id => document.getElementById(id);
+  const data = JSON.parse($("payload").textContent);
+  const W = KeyWorld, art = LabArt;
+  const names = {N:"向上",E:"向右",S:"向下",W:"向左",PICK:"拾取",OPEN:"开门",WAIT:"等待"};
+  const status = {won:"成功",jammed:"卡门",timeout:"超时",unfinished:"未完成",live:"进行中"};
+  const type = {critical:"关键失误",recoverable:"可恢复绕路",neutral:"消耗余量",
+    already_unreachable:"之前已无解",no_alternative:"没有可行替代",progress:"沿最短路前进"};
+  const levels = {short:"短延迟",medium:"中延迟",long:"长延迟"};
+  const labels = ["原轨迹","照旧回放","重新规划"];
+  const allCases = [...data.cases];
+  let example, original, graph, evidence, decisions, frozen, critical, t, alt;
+  let traces = [], frame = 0, end = 0, timer = null, chart = null;
+  const optionCache = new Map();
+  const pct = x => (x*100).toFixed(1)+"%";
+  const plain = value => value === null ? "无路" : String(value);
+  const distance = row => row.distance === null ? "无可达路径" :
+    (row.distance === 0 ? "已抵达" : "最少需 "+row.distance+" 步");
+  const html = (id, text) => { $(id).innerHTML = text; };
+  const text = (id, value) => { $(id).textContent = value; };
+
+  function notify(message, error=false) {
+    $("notice").hidden = !message;
+    $("notice").classList.toggle("bad",error);
+    text("notice",message);
+  }
+  function download(name, obj) {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)+"\n"],
+      {type:"application/json;charset=utf-8"}));
+    const link = document.createElement("a");
+    link.href = url; link.download = name;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url),3000);
+  }
+  function saveTrace(i) {
+    const kind = ["original","suffix","plan"][i];
+    download("trace-"+example.layout+"-"+kind+".json",W.exportTrace(traces[i]));
+  }
+  function showButton() {
+    const running = timer !== null, name = running ? "暂停" : "播放";
+    html("play",art.icon(running ? "pause" : "play",16)+name);
+    $("play").setAttribute("aria-label",name);
+  }
+  function pause() {
+    if (timer !== null) clearInterval(timer);
+    timer = null; showButton();
+  }
+  function start() {
+    pause();
+    if (frame >= end) seek(0);
+    timer = setInterval(() => {
+      seek(frame+1);
+      if (frame === end) pause();
+    },Number($("speed").value));
+    showButton();
+  }
+  function seek(n) {
+    frame = Math.min(end,Math.max(0,n));
+    $("scrub").value = String(frame);
+    text("counter",frame+" / "+end+" 步");
+    $("back").disabled = frame === 0;
+    $("next").disabled = frame === end;
+    $("reset").disabled = frame === 0 && timer === null;
+    traces.forEach((tr,i) => drawTrack(tr,i));
+  }
+
+  function drawTrack(tr,i) {
+    const n = Math.min(frame,tr.actions.length), s = tr.states[n];
+    const stopped = i === 2 && !evidence.candidates[alt].viable;
+    const d = graph.distance(s);
+    const door = s.status === "jammed" ? "卡住" : s.door ? "已开" : "关闭";
+    let result = status[tr.outcome];
+    if (stopped && tr.outcome === "unfinished") result = "不可行";
+    text("outcome"+i,result+" · "+tr.actions.length+" 步");
+    let event = n ? names[tr.actions[n-1]] : "起点";
+    if (tr.events[n-1] === "invalid") event += "无效";
+    if (tr.events[n-1] === "commit") event += "进 "+s.latch+" 房";
+    if (tr.events[n-1] === "pick") event += " "+s.key;
+    if (tr.events[n-1] === "jam") event = "错钥匙卡门";
+    if (n === tr.actions.length) {
+      if (stopped && !s.ended) event = "无可行后续";
+      else if (s.status === "live") event = "原动作耗尽";
+      else if (s.status === "won") event = "抵达终点";
+      else if (s.status === "timeout") event = "耗尽步数";
+    }
+    const intro = frame > n ? "停在第 "+n+" 步" : "第 "+n+" 步";
+    const current = intro+" · "+event;
+    const aria = labels[i]+"，"+current+"，第 "+(s.y+1)+" 行第 "+(s.x+1)+" 列，钥匙 "+
+      (s.key || "无")+"，门"+door+"，剩 "+s.left+" 步，最短 "+plain(d);
+    html("map"+i,art.draw(tr,n,t,aria));
+    text("live"+i,current);
+    html("state"+i,[["剩余",s.left],["钥匙",s.key || "无"],["门",door],["最短",plain(d)]]
+      .map(([k,v]) => '<div><span>'+k+'</span><b>'+v+'</b></div>').join(""));
+  }
+
+  function decisionButtons() {
+    const current = document.activeElement;
+    const hadTape = $("tape").contains(current), hadChoice = $("choices").contains(current);
+    const keep = $("tape").scrollLeft;
+    html("tape",decisions.map(row => {
+      const crit = row.kind === "critical";
+      const label = "第 "+row.t+" 步"+names[row.action]+"，"+type[row.kind];
+      return '<button type="button" data-t="'+row.t+'" aria-pressed="'+(row.t===t)+
+        '" aria-label="'+label+'" title="'+label+'" class="'+(crit ? "is-critical" : "")+'">'+
+        '<small>'+row.t+'</small>'+art.icon(row.action,18)+'</button>';
+    }).join(""));
+    $("tape").scrollLeft = keep;
+    const selected = $("tape").querySelector('[aria-pressed="true"]');
+    const rect = selected.getBoundingClientRect(), parent = $("tape").getBoundingClientRect();
+    if (rect.left < parent.left+1 || rect.right > parent.right-1)
+      $("tape").scrollLeft += rect.left - parent.left - (parent.width-rect.width)/2;
+    const actual = decisions[t-1].action;
+    text("picked","第 "+t+" 步 · "+names[actual]);
+    text("criticalJump",critical ? "定位关键步 "+critical : "无关键失误");
+    $("criticalJump").disabled = !critical;
+    html("choices",W.actions.map(a => {
+      const valid = evidence.candidates[a].legal;
+      const label = names[a] + (valid ? "" : "，此时无效，消耗一步");
+      return '<button type="button" data-a="'+a+'" class="'+(valid?"":"invalid")+
+        '" aria-pressed="'+(a===alt)+'" title="'+label+'" aria-label="'+label+'">'+art.icon(a,18)+
+        '<small>'+names[a]+'</small></button>';
+    }).join(""));
+    if (hadTape) selected.focus({preventScroll:true});
+    if (hadChoice) $("choices").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+    const choice = evidence.candidates[alt];
+    text("replacement",alt === actual ? "原动作复验" : names[actual]+" 改为 "+names[alt]+
+      (choice.legal ? "" : " · 无效耗时"));
+    text("divergence",alt === actual ? "照旧轨迹完全相同" :
+      "前 "+(t-1)+" 步相同，第 "+t+" 步动作分歧");
+  }
+
+  function explain() {
+    const row = evidence.decision, actual = evidence.candidates[row.action], next = evidence.candidates[alt];
+    const same = alt === row.action;
+    let summary = type[row.kind], comment;
+    if (row.kind === "critical") {
+      comment = "原动作后还剩 "+actual.left+" 步，"+distance(actual)+"。";
+      if (actual.distance === null && original.events[t-1] === "commit")
+        comment = "进入 "+original.states[t].latch+" 房后机关落锁。门需要 "+original.board.target+
+          "，剩下 "+actual.left+" 步也无法换钥匙。";
+    } else if (row.kind === "already_unreachable") {
+      comment = "动作前剩 "+original.states[t-1].left+" 步，"+
+        (row.before === null ? "已没有可达路径" : "最少需 "+row.before+" 步")+"。";
+    } else {
+      comment = "原动作后剩 "+actual.left+" 步，"+distance(actual)+"。";
+    }
+    if (same) comment += "动作未改，照旧轨迹与原轨迹逐步相同。";
+    else if (next.same_state) comment += "两个动作到达完全相同的快照，照旧结局一致。";
+    else if (next.viable) {
+      comment += "改为"+names[alt]+"后"+distance(next)+"。照旧"+status[next.suffix]+
+        (next.suffix === "won" ? (next.changed ? "，改变原结局。" : "，结局不变。") : "，重规划可成功。");
+    } else comment += "改为"+names[alt]+"后"+distance(next)+"，在剩余预算内不可行。";
+    $("proof").dataset.kind = row.kind;
+    html("proof","<strong>"+summary+"</strong><span>"+comment+"</span>");
+    const policy = data.policies[example.policy];
+    text("policyInfo",policy.label+"，探索率 "+pct(policy.epsilon)+"。选择任一行可同步更新地图。");
+    text("policyNote","冻结策略从替换后的状态继续。每个候选共用 "+next.n+
+      " 组随机数。配对变化中的加号表示原先失败而替换后成功，减号表示相反。虚线按钮代表无效动作，仍耗一步。");
+    const tab = document.querySelector("#options tbody");
+    const wasRow = tab.contains(document.activeElement);
+    tab.innerHTML = W.actions.map(a => {
+      const v=evidence.candidates[a], chosen=alt===a, orig=a===row.action;
+      return '<tr class="'+(chosen ? "selected" : "")+'"><td><button type="button" data-a="'+a+
+        '" aria-pressed="'+chosen+'">'+art.icon(a)+names[a]+'</button>'+
+        (orig?'<small>原动作</small>':"")+(v.legal?"":'<small>无效</small>')+
+        '</td><td>'+status[v.suffix]+(v.changed?'<small>改变</small>':"")+
+        '</td><td class="'+(v.viable?"ok":"bad")+'">'+(v.viable?"可达":"不可行")+
+        '</td><td>'+plain(v.distance)+'</td><td><span class="ratio"><span class="meter"><i style="width:'+
+        pct(v.wins/v.n)+'"></i></span>'+v.wins+" / "+v.n+'</span></td><td>+'+v.gains+'　−'+v.losses+'</td></tr>';
+    }).join("");
+    if (wasRow) tab.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+  }
+
+  function selectAction(action) {
+    pause(); alt=action;
+    const changed = W.branch(original,t,alt,graph);
+    traces = [original,changed.suffix,changed.replan];
+    end = Math.max(...traces.map(tr => tr.actions.length));
+    $("scrub").max = String(end);
+    decisionButtons(); explain(); seek(t);
+  }
+  function selectStep(target, replacement=null) {
+    t=target;
+    if (!optionCache.has(t)) optionCache.set(t, W.compare(original,t,graph,frozen,
+      data.policies[example.policy].epsilon,data.draws));
+    evidence=optionCache.get(t);
+    const row=evidence.decision;
+    const fallback = row.alternatives.find(a => !evidence.candidates[a].same_state && a!=="WAIT")
+      || row.alternatives[0] || graph.legal(original.states[t-1]).find(a => a!==row.action) || "WAIT";
+    selectAction(replacement || fallback);
+  }
+  function chooseCase(id) {
+    example=allCases.find(c => c.id===id) || allCases[0];
+    $("example").value=example.id;
+    optionCache.clear();
+    original=W.restore(example.trace,data.maps);
+    graph=new W.Graph(original.board);
+    frozen=W.policy(data.policies[example.policy].data);
+    decisions=W.diagnose(original,graph);
+    critical=decisions.reduce((found,d) => d.kind==="critical" ? d.t : found, null);
+    text("source",example.origin); $("source").classList.toggle("learned",example.origin==="学得策略");
+    text("mapName",levels[example.layout]+"　限 "+original.board.limit+" 步　门需要 "+original.board.target);
+    text("story",example.title); text("premise",example.intro);
+    selectStep(example.t || critical || 1,example.alt);
+  }
+  function addOption(c) { $("example").add(new Option(c.name,c.id)); }
+  function navigate() {
+    const hash = location.hash.slice(1);
+    const page = hash==="rules" || (hash==="study" && data.study) ? hash : "lab";
+    pause();
+    for (const name of ["lab","study","rules"]) $(name).hidden=name!==page;
+    document.querySelectorAll("nav a").forEach(link => {
+      if (link.hash==="#"+page) link.setAttribute("aria-current","page");
+      else link.removeAttribute("aria-current");
+    });
+    if (page==="study") chart.render();
+    window.scrollTo(0,0);
+  }
+  function goTo(id) {
+    chooseCase(id); location.hash="lab"; navigate();
+  }
+  async function loadFile(file) {
+    if (!file) return;
+    pause();
+    try {
+      if (file.size > 131072) throw Error("文件超过 128 KiB，请选择单条轨迹");
+      const input = JSON.parse(await file.text());
+      const trace=W.restore(input,data.maps);
+      const found=data.cases.find(c => W.same(c.trace,input));
+      if (found) goTo(found.id);
+      else {
+        const layout=Object.keys(data.maps).find(k => W.same(data.maps[k],trace.board));
+        const imported={id:"import",name:"载入的轨迹",origin:"本地载入",layout,
+          title:"回放导入的 "+trace.actions.length+" 个动作",
+          intro:"已逐步核验全部快照。冻结评估使用同图参考策略，文件不含原策略。",
+          trace:W.exportTrace(trace),policy:data.references[layout]};
+        const old=allCases.findIndex(c => c.id==="import");
+        if (old<0) { allCases.push(imported); addOption(imported); }
+        else allCases[old]=imported;
+        goTo(imported.id);
+      }
+      notify("已核验 "+trace.states.length+" 个快照。"+(found ? "已匹配原案例。" : "已载入本地轨迹。"));
+    } catch (error) {
+      notify("未载入。"+(error instanceof SyntaxError ? "请选择 JSON 轨迹文件。" : error.message),true);
+    } finally { $("file").value=""; }
+  }
+
+  document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML=art.icon(el.dataset.icon); });
+  html("tracks",["original","suffix","plan"].map((style,i) =>
+    '<section class="track '+style+'" aria-labelledby="track'+i+'">'+
+    '<div class="track-heading"><h2 id="track'+i+'">'+labels[i]+'</h2><span class="status" title="该轨迹的最终结果与总步数" id="outcome'+i+'"></span>'+
+    '<button class="mini" type="button" data-download="'+i+'" aria-label="导出'+labels[i]+'" title="导出'+labels[i]+'">'+
+    art.icon("download",16)+'</button></div><div class="map" id="map'+i+'"></div>'+
+    '<div class="state" id="state'+i+'"></div><div class="live-step" id="live'+i+'"></div></section>').join(""));
+  html("atlas",art.atlas());
+  text("mapGuide",Object.entries(data.maps).map(([k,b]) =>
+    levels[k]+"最少 "+new W.Graph(b).distance(W.initial(b))+" 步，限 "+b.limit+" 步").join("。")+"。");
+  allCases.forEach(addOption);
+  $("example").onchange=event => { notify(""); chooseCase(event.target.value); };
+  $("tracks").onclick=event => {
+    const btn=event.target.closest("[data-download]");
+    if (btn) saveTrace(Number(btn.dataset.download));
+  };
+  $("tape").onclick=event => {
+    const btn=event.target.closest("[data-t]");
+    if (btn) selectStep(Number(btn.dataset.t));
+  };
+  for (const id of ["choices","options"]) $(id).onclick=event => {
+    const btn=event.target.closest("[data-a]") || event.target.closest("tbody tr")?.querySelector("[data-a]");
+    if (btn) selectAction(btn.dataset.a);
+  };
+  $("criticalJump").onclick=() => { if (critical) selectStep(critical); };
+  $("save").onclick=() => saveTrace(0);
+  $("saveComparison").onclick=() => download("decision-"+t+".json",{
+    trace:W.exportTrace(original), step:t, replacement:alt,
+    policy:data.policies[example.policy], interventionSeed:data.tapeSeed,
+    samples:data.draws.length, horizon:data.draws[0].length, ...evidence
+  });
+  $("load").onclick=() => $("file").click();
+  $("file").onchange=event => loadFile(event.target.files[0]);
+  $("play").onclick=() => timer === null ? start() : pause();
+  $("back").onclick=() => { pause(); seek(frame-1); };
+  $("next").onclick=() => { pause(); seek(frame+1); };
+  $("reset").onclick=() => { pause(); seek(0); };
+  $("speed").onchange=() => { if (timer!==null) start(); };
+  $("scrub").oninput=e => { pause(); seek(Number(e.target.value)); };
+  document.addEventListener("keydown",e => {
+    if ($("lab").hidden || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey ||
+        e.target.closest("button,select,input,a,summary,textarea,[contenteditable]")) return;
+    const commands={" ": "play", ArrowRight:"next", ArrowLeft:"back", Home:"reset"};
+    if (commands[e.key]) { e.preventDefault(); $(commands[e.key]).click(); }
+  });
+  $("studyLink").hidden=!data.study;
+  if (data.study) chart=LabStudy.setup(data.study,download,goTo);
+  text("provenance",data.note);
+  window.addEventListener("hashchange",navigate);
+  chooseCase(data.initial || allCases[0].id);
+  navigate();
+}
+if (typeof module !== "undefined" && module.exports) module.exports=installLab;
+else installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,URL,Blob,
+                 setInterval:window.setInterval.bind(window),clearInterval:window.clearInterval.bind(window),
+                 setTimeout:window.setTimeout.bind(window)});
+</script>
+</body></html>

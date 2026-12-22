@@ -1,5 +1,11 @@
 # Changes
 
+## 005
+
+- Completed all 900 primary cells and both prespecified sensitivity checks. Replayed 78,720 frozen episodes across 2,460 saved endpoints.
+- Built the offline three-track replay, the budget and branch controls, bilingual SVG plots, downloadable data and an isolated learned failure case.
+- Added cross-language action checks, input round trips and control-level tests with test doubles.
+
 ## 004
 
 - Compared independent branches with four-step fragments and reversed single-step backups. Retained the long-route, fixed-cost failures.

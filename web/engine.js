@@ -1,0 +1,220 @@
+/* Dependency-free mirror of the documented key world. Tested against the Python engine. */
+"use strict";
+const KeyWorld = (() => {
+  const actions = ["N", "E", "S", "W", "PICK", "OPEN", "WAIT"];
+  const moves = {N:[0,-1], E:[1,0], S:[0,1], W:[-1,0]};
+  const version = "keys/1";
+  function tile(b, x, y) {
+    return (b.grid[y] && b.grid[y][x]) || "#";
+  }
+  function initial(board) {
+    const y = board.grid.findIndex(row => row.includes("S"));
+    return {x:board.grid[y].indexOf("S"), y, key:"", door:false, latch:"",
+      left:board.limit, status:"live"};
+  }
+  function pose(s) {
+    return [s.x, s.y, s.key, +s.door, s.latch].join("/");
+  }
+  function stateKey(s) {
+    return [pose(s), s.left, s.status].join("/");
+  }
+  function step(b, s, a) {
+    if (!actions.includes(a)) throw Error("未知动作");
+    if (s.status !== "live") return {after:s, event:"absorbed", reward:0};
+    const n = {...s, left:s.left-1};
+    let event = "invalid";
+    if (moves[a]) {
+      const x = s.x + moves[a][0], y = s.y + moves[a][1];
+      const c = tile(b, x, y);
+      const blocked = c === "#" || (c === "T" && !s.key) || (c === "D" && !s.door)
+        || (s.latch && ("JAB".includes(c) || !s.key));
+      if (!blocked) {
+        n.x = x; n.y = y; event = "move";
+        if ("AB".includes(c)) { n.latch = c; event = "commit"; }
+        if (c === "G") { n.status = "won"; event = "goal"; }
+      }
+    } else if (a === "PICK" && !s.key && "AB".includes(tile(b,s.x,s.y))) {
+      n.key = s.latch; event = "pick";
+    } else if (a === "OPEN" && s.key && !s.door &&
+        Object.values(moves).some(([dx,dy]) => tile(b,s.x+dx,s.y+dy) === "D")) {
+      if (b.target !== s.key) { n.status = "jammed"; event = "jam"; }
+      else { n.door = true; event = "unlock"; }
+    } else if (a === "WAIT") event = "wait";
+    if (n.left === 0 && n.status === "live") n.status = "timeout";
+    const reward = (n.status === "won" ? 1 : n.status === "jammed" ? -1 : 0) - 0.01;
+    return {after:n, event, reward};
+  }
+
+  class Graph {
+    constructor(board) {
+      this.board = board;
+      this.edges = new Map();
+      this.valid = new Map();
+      this.distanceByPose = new Map();
+      const start = initial(board);
+      const seen = new Set([pose(start)]), queue = [start], parents = new Map(), reverse = [];
+      for (let i = 0; i < queue.length; i++) {
+        const s = {...queue[i], left:2};
+        const src = pose(s), edges = [], allowed = [];
+        for (const a of actions) {
+          const {after:n, event} = step(board,s,a);
+          if (event === "invalid") continue;
+          allowed.push(a);
+          if (n.status === "jammed") continue;
+          const dst = pose(n);
+          edges.push([a,dst]);
+          if (!parents.has(dst)) parents.set(dst, []);
+          parents.get(dst).push(src);
+          if (n.status === "won") {
+            if (!this.distanceByPose.has(dst)) {
+              this.distanceByPose.set(dst,0);
+              reverse.push(dst);
+            }
+          } else if (!seen.has(dst)) {
+            seen.add(dst); queue.push(n);
+          }
+        }
+        this.edges.set(src,edges);
+        this.valid.set(src,allowed);
+      }
+      for (let i = 0; i < reverse.length; i++) {
+        const dst = reverse[i];
+        for (const src of parents.get(dst) || []) {
+          if (this.distanceByPose.has(src)) continue;
+          this.distanceByPose.set(src,this.distanceByPose.get(dst)+1);
+          reverse.push(src);
+        }
+      }
+      this.expanded = this.edges.size + this.distanceByPose.size;
+    }
+    legal(s) {
+      return s.status === "live" ? this.valid.get(pose(s)) : [];
+    }
+    distance(s) {
+      if (s.status === "jammed") return null;
+      if (s.status === "won") return 0;
+      return this.distanceByPose.get(pose(s)) ?? null;
+    }
+    feasible(s) {
+      const d = this.distance(s);
+      return s.status === "won" || (s.status === "live" && d !== null && d <= s.left);
+    }
+    plan(s) {
+      if (!this.feasible(s)) return null;
+      const out = [];
+      let k = pose(s);
+      while (this.distanceByPose.get(k) > 0) {
+        const shorter = this.distanceByPose.get(k)-1;
+        const [a,next] = this.edges.get(k).find(([,q]) => this.distanceByPose.get(q) === shorter);
+        out.push(a); k = next;
+      }
+      return out;
+    }
+  }
+
+  function append(board, seed, states, used, events, rest) {
+    for (const action of rest) {
+      const before = states[states.length-1];
+      if (before.status !== "live") break;
+      const change = step(board,before,action);
+      states.push(change.after); used.push(action); events.push(change.event);
+    }
+    const last = states[states.length-1];
+    return {board, seed, states, actions:used, events,
+      outcome:last.status === "live" ? "unfinished" : last.status};
+  }
+  function play(board, seq, seed=0) {
+    return append(board, seed, [initial(board)], [], [], seq);
+  }
+  function exportTrace(tr) {
+    return {environment:version, board:tr.board, seed:tr.seed, actions:tr.actions, states:tr.states};
+  }
+  function same(a,b) {
+    if (a === b) return true;
+    if (!a || !b || typeof a !== "object" || typeof b !== "object" ||
+        Array.isArray(a) !== Array.isArray(b)) return false;
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length &&
+      keys.every(k => Object.prototype.hasOwnProperty.call(b,k) && same(a[k],b[k]));
+  }
+  function restore(input, maps) {
+    if (!input || input.environment !== version || !Number.isSafeInteger(input.seed))
+      throw Error("需要 keys/1 版本的轨迹和整数种子");
+    const board = Object.values(maps).find(b => same(input.board,b));
+    if (!board) throw Error("本页只载入随附的三种地图");
+    if (!Array.isArray(input.actions) || !input.actions.length || input.actions.length > board.limit ||
+        !input.actions.every(a => actions.includes(a))) throw Error("动作序列为空、超出时限或含有未知动作");
+    const trace = play(board,input.actions,input.seed);
+    if (!same(exportTrace(trace),input)) throw Error("快照与重放结果不符，或终止后仍有动作");
+    return trace;
+  }
+  function diagnose(tr, graph) {
+    return tr.actions.map((action,i) => {
+      const s = tr.states[i], after = tr.states[i+1];
+      const alternatives = graph.legal(s).filter(a => a !== action && graph.feasible(step(tr.board,s,a).after));
+      const d0 = graph.distance(s), d1 = graph.distance(after);
+      let kind = "progress";
+      if (!graph.feasible(s)) kind = "already_unreachable";
+      else if (!graph.feasible(after)) kind = alternatives.length ? "critical" : "no_alternative";
+      else if (pose(s) === pose(after)) kind = "neutral";
+      else if (d1+1 > d0) kind = "recoverable";
+      return {t:i+1,action,kind,left:after.left,before:d0,after:d1,alternatives};
+    });
+  }
+  function branch(tr, t, action, graph) {
+    if (!Number.isInteger(t) || t < 1 || t > tr.actions.length) throw Error("无效决策步");
+    const after = step(tr.board,tr.states[t-1],action).after;
+    const plan = graph.plan(after);
+    const extend = rest => append(tr.board, tr.seed, tr.states.slice(0,t), tr.actions.slice(0,t-1),
+      tr.events.slice(0,t-1), [action,...rest]);
+    return {suffix:extend(tr.actions.slice(t)), replan:extend(plan || []), plan};
+  }
+
+  function policy(data) {
+    const rows = new Map();
+    for (const [x,y,key,door,latch,left,best] of data.rows)
+      rows.set(pose({x,y,key,door,latch})+"/"+left,best);
+    return (s, allowed, epsilon, u, tie) => {
+      const t = data.clock === "tail4" ? Math.min(s.left,5) : data.clock === "exact" ? s.left : -1;
+      const best = rows.get(pose(s)+"/"+t) || allowed;
+      const options = u < epsilon ? allowed : best;
+      return options[Math.floor(tie * options.length)];
+    };
+  }
+  function outcomes(s, graph, act, epsilon, draws) {
+    return draws.map(path => {
+      let state = s;
+      for (const [u,tie] of path) {
+        if (state.status !== "live") break;
+        const a = act(state,graph.legal(state),epsilon,u,tie);
+        state = step(graph.board,state,a).after;
+      }
+      if (state.status === "live") throw Error("随机序列长度不足");
+      return state.status === "won";
+    });
+  }
+  function compare(tr, t, graph, act, epsilon, draws) {
+    const s = tr.states[t-1], actual = tr.actions[t-1];
+    const cache = new Map(), answers = {};
+    for (const a of actions) {
+      const n = step(tr.board,s,a).after, k = stateKey(n);
+      if (!cache.has(k)) cache.set(k,outcomes(n,graph,act,epsilon,draws));
+      answers[a] = {n,k,wins:cache.get(k)};
+    }
+    const candidates = {};
+    for (const a of actions) {
+      const {n,k,wins} = answers[a];
+      const {suffix,plan} = branch(tr,t,a,graph);
+      const old = answers[actual].wins;
+      candidates[a] = {legal:graph.legal(s).includes(a), suffix:suffix.outcome,
+        changed:suffix.outcome !== tr.outcome, viable:graph.feasible(n), distance:graph.distance(n),
+        left:n.left, same_state:k === answers[actual].k, plan, wins:wins.filter(Boolean).length,
+        n:wins.length, gains:wins.filter((v,i) => v && !old[i]).length,
+        losses:wins.filter((v,i) => !v && old[i]).length};
+    }
+    return {decision:diagnose(tr,graph)[t-1], candidates};
+  }
+  return {actions, version, initial, step, Graph, play, exportTrace, restore, diagnose,
+          branch, policy, compare, same, stateKey};
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = KeyWorld;

@@ -1,0 +1,270 @@
+{
+  "environment": "keys/1",
+  "board": {
+    "grid": [
+      "####...",
+      "####.#.",
+      "#A.#.#.",
+      "SJT..#.",
+      "#B.###.",
+      "######D",
+      "######G"
+    ],
+    "target": "A",
+    "limit": 25
+  },
+  "seed": 101,
+  "actions": [
+    "WAIT",
+    "WAIT",
+    "E",
+    "N",
+    "PICK",
+    "E",
+    "WAIT",
+    "WAIT",
+    "WAIT",
+    "S",
+    "E",
+    "E",
+    "N",
+    "N",
+    "N",
+    "E",
+    "E",
+    "S",
+    "S",
+    "S",
+    "S",
+    "OPEN",
+    "S",
+    "S"
+  ],
+  "states": [
+    {
+      "x": 0,
+      "y": 3,
+      "key": "",
+      "door": false,
+      "latch": "",
+      "left": 25,
+      "status": "live"
+    },
+    {
+      "x": 0,
+      "y": 3,
+      "key": "",
+      "door": false,
+      "latch": "",
+      "left": 24,
+      "status": "live"
+    },
+    {
+      "x": 0,
+      "y": 3,
+      "key": "",
+      "door": false,
+      "latch": "",
+      "left": 23,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "key": "",
+      "door": false,
+      "latch": "",
+      "left": 22,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "key": "",
+      "door": false,
+      "latch": "A",
+      "left": 21,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "key": "A",
+      "door": false,
+      "latch": "A",
+      "left": 20,
+      "status": "live"
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "key": "A",
+      "door": false,
+      "latch": "A",
+      "left": 19,
+      "status": "live"
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "key": "A",
+      "door": false,
+      "latch": "A",
+      "left": 18,
+      "status": "live"
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "key": "A",
+      "door": false,
+      "latch": "A",
+      "left": 17,
+      "status": "live"
+    },
+    {
+      "x": 2,
+      "y": 2,
+      "key": "A",
+      "door": false,
+      "latch": "A",
+      "left": 16,
+      "status": "live"
+    },
+    {
+      "x": 2,
+      "y": 3,
+      "key": "A",
+      "door": false,
+      "latch": "A",
+      "left": 15,
+      "status": "live"
+    },
+    {
+      "x": 3,
+      "y": 3,
+      "key": "A",
+      "door": false,
+      "latch": "A",
+      "left": 14,
+      "status": "live"
+    },
+    {
+      "x": 4,
+      "y": 3,
+      "key": "A",
+      "door": false,
+      "latch": "A",
+      "left": 13,
+      "status": "live"
+    },
+    {
+      "x": 4,
+      "y": 2,
+      "key": "A",
+      "door": false,
+      "latch": "A",
+      "left": 12,
+      "status": "live"
+    },
+    {
+      "x": 4,
+      "y": 1,
+      "key": "A",
+      "door": false,
+      "latch": "A",
+      "left": 11,
+      "status": "live"
+    },
+    {
+      "x": 4,
+      "y": 0,
+      "key": "A",
+      "door": false,
+      "latch": "A",
+      "left": 10,
+      "status": "live"
+    },
+    {
+      "x": 5,
+      "y": 0,
+      "key": "A",
+      "door": false,
+      "latch": "A",
+      "left": 9,
+      "status": "live"
+    },
+    {
+      "x": 6,
+      "y": 0,
+      "key": "A",
+      "door": false,
+      "latch": "A",
+      "left": 8,
+      "status": "live"
+    },
+    {
+      "x": 6,
+      "y": 1,
+      "key": "A",
+      "door": false,
+      "latch": "A",
+      "left": 7,
+      "status": "live"
+    },
+    {
+      "x": 6,
+      "y": 2,
+      "key": "A",
+      "door": false,
+      "latch": "A",
+      "left": 6,
+      "status": "live"
+    },
+    {
+      "x": 6,
+      "y": 3,
+      "key": "A",
+      "door": false,
+      "latch": "A",
+      "left": 5,
+      "status": "live"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "key": "A",
+      "door": false,
+      "latch": "A",
+      "left": 4,
+      "status": "live"
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "key": "A",
+      "door": true,
+      "latch": "A",
+      "left": 3,
+      "status": "live"
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "key": "A",
+      "door": true,
+      "latch": "A",
+      "left": 2,
+      "status": "live"
+    },
+    {
+      "x": 6,
+      "y": 6,
+      "key": "A",
+      "door": true,
+      "latch": "A",
+      "left": 1,
+      "status": "won"
+    }
+  ]
+}

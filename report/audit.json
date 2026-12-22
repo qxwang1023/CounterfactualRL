@@ -1,0 +1,73 @@
+{
+  "profiles": [
+    {
+      "profile": "study",
+      "run": "008",
+      "signature": "6e0e786ddc7e67d9db1f341d551eaf79dfc32557dc63038d73304620b5d9fcd7",
+      "scientific_digest": "76792a69267d189f3f49ee334db975c99b0b913b732c78d315bc506cad192493",
+      "counts": {
+        "cells": 900,
+        "expansions": 53700,
+        "scored_checkpoints": 25620,
+        "evaluation_steps": 15857313,
+        "real": 10800000,
+        "simulated": 15840000,
+        "replayed": 6456000,
+        "updates": 33096000,
+        "curves": 1440,
+        "endpoints": 1380,
+        "episodes_replayed": 44160,
+        "steps_replayed": 833590
+      },
+      "cell_s": 633.88049,
+      "max_cell_s": 2.84925,
+      "train_s": 507.06053
+    },
+    {
+      "profile": "logged",
+      "run": "009",
+      "signature": "e374b09d9530a15d55eb221b7609a50eabdf4a4234d202f377e3dba9981ad980",
+      "scientific_digest": "f370d1e71017aec758b747f3159270de19cb76382af7b1491356037b07b2367a",
+      "counts": {
+        "cells": 420,
+        "expansions": 25060,
+        "scored_checkpoints": 12300,
+        "evaluation_steps": 7632332,
+        "real": 5040000,
+        "simulated": 9360000,
+        "replayed": 1080000,
+        "updates": 15480000,
+        "curves": 720,
+        "endpoints": 660,
+        "episodes_replayed": 21120,
+        "steps_replayed": 398751
+      },
+      "cell_s": 247.839736,
+      "max_cell_s": 1.403679,
+      "train_s": 195.561507
+    },
+    {
+      "profile": "clockcheck",
+      "run": "010",
+      "signature": "884abe05541f68efdad1b7b87d0812ca2c43e234e2fd45cf05ea0585c33a7562",
+      "scientific_digest": "4324b368210ac843e989e96856e8fe63767de1c2824ec98afbed06409fa0cd7f",
+      "counts": {
+        "cells": 300,
+        "expansions": 17900,
+        "scored_checkpoints": 7860,
+        "evaluation_steps": 4604217,
+        "real": 3600000,
+        "simulated": 3600000,
+        "replayed": 1080000,
+        "updates": 8280000,
+        "curves": 480,
+        "endpoints": 420,
+        "episodes_replayed": 13440,
+        "steps_replayed": 245059
+      },
+      "cell_s": 132.734274,
+      "max_cell_s": 1.181745,
+      "train_s": 106.277579
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="506" viewBox="0 0 1120 506" role="img" aria-labelledby="title desc">
+<title id="title">同样的学习器，两种预算</title><desc id="desc">成功率按 20 个训练种子和 3 张地图等权平均。点间相隔 600 个预算单位。</desc>
+<rect width="100%" height="100%" rx="16" fill="#fff"/>
+<g font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" fill="#142943">
+<text x="36.00" y="44.00" text-anchor="start" font-weight="700" font-size="26" fill="#142943">同样的学习器，两种预算</text>
+<text x="36.00" y="76.00" text-anchor="start" font-weight="400" font-size="15" fill="#526981">成功率按 20 个训练种子和 3 张地图等权平均。点间相隔 600 个预算单位。</text>
+<line x1="714.00" y1="36.00" x2="738.00" y2="36.00" stroke="#455e78" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 4"/>
+<text x="746.00" y="41.00" text-anchor="start" font-weight="650" font-size="14" fill="#455e78">A 真实</text>
+<line x1="843.00" y1="36.00" x2="867.00" y2="36.00" stroke="#995f0b" stroke-width="3" stroke-linecap="round"/>
+<text x="875.00" y="41.00" text-anchor="start" font-weight="650" font-size="14" fill="#995f0b">B1 回放</text>
+<line x1="972.00" y1="36.00" x2="996.00" y2="36.00" stroke="#2b55bd" stroke-width="3" stroke-linecap="round"/>
+<text x="1004.00" y="41.00" text-anchor="start" font-weight="650" font-size="14" fill="#2b55bd">C1 分支</text>
+<text x="86.00" y="117.00" text-anchor="start" font-weight="650" font-size="18" fill="#142943">固定真实步</text>
+<line x1="86.00" y1="352.00" x2="532.00" y2="352.00" stroke="#d9e4ed" stroke-width="1" stroke-linecap="round"/>
+<text x="74.00" y="357.00" text-anchor="end" font-weight="400" font-size="13" fill="#526981">0%</text>
+<line x1="86.00" y1="309.80" x2="532.00" y2="309.80" stroke="#d9e4ed" stroke-width="1" stroke-linecap="round"/>
+<text x="74.00" y="314.80" text-anchor="end" font-weight="400" font-size="13" fill="#526981">20%</text>
+<line x1="86.00" y1="267.60" x2="532.00" y2="267.60" stroke="#d9e4ed" stroke-width="1" stroke-linecap="round"/>
+<text x="74.00" y="272.60" text-anchor="end" font-weight="400" font-size="13" fill="#526981">40%</text>
+<line x1="86.00" y1="225.40" x2="532.00" y2="225.40" stroke="#d9e4ed" stroke-width="1" stroke-linecap="round"/>
+<text x="74.00" y="230.40" text-anchor="end" font-weight="400" font-size="13" fill="#526981">60%</text>
+<line x1="86.00" y1="183.20" x2="532.00" y2="183.20" stroke="#96afc1" stroke-width="1" stroke-linecap="round" stroke-dasharray="5 5"/>
+<text x="74.00" y="188.20" text-anchor="end" font-weight="400" font-size="13" fill="#526981">80%</text>
+<line x1="86.00" y1="141.00" x2="532.00" y2="141.00" stroke="#d9e4ed" stroke-width="1" stroke-linecap="round"/>
+<text x="74.00" y="146.00" text-anchor="end" font-weight="400" font-size="13" fill="#526981">100%</text>
+<text x="86.00" y="375.00" text-anchor="middle" font-weight="400" font-size="13" fill="#526981">0</text>
+<text x="197.50" y="375.00" text-anchor="middle" font-weight="400" font-size="13" fill="#526981">3,000</text>
+<text x="309.00" y="375.00" text-anchor="middle" font-weight="400" font-size="13" fill="#526981">6,000</text>
+<text x="420.50" y="375.00" text-anchor="middle" font-weight="400" font-size="13" fill="#526981">9,000</text>
+<text x="532.00" y="375.00" text-anchor="middle" font-weight="400" font-size="13" fill="#526981">12,000</text>
+<text x="309.00" y="401.00" text-anchor="middle" font-weight="400" font-size="14" fill="#526981">真实环境步数</text>
+<polyline fill="none" stroke="#455e78" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="86.00,351.56 108.30,351.12 130.60,349.47 152.90,345.19 175.20,346.62 197.50,339.03 219.80,316.94 242.10,294.85 264.40,283.53 286.70,283.10 309.00,282.44 331.30,281.23 353.60,273.20 375.90,278.81 398.20,279.36 420.50,276.17 442.80,276.61 465.10,265.95 487.40,266.61 509.70,256.61 532.00,237.71" stroke-dasharray="5 4"/>
+<circle cx="532.00" cy="237.71" r="4" fill="#455e78"/>
+<polyline fill="none" stroke="#995f0b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="86.00,351.56 108.30,346.73 130.60,345.85 152.90,329.03 175.20,294.85 197.50,283.97 219.80,280.68 242.10,279.69 264.40,279.36 286.70,271.34 309.00,260.68 331.30,251.12 353.60,233.64 375.90,219.69 398.20,216.06 420.50,215.40 442.80,214.41 465.10,214.41 487.40,214.85 509.70,209.57 532.00,210.67"/>
+<circle cx="532.00" cy="210.67" r="4" fill="#995f0b"/>
+<polyline fill="none" stroke="#2b55bd" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="86.00,351.56 108.30,348.48 130.60,346.07 152.90,323.43 175.20,312.77 197.50,280.90 219.80,276.94 242.10,267.93 264.40,267.16 286.70,263.86 309.00,262.32 331.30,236.06 353.60,213.86 375.90,212.98 398.20,208.70 420.50,210.89 442.80,199.57 465.10,205.40 487.40,204.96 509.70,205.07 532.00,203.20"/>
+<circle cx="532.00" cy="203.20" r="4" fill="#2b55bd"/>
+<line x1="86.00" y1="417.00" x2="532.00" y2="417.00" stroke="#d9e4ed" stroke-width="1" stroke-linecap="round"/>
+<text x="86.00" y="445.00" text-anchor="start" font-weight="550" font-size="15" fill="#526981">C1 减 B1 的面积差</text>
+<text x="532.00" y="445.00" text-anchor="end" font-weight="650" font-size="16" fill="#142943">+0.028   [+0.017, +0.040]</text>
+<text x="627.00" y="117.00" text-anchor="start" font-weight="650" font-size="18" fill="#142943">固定训练总转移</text>
+<line x1="627.00" y1="352.00" x2="1073.00" y2="352.00" stroke="#d9e4ed" stroke-width="1" stroke-linecap="round"/>
+<text x="615.00" y="357.00" text-anchor="end" font-weight="400" font-size="13" fill="#526981">0%</text>
+<line x1="627.00" y1="309.80" x2="1073.00" y2="309.80" stroke="#d9e4ed" stroke-width="1" stroke-linecap="round"/>
+<text x="615.00" y="314.80" text-anchor="end" font-weight="400" font-size="13" fill="#526981">20%</text>
+<line x1="627.00" y1="267.60" x2="1073.00" y2="267.60" stroke="#d9e4ed" stroke-width="1" stroke-linecap="round"/>
+<text x="615.00" y="272.60" text-anchor="end" font-weight="400" font-size="13" fill="#526981">40%</text>
+<line x1="627.00" y1="225.40" x2="1073.00" y2="225.40" stroke="#d9e4ed" stroke-width="1" stroke-linecap="round"/>
+<text x="615.00" y="230.40" text-anchor="end" font-weight="400" font-size="13" fill="#526981">60%</text>
+<line x1="627.00" y1="183.20" x2="1073.00" y2="183.20" stroke="#96afc1" stroke-width="1" stroke-linecap="round" stroke-dasharray="5 5"/>
+<text x="615.00" y="188.20" text-anchor="end" font-weight="400" font-size="13" fill="#526981">80%</text>
+<line x1="627.00" y1="141.00" x2="1073.00" y2="141.00" stroke="#d9e4ed" stroke-width="1" stroke-linecap="round"/>
+<text x="615.00" y="146.00" text-anchor="end" font-weight="400" font-size="13" fill="#526981">100%</text>
+<text x="627.00" y="375.00" text-anchor="middle" font-weight="400" font-size="13" fill="#526981">0</text>
+<text x="738.50" y="375.00" text-anchor="middle" font-weight="400" font-size="13" fill="#526981">3,000</text>
+<text x="850.00" y="375.00" text-anchor="middle" font-weight="400" font-size="13" fill="#526981">6,000</text>
+<text x="961.50" y="375.00" text-anchor="middle" font-weight="400" font-size="13" fill="#526981">9,000</text>
+<text x="1073.00" y="375.00" text-anchor="middle" font-weight="400" font-size="13" fill="#526981">12,000</text>
+<text x="850.00" y="401.00" text-anchor="middle" font-weight="400" font-size="14" fill="#526981">真实与模拟转移总数</text>
+<polyline fill="none" stroke="#455e78" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="627.00,351.56 649.30,351.12 671.60,349.47 693.90,345.19 716.20,346.62 738.50,339.03 760.80,316.94 783.10,294.85 805.40,283.53 827.70,283.10 850.00,282.44 872.30,281.23 894.60,273.20 916.90,278.81 939.20,279.36 961.50,276.17 983.80,276.61 1006.10,265.95 1028.40,266.61 1050.70,256.61 1073.00,237.71" stroke-dasharray="5 4"/>
+<circle cx="1073.00" cy="237.71" r="4" fill="#455e78"/>
+<polyline fill="none" stroke="#995f0b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="627.00,351.56 649.30,351.12 671.60,348.81 693.90,344.86 716.20,328.26 738.50,308.26 760.80,282.66 783.10,281.78 805.40,279.03 827.70,277.60 850.00,278.70 872.30,279.80 894.60,254.19 916.90,250.57 939.20,243.64 961.50,242.65 983.80,219.14 1006.10,215.40 1028.40,215.29 1050.70,214.96 1073.00,215.18"/>
+<circle cx="1073.00" cy="215.18" r="4" fill="#995f0b"/>
+<polyline fill="none" stroke="#2b55bd" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="627.00,351.56 649.30,351.45 671.60,348.48 693.90,348.26 716.20,346.07 738.50,337.71 760.80,323.43 783.10,330.46 805.40,312.77 827.70,283.86 850.00,280.90 872.30,280.57 894.60,276.94 916.90,274.63 939.20,267.93 961.50,276.50 983.80,267.16 1006.10,265.84 1028.40,263.86 1050.70,256.72 1073.00,262.32"/>
+<circle cx="1073.00" cy="262.32" r="4" fill="#2b55bd"/>
+<line x1="627.00" y1="417.00" x2="1073.00" y2="417.00" stroke="#d9e4ed" stroke-width="1" stroke-linecap="round"/>
+<text x="627.00" y="445.00" text-anchor="start" font-weight="550" font-size="15" fill="#526981">C1 减 B1 的面积差</text>
+<text x="1073.00" y="445.00" text-anchor="end" font-weight="650" font-size="16" fill="#142943">−0.119   [−0.135, −0.101]</text>
+<text x="36.00" y="483.00" text-anchor="start" font-weight="400" font-size="13" fill="#526981">方括号为配对种子重采样的 95% 区间。横向虚线标出 80% 成功率。</text>
+</g></svg>

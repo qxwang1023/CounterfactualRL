@@ -1,0 +1,230 @@
+{
+  "environment": "keys/1",
+  "board": {
+    "grid": [
+      "#######",
+      "####...",
+      "#A.#.#D",
+      "SJT..#G",
+      "#B.####",
+      "#######",
+      "#######"
+    ],
+    "target": "B",
+    "limit": 20
+  },
+  "seed": 111,
+  "actions": [
+    "WAIT",
+    "E",
+    "WAIT",
+    "WAIT",
+    "W",
+    "E",
+    "W",
+    "E",
+    "N",
+    "WAIT",
+    "WAIT",
+    "WAIT",
+    "WAIT",
+    "WAIT",
+    "WAIT",
+    "WAIT",
+    "WAIT",
+    "WAIT",
+    "WAIT",
+    "WAIT"
+  ],
+  "states": [
+    {
+      "x": 0,
+      "y": 3,
+      "key": "",
+      "door": false,
+      "latch": "",
+      "left": 20,
+      "status": "live"
+    },
+    {
+      "x": 0,
+      "y": 3,
+      "key": "",
+      "door": false,
+      "latch": "",
+      "left": 19,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "key": "",
+      "door": false,
+      "latch": "",
+      "left": 18,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "key": "",
+      "door": false,
+      "latch": "",
+      "left": 17,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "key": "",
+      "door": false,
+      "latch": "",
+      "left": 16,
+      "status": "live"
+    },
+    {
+      "x": 0,
+      "y": 3,
+      "key": "",
+      "door": false,
+      "latch": "",
+      "left": 15,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "key": "",
+      "door": false,
+      "latch": "",
+      "left": 14,
+      "status": "live"
+    },
+    {
+      "x": 0,
+      "y": 3,
+      "key": "",
+      "door": false,
+      "latch": "",
+      "left": 13,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 3,
+      "key": "",
+      "door": false,
+      "latch": "",
+      "left": 12,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "key": "",
+      "door": false,
+      "latch": "A",
+      "left": 11,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "key": "",
+      "door": false,
+      "latch": "A",
+      "left": 10,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "key": "",
+      "door": false,
+      "latch": "A",
+      "left": 9,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "key": "",
+      "door": false,
+      "latch": "A",
+      "left": 8,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "key": "",
+      "door": false,
+      "latch": "A",
+      "left": 7,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "key": "",
+      "door": false,
+      "latch": "A",
+      "left": 6,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "key": "",
+      "door": false,
+      "latch": "A",
+      "left": 5,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "key": "",
+      "door": false,
+      "latch": "A",
+      "left": 4,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "key": "",
+      "door": false,
+      "latch": "A",
+      "left": 3,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "key": "",
+      "door": false,
+      "latch": "A",
+      "left": 2,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "key": "",
+      "door": false,
+      "latch": "A",
+      "left": 1,
+      "status": "live"
+    },
+    {
+      "x": 1,
+      "y": 2,
+      "key": "",
+      "door": false,
+      "latch": "A",
+      "left": 0,
+      "status": "timeout"
+    }
+  ]
+}
