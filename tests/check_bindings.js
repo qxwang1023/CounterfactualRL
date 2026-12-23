@@ -6,6 +6,8 @@ const assert = require("node:assert/strict");
 const W = require("../web/engine.js");
 const art = require("../web/art.js");
 const LabSelfCheck = require("../web/selfcheck.js");
+const LabFileReview = require("../web/review.js");
+const reviewCases = require("./review_cases.js");
 const install = require("../web/app.js");
 if (!global.File) global.File=require("node:buffer").File;
 const template = fs.readFileSync("web/template.html","utf8");
@@ -102,7 +104,12 @@ const fakeWindow = {addEventListener(type,listener) {
 global.document=fakeDocument; global.window=fakeWindow;
 global.Option=class { constructor(name,value){ this.name=name; this.value=value; } };
 const LabStudy=require("../web/study.js");
-const maps=JSON.parse(fs.readFileSync("config/maps.json","utf8"));
+const payload=file=>fs.readFileSync(file,"utf8").split('id="payload">')[1].split("</script>")[0];
+const configMaps=JSON.parse(fs.readFileSync("config/maps.json","utf8"));
+// Preserve the key order actually used by the report for byte-level download checks.
+const firstPage=["report/index.html","report/manual.html"].find(file=>fs.existsSync(file));
+const maps=firstPage?JSON.parse(payload(firstPage)).maps:configMaps;
+assert.deepEqual(maps,configMaps);
 const short=maps.short;
 const manual=(seq,id,t,alt)=>({id,title:id,name:id,intro:"fixture",origin:"手工样例",
   layout:"short",trace:W.exportTrace(W.play(short,seq.split(" "))),policy:"test",t,alt});
@@ -128,7 +135,7 @@ const state={maps,cases:examples,policies:{test:{label:"test",epsilon:1,data:{cl
 el("payload").textContent=JSON.stringify(state); el("speed").value="700";
 const location={hash:"#lab"};
 let active=null, interval=null, saved=null, savedName=null, pendingDownload=null, downloads=0;
-const env={KeyWorld:W,LabArt:art,LabStudy,LabSelfCheck,document:fakeDocument,window:fakeWindow,location,Option,Blob,
+const env={KeyWorld:W,LabArt:art,LabStudy,LabSelfCheck,LabFileReview,document:fakeDocument,window:fakeWindow,location,Option,Blob,
   URL:{createObjectURL:blob=>{pendingDownload=blob; return "test";},revokeObjectURL(){pendingDownload=null;}},
   setInterval:(callback,ms)=>{active=callback; interval=ms; return 1;},
   clearInterval:()=>{active=null;},setTimeout:callback=>callback()};
@@ -230,7 +237,7 @@ async function checkRoundTrip({id,layout,t,alt,trace},directory) {
 
 // Run the actual offline checks with control doubles and the published Python reference data.
 // No page scripts are evaluated from HTML. Only read the JSON payload of each available demo.
-async function checkSelfCheck() {
+async function checkSelfCheck(directory) {
   const rows=()=>el("checkRows").children.map(li=>li.children.map(child=>child.textContent));
   const button=el("selfCheck");
   const snapshot=()=>[el("example").value,el("example").children.length,el("speed").value,
@@ -256,6 +263,26 @@ async function checkSelfCheck() {
   };
   let fault=null;
   const withFaults={
+    isolate(...args) {
+      const box=LabSelfCheck.isolate(...args);
+      if (fault==="position") {
+        const picker=box.$("file"), load=picker.onchange;
+        picker.onchange=async event=>{
+          await load(event);
+          if (event.target.files[0].name.endsWith("-original.json"))
+            box.click("tape",'[data-t="1"]');
+        };
+      }
+      if (fault==="frame") {
+        const scrub=box.$("scrub"), seek=scrub.oninput;
+        scrub.oninput=event=>{
+          seek(event);
+          if (scrub.value==="5" && box.$("outcome0").textContent==="成功 · 10 步")
+            box.$("map0").innerHTML="";
+        };
+      }
+      return box;
+    },
     setup(doc,data,engine,mount) {
       LabSelfCheck.setup(doc,data,engine,(root,clock,receive)=>{
         const replay=mount(root,clock,(name,blob)=>{
@@ -283,16 +310,18 @@ async function checkSelfCheck() {
   for (const page of ["manual","branch","drift","index"]) {
     const file="report/"+page+".html";
     if (!fs.existsSync(file)) continue;
-    const json=fs.readFileSync(file,"utf8").split('id="payload">')[1].split("</script>")[0];
+    const json=payload(file);
     const data=JSON.parse(json);
     el("payload").textContent=json;
     el("example").replaceChildren();
     location.hash="#lab";
     install({...env,LabSelfCheck:withFaults});
+    const review=reviewCases({el,change,click,captureTrace,snapshot,data,directory,page});
     for (const sample of data.cases) {
       change("example",sample.id);
       el("play").click();
       const result=await run();
+      await review.checkExample(sample);
       assert.ok(el("checkCase").textContent.includes(sample.name));
       const traces=[sample.trace,...data.selfCheck[sample.id]];
       const snapshots=traces.reduce((n,tr)=>n+tr.states.length,0);
@@ -314,8 +343,10 @@ async function checkSelfCheck() {
       el("closeCheck").click();
       assert.equal(el("checkPanel").hidden,true);
       assert.equal(button.getAttribute("aria-expanded"),"false");
+      await review.checkForks(sample);
     }
     if (page==="manual") {
+      await review.checkFailures(value=>{fault=value;});
       change("example","wrong");
       fault="next"; await run(["时间轴"]);
       fault="action"; await run(["动作替换"]);
@@ -476,6 +507,6 @@ async function check(){
   if (directory) process.stdout.write("Node test fixtures: "+path.relative(".",directory)+"\n");
   process.stdout.write("control doubles OK: step, seek, play, pause, reset, switch, export, import, invalid data, stale reads"+
     (study?", chart, axis, map, branches, series, readout":"")+"\n");
-  await checkSelfCheck();
+  await checkSelfCheck(directory);
 }
 check().catch(err=>{process.stderr.write(err.stack+"\n"); process.exitCode=1;});

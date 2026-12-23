@@ -1,0 +1,163 @@
+/* Verify a single user-selected set of downloads against the visible intervention. */
+"use strict";
+const LabFileReview = (() => {
+  const kinds=["original","suffix","plan"];
+  const labels=["原轨迹","照旧回放","重新规划"];
+  const help="保留导出时的案例、分叉步和替代动作，按住 Ctrl 一次选择三份 JSON，顺序不限。";
+
+  function reference(W,data,{example,t,alt}) {
+    const original=W.restore(example.trace,data.maps);
+    const {suffix,replan}=W.branch(original,t,alt,new W.Graph(original.board));
+    const branches=[W.exportTrace(suffix),W.exportTrace(replan)];
+    if (t===example.t && alt===example.alt && !W.same(branches,data.selfCheck?.[example.id]))
+      throw Error("重算分支与内置 Python 基准不符");
+    return [example.trace,...branches];
+  }
+
+  // Names disambiguate genuinely identical trajectories, but never substitute for replay.
+  async function inspect(row,expected,layout,data,W) {
+    const {file}=row;
+    const hint=/^trace-(short|medium|long)-(original|suffix|plan)(?:\s*\(\d+\))*\.json$/i.exec(file.name);
+    if (hint) row.role=kinds.indexOf(hint[2].toLowerCase());
+    if (!/\.json$/i.test(file.name)) throw Error("请选择扩展名为 .json 的轨迹");
+    const input=await W.readFile(file);
+    W.restore(input,data.maps);
+    if (!W.same(input.board,expected[0].board)) throw Error("地图与当前案例不符");
+    if (input.seed!==expected[0].seed) throw Error("种子与当前案例不符");
+    const matches=[0,1,2].filter(i=>W.same(input,expected[i]));
+    if (hint && hint[1].toLowerCase()!==layout) throw Error("文件名中的地图与内容不符");
+    if (hint && !matches.includes(row.role)) {
+      if (matches.length) throw Error("文件名与内容不符，内容属于"+matches.map(i=>labels[i]).join("或"));
+      const actions=expected[row.role].actions;
+      const index=actions.findIndex((a,i)=>a!==input.actions[i]);
+      if (index!==-1 || input.actions.length!==actions.length)
+        throw Error("与当前"+labels[row.role]+"不符，动作从第 "+((index===-1?actions.length:index)+1)+" 步开始不同");
+    }
+    if (!matches.length) throw Error("轨迹不属于当前案例和分叉，请核对步号与替代动作");
+    if (matches.length===1) row.role=matches[0];
+    row.matches=matches;
+  }
+
+  function assignRoles(rows) {
+    const claimed=i=>rows.filter(r=>!r.error && r.role===i);
+    for (const row of rows) {
+      if (row.error || row.role!==undefined) continue;
+      const free=row.matches.filter(i=>!claimed(i).length);
+      if (free.length===1) row.role=free[0];
+      else row.error="多条轨迹内容相同，无法区分。请保留原下载文件名";
+    }
+    labels.forEach((label,i)=>{
+      const group=claimed(i);
+      if (group.length>1) for (const row of group) row.error="重复选择了"+label+"，每类只需一份";
+    });
+    rows.sort((a,b)=>(a.role??3)-(b.role??3));
+  }
+
+  function setup(document,data,W,createReplay) {
+    const $=id=>document.getElementById(id);
+    const button=$("reviewDownloads"), picker=$("reviewFiles"), panel=$("reviewPanel");
+    const list=$("reviewRows"), status=$("reviewStatus"), note=$("reviewNote");
+    let generation=0, selection;
+
+    function clear() {
+      generation++;
+      panel.hidden=true;
+      button.setAttribute("aria-expanded","false");
+      list.setAttribute("aria-busy","false");
+      list.replaceChildren();
+      status.textContent="";
+      note.textContent="";
+    }
+    function show(row) {
+      const li=document.createElement("li");
+      const state=row.error?"失败":row.exact?"通过":"注意";
+      li.className=row.error?"bad":row.exact?"ok":"warn";
+      const text=row.error || row.outcome+" · "+row.snapshots+" 个快照 · 重新载入一致 · "+
+        (row.exact?"字节一致":"导出字节不同");
+      for (const [tag,value] of [["b",state],["strong",labels[row.role]||"未识别"],
+                                 ["span",row.file.name+" · "+text]]) {
+        const node=document.createElement(tag);
+        node.textContent=value;
+        li.append(node);
+      }
+      list.append(li);
+    }
+    function summarize(rows) {
+      const valid=rows.filter(r=>!r.error), exact=valid.filter(r=>r.exact).length;
+      if (valid.length!==3) {
+        status.className="bad";
+        const missing=labels.filter((_,i)=>!rows.some(row=>row.role===i));
+        status.textContent=valid.length+" / 3 条重新载入一致"+(missing.length?" · 缺少"+missing.join("、"):" · 请查看失败项");
+        note.textContent=help;
+        return;
+      }
+      const total=valid.reduce((sum,r)=>sum+r.snapshots,0);
+      status.className=exact===3?"ok":"warn";
+      status.textContent="3 / 3 条重新载入一致 · "+total+" 个快照 · "+exact+" / 3 份字节一致";
+      note.textContent=exact===3?"已逐帧重放并对比重新导出的文件。当前回放未被替换。":
+        "轨迹数据相同，但文件字节有差异。请检查缩进、字段顺序或换行，或直接选择未编辑的下载文件。";
+    }
+    button.onclick=()=>picker.click();
+    $("closeReview").onclick=()=>{clear(); button.focus();};
+    picker.onchange=async event=>{
+      const chosen=event.target.files;
+      if (!chosen?.length) return;
+      const count=chosen.length;
+      // FileList is live. Retain the File objects before clearing for a same-file retry.
+      const rows=count===3?Array.from(chosen,file=>({file})):[];
+      picker.value="";
+      const ticket=++generation;
+      const target=selection;
+      panel.hidden=false;
+      button.setAttribute("aria-expanded","true");
+      list.replaceChildren();
+      list.setAttribute("aria-busy","true");
+      status.className="";
+      status.textContent="正在复核下载文件…";
+      note.textContent="文件仅在本机读取，不会上传或覆盖。";
+      try {
+        const {example,t,action}=target;
+        $("reviewCase").textContent=example.name+" · 第 "+t+" 步 · "+action+" · 种子 "+example.trace.seed;
+        if (count!==3) throw Error("选中了 "+count+" 个文件，需要恰好 3 个 JSON 文件");
+        const expected=reference(W,data,target);
+        for (const row of rows) {
+          try { await inspect(row,expected,example.layout,data,W); }
+          catch (error) { row.error=error.message; }
+          if (ticket!==generation) return;
+        }
+        assignRoles(rows);
+        let box;
+        for (const row of rows) {
+          if (!row.error) {
+            try {
+              if (!box) {
+                box=createReplay(example.layout);
+                box.replay.chooseCase(data.initial);
+              }
+              const trace=expected[row.role];
+              const result=await box.verifyReload(row.file,trace);
+              Object.assign(row,result,{snapshots:trace.states.length});
+            } catch (error) { row.error="重新载入复核失败 · "+error.message; }
+          }
+          if (ticket!==generation) return;
+          show(row);
+        }
+        summarize(rows);
+      } catch (error) {
+        if (ticket!==generation) return;
+        status.className="bad";
+        status.textContent=error.message;
+        note.textContent=help;
+      } finally {
+        if (ticket===generation) list.setAttribute("aria-busy","false");
+      }
+    };
+    return target=>{
+      if (selection?.example===target.example && selection.t===target.t && selection.alt===target.alt) return;
+      clear();
+      selection=target;
+    };
+  }
+  return {setup};
+})();
+if (typeof module !== "undefined" && module.exports) module.exports=LabFileReview;

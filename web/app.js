@@ -2,7 +2,7 @@
 const levelNames = {short:"短延迟",medium:"中延迟",long:"长延迟"};
 
 // Both the visible lab and the detached check use the same controls and file codec.
-function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterval},data,download,openLab) {
+function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterval},data,download,openLab,onSelection) {
   const $ = id => document.getElementById(id);
   const W = KeyWorld, art = LabArt;
   const names = {N:"向上",E:"向右",S:"向下",W:"向左",PICK:"拾取",OPEN:"开门",WAIT:"等待"};
@@ -193,6 +193,7 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
     end = Math.max(...traces.map(tr => tr.actions.length));
     $("scrub").max = String(end);
     decisionButtons(); explain(); seek(t);
+    onSelection?.({example,t,alt,action:names[alt]});
   }
   function selectStep(target, replacement=null) {
     t=target;
@@ -235,10 +236,8 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
     $("file").value="";
     pause();
     try {
-      if (file.size > 131072) throw Error("文件超过 128 KiB，请选择单条轨迹");
-      const content=await file.text();
+      const input=await W.readFile(file);
       if (selection!==fileSelection) return;
-      const input = JSON.parse(content);
       const trace=W.restore(input,data.maps);
       const found=data.cases.find(c => W.same(c.trace,input));
       if (found) goTo(found.id);
@@ -256,7 +255,7 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
       notify("已核验 "+trace.states.length+" 个快照。"+(found ? "已匹配原案例。" : "已载入本地轨迹。"));
     } catch (error) {
       if (selection!==fileSelection) return;
-      notify("未载入。"+(error instanceof SyntaxError ? "请选择 JSON 轨迹文件。" : error.message),true);
+      notify("未载入。"+error.message,true);
     }
   }
 
@@ -302,13 +301,14 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
 }
 
 function installLab(env) {
-  const {KeyWorld:W,LabArt,LabStudy,LabSelfCheck,document,window,location,URL,Blob,setTimeout}=env;
+  const {KeyWorld:W,LabArt,LabStudy,LabSelfCheck,LabFileReview,document,window,location,URL,Blob,setTimeout}=env;
   const $ = id => document.getElementById(id);
   const data = JSON.parse($("payload").textContent);
   const writeJSON = save => (name,obj) => save(name,new Blob([JSON.stringify(obj,null,2)+"\n"],
     {type:"application/json;charset=utf-8"}));
-  LabSelfCheck.setup(document,data,W,(root,clock,receive)=>
-    installReplay({...env,document:root,...clock},data,writeJSON(receive),()=>{}));
+  const mount=(root,clock,receive)=>installReplay({...env,document:root,...clock},data,writeJSON(receive),()=>{});
+  LabSelfCheck.setup(document,data,W,mount);
+  const review=LabFileReview.setup(document,data,W,layout=>LabSelfCheck.isolate(document,data,W,mount,layout));
   const download=writeJSON((name,blob)=>{
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -317,7 +317,7 @@ function installLab(env) {
     setTimeout(() => URL.revokeObjectURL(url),3000);
   });
   let chart=null, activePage;
-  const replay=installReplay(env,data,download,()=>{ location.hash="lab"; navigate(); });
+  const replay=installReplay(env,data,download,()=>{ location.hash="lab"; navigate(); },review);
   function navigate() {
     const hash = location.hash.slice(1);
     const page = hash==="rules" || (hash==="study" && data.study) ? hash : "lab";
@@ -352,6 +352,6 @@ function installLab(env) {
   navigate();
 }
 if (typeof module !== "undefined" && module.exports) module.exports=installLab;
-else installLab({KeyWorld,LabArt,LabStudy,LabSelfCheck,document,window,location,Option,URL,Blob,
+else installLab({KeyWorld,LabArt,LabStudy,LabSelfCheck,LabFileReview,document,window,location,Option,URL,Blob,
                  setInterval:window.setInterval.bind(window),clearInterval:window.clearInterval.bind(window),
                  setTimeout:window.setTimeout.bind(window)});

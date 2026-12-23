@@ -137,6 +137,14 @@ const KeyWorld = (() => {
     return keys.length === Object.keys(b).length &&
       keys.every(k => Object.prototype.hasOwnProperty.call(b,k) && same(a[k],b[k]));
   }
+  async function readFile(file) {
+    if (file.size>131072) throw Error("文件超过 128 KiB，请选择单条轨迹");
+    let text;
+    try { text=await file.text(); }
+    catch { throw Error("文件读取失败，请确认文件仍可访问"); }
+    try { return JSON.parse(text); }
+    catch { throw Error("请选择有效的 JSON 轨迹文件"); }
+  }
   function restore(input, maps) {
     if (!input || input.environment !== version || !Number.isSafeInteger(input.seed))
       throw Error("需要 keys/1 版本的轨迹和整数种子");
@@ -145,7 +153,13 @@ const KeyWorld = (() => {
     if (!Array.isArray(input.actions) || !input.actions.length || input.actions.length > board.limit ||
         !input.actions.every(a => actions.includes(a))) throw Error("动作序列为空、超出时限或含有未知动作");
     const trace = play(board,input.actions,input.seed);
-    if (!same(exportTrace(trace),input)) throw Error("快照与重放结果不符，或终止后仍有动作");
+    if (trace.actions.length!==input.actions.length)
+      throw Error("第 "+trace.actions.length+" 步已终止，之后仍有动作");
+    if (!Array.isArray(input.states) || input.states.length!==trace.states.length)
+      throw Error("快照数量不符，含起点应有 "+trace.states.length+" 个快照");
+    const mismatch=trace.states.findIndex((s,n)=>!same(s,input.states[n]));
+    if (mismatch!==-1) throw Error("快照与重放结果不符，首处差异在第 "+mismatch+" 步");
+    if (!same(exportTrace(trace),input)) throw Error("轨迹包含不支持的字段");
     return trace;
   }
   function diagnose(tr, graph) {
@@ -236,7 +250,7 @@ const KeyWorld = (() => {
     }
     return {decision:diagnose(tr,graph)[t-1], candidates};
   }
-  return {actions, version, initial, step, Graph, play, exportTrace, restore, diagnose,
+  return {actions, version, initial, step, Graph, play, exportTrace, readFile, restore, diagnose,
           branch, policy, continuation, compare, same, stateKey};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = KeyWorld;

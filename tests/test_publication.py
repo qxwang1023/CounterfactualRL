@@ -90,6 +90,24 @@ class PublicationTests(unittest.TestCase):
         self.assertIn('一键离线自检', html)
         self.assertIn((ROOT / "web/selfcheck.js").read_text(encoding="utf-8"), html)
 
+    def test_download_review_has_its_own_three_file_picker_and_status(self):
+        parser = OfflineMarkup()
+        html = page(make_manual())
+        parser.feed(html)
+        tag, button = parser.elements["reviewDownloads"]
+        self.assertEqual((tag, button["type"], button["aria-controls"]), ("button", "button", "reviewPanel"))
+        self.assertEqual(button["aria-expanded"], "false")
+        self.assertIn("hidden", parser.elements["reviewPanel"][1])
+        self.assertEqual(parser.elements["reviewStatus"][1]["role"], "status")
+        self.assertEqual(parser.elements["reviewRows"][0], "ol")
+        tag, picker = parser.elements["reviewFiles"]
+        self.assertEqual((tag, picker["type"]), ("input", "file"))
+        self.assertIn("multiple", picker)
+        self.assertIn(".json", picker["accept"])
+        self.assertNotIn("multiple", parser.elements["file"][1])
+        self.assertIn("复核下载文件", html)
+        self.assertIn((ROOT / "web/review.js").read_text(encoding="utf-8"), html)
+
     def test_embedded_offline_check_includes_independent_fork_snapshots(self):
         data = make_manual()
         data["cases"][0]["trace"]["seed"] = 71

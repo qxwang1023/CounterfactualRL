@@ -1,5 +1,11 @@
 # Changes
 
+## 010
+
+- Added **复核下载文件** to the offline reports. Select three downloaded JSON files in any order to check them against the current case, decision and action.
+- The review identifies the first inconsistent snapshot, reloads each matching file through the single-file handler, checks every frame and compares the re-exported bytes. It reports formatting differences separately and preserves the visible replay.
+- Added disk fixtures, coverage of every decision and action, and regression tests for delayed reads, repeated filenames, identical branches, incorrect reload positions and missing frames. The study data and results are unchanged.
+
 ## 009
 
 - Added **一键离线自检** to the standalone reports. The check uses an isolated copy of the replay controls and Python reference branches for each built-in case.

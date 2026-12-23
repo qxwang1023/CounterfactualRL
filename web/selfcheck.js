@@ -1,4 +1,4 @@
-/* User-initiated, in-memory checks. No navigation, disk access or live playback timers. */
+/* Isolated replay controls shared by the in-memory check and user-selected file review. */
 "use strict";
 const LabSelfCheck = (() => {
   const kinds=["original","suffix","plan"];
@@ -6,7 +6,15 @@ const LabSelfCheck = (() => {
   const outcomes={jammed:"卡门",won:"成功",timeout:"超时",live:"未完成"};
   const requireCheck=(ok,reason)=>{ if (!ok) throw Error(reason); };
 
-  function trial(document,data,W,mount,sample) {
+  async function equalBytes(first,second) {
+    if (first.size!==second.size) return false;
+    const a=new Uint8Array(await first.arrayBuffer()), b=new Uint8Array(await second.arrayBuffer());
+    return a.length===b.length && a.every((byte,i)=>byte===b[i]);
+  }
+  async function sameBytes(first,second) {
+    requireCheck(await equalBytes(first,second),"两次导出内容不一致");
+  }
+  function isolate(document,data,W,mount,layout) {
     // Clone the markup only. Install fresh handlers with their own selection, timer and imports.
     const root=document.createDocumentFragment();
     for (const id of ["lab","save","load","file","notice"])
@@ -23,11 +31,6 @@ const LabSelfCheck = (() => {
       clearInterval(fn) { if (tick===fn) tick=null; }
     };
     const replay=mount(root,clock,(name,blob)=>{captured={name,blob};});
-    const {trace,t,alt,layout}=sample;
-    const branches=data.selfCheck?.[sample.id];
-    requireCheck(branches?.length===2,"缺少分支基准，请重新生成报告");
-    const expected=[trace,...branches];
-    const end=Math.max(...expected.map(tr=>tr.actions.length));
     const selected=id=>$(id).querySelector('[aria-pressed="true"]')?.dataset;
     const click=(id,query)=>{
       const control=query ? $(id).querySelector(query) : $(id);
@@ -39,15 +42,70 @@ const LabSelfCheck = (() => {
       $(id).dispatchEvent(new Event(event,{bubbles:true}));
     };
 
-    function checkTrack(tr,i,frame) {
+    function checkTrack(tr,i,frame,label=labels[i]) {
       const n=Math.min(frame,tr.actions.length), s=tr.states[n];
       const step=(n<frame?"停在":"")+"第 "+n+" 步";
       const door=s.status==="jammed"?"卡住":s.door?"已开":"关闭";
       const pose="第 "+(s.y+1)+" 行第 "+(s.x+1)+" 列，钥匙 "+(s.key||"无")+"，门"+door+"，剩 "+s.left+" 步";
       const map=$("map"+i).querySelector("svg")?.getAttribute("aria-label");
       requireCheck($("live"+i).textContent.startsWith(step+" · ") && map?.includes(pose),
-        labels[i]+"在第 "+frame+" 帧未同步");
+        label+"在第 "+frame+" 帧未同步");
     }
+    function capture(i,compact=false) {
+      captured=null;
+      if (compact && i===0) click("save");
+      else click(compact?"branchDownloads":"tracks",'[data-download="'+i+'"]');
+      const name="trace-"+layout+"-"+kinds[i]+".json";
+      requireCheck(captured?.name===name && captured.blob.type==="application/json;charset=utf-8",
+        "未生成预期的 JSON 文件 "+name);
+      return captured.blob;
+    }
+    // The argument is the actual selected File, or an in-memory File for the built-in check.
+    async function load(file) {
+      $("notice").textContent="";
+      await $("file").onchange({target:{files:[file]}});
+      return $("notice").textContent;
+    }
+    async function verifyReload(file,tr) {
+      // A success notice alone must never pass, even when the original trace is already open.
+      input("scrub",0,"input");
+      requireCheck($("scrub").value==="0" && $("live0").textContent.startsWith("第 0 步"),"载入前无法归零");
+      const message=await load(file);
+      requireCheck(message.startsWith("已核验 "+tr.states.length+" 个快照") && !$("notice").hidden,
+        message || "载入后缺少核验提示");
+      // Single-file imports reopen a known preset, or locate the last critical decision.
+      const match=data.cases.find(c=>W.same(c.trace,tr));
+      const expectedStep=match?.t ?? W.diagnose(tr,new W.Graph(tr.board))
+        .reduce((last,row)=>row.kind==="critical"?row.t:last,1);
+      requireCheck($("example").value===(match?.id ?? "import"),"载入后未切换到预期案例");
+      const loaded=Number($("scrub").value);
+      requireCheck(loaded===expectedStep && selected("tape")?.t===String(expectedStep),
+        "载入后应定位到第 "+expectedStep+" 步");
+      if (match) requireCheck(selected("choices")?.a===match.alt,"载入后未恢复案例的预设替代动作");
+      checkTrack(tr,0,loaded,"载入的轨迹");
+      for (let frame=0; frame<tr.states.length; frame++) {
+        input("scrub",frame,"input");
+        requireCheck($("counter").textContent.startsWith(frame+" / "),"重新载入后第 "+frame+" 帧进度不符");
+        checkTrack(tr,0,frame,"载入的轨迹");
+      }
+      const outcome=outcomes[tr.states[tr.actions.length].status]+" · "+tr.actions.length+" 步";
+      requireCheck($("outcome0").textContent===outcome,"载入后的结局应为"+outcome);
+      const saved=capture(0,true);
+      requireCheck(W.same(JSON.parse(await saved.text()),tr),"重新载入后导出的轨迹内容不符");
+      return {outcome,exact:await equalBytes(file,saved)};
+    }
+    return {$,replay,selected,click,input,checkTrack,capture,load,verifyReload,
+      get tick(){return tick;},get delay(){return delay;}};
+  }
+
+  function trial(document,data,W,mount,sample) {
+    const {trace,t,alt,layout}=sample;
+    const branches=data.selfCheck?.[sample.id];
+    requireCheck(branches?.length===2,"缺少分支基准，请重新生成报告");
+    const expected=[trace,...branches];
+    const end=Math.max(...expected.map(tr=>tr.actions.length));
+    const box=isolate(document,data,W,mount,layout);
+    const {$,replay,selected,click,input,checkTrack,capture}=box;
     function checkFrame(frame) {
       requireCheck($("scrub").value===String(frame) && $("scrub").max===String(end) &&
         $("counter").textContent===frame+" / "+end+" 步","进度不符，应为第 "+frame+" 步");
@@ -63,35 +121,22 @@ const LabSelfCheck = (() => {
       click("next"); checkFrame(1);
       click("back"); checkFrame(0);
       input("speed",1400,"change"); click("play");
-      requireCheck(tick && delay===1400 && $("play").getAttribute("aria-label")==="暂停","无法开始播放");
-      tick(); checkFrame(1); click("play");
-      requireCheck(!tick && $("play").getAttribute("aria-label")==="播放","暂停后仍在播放");
+      requireCheck(box.tick && box.delay===1400 && $("play").getAttribute("aria-label")==="暂停","无法开始播放");
+      box.tick(); checkFrame(1); click("play");
+      requireCheck(!box.tick && $("play").getAttribute("aria-label")==="播放","暂停后仍在播放");
       click("play"); input("scrub",end,"input"); checkFrame(end);
-      requireCheck(!tick,"拖动时间轴后仍在播放");
+      requireCheck(!box.tick,"拖动时间轴后仍在播放");
       click("play"); checkFrame(0);
       input("speed",350,"change");
-      requireCheck(tick && delay===350,"倍速切换未生效");
+      requireCheck(box.tick && box.delay===350,"倍速切换未生效");
       for (let frame=1; frame<=end; frame++) {
-        requireCheck(tick,"未到末帧就停止播放");
-        tick(); checkFrame(frame);
+        requireCheck(box.tick,"未到末帧就停止播放");
+        box.tick(); checkFrame(frame);
       }
-      requireCheck(!tick && $("play").getAttribute("aria-label")==="播放","末帧没有自动暂停");
+      requireCheck(!box.tick && $("play").getAttribute("aria-label")==="播放","末帧没有自动暂停");
       return (end+1)+" 帧同步 · 重置、单步、播放、暂停、拖动与倍速";
     }
 
-    function capture(i,compact=false) {
-      captured=null;
-      if (compact && i===0) click("save");
-      else click(compact?"branchDownloads":"tracks",'[data-download="'+i+'"]');
-      const name="trace-"+layout+"-"+kinds[i]+".json";
-      requireCheck(captured?.name===name && captured.blob.type==="application/json;charset=utf-8",
-        "未生成预期的 JSON 文件 "+name);
-      return captured.blob;
-    }
-    async function sameBytes(first,second) {
-      const a=new Uint8Array(await first.arrayBuffer()), b=new Uint8Array(await second.arrayBuffer());
-      requireCheck(a.length===b.length && a.every((byte,i)=>byte===b[i]),"两次导出内容不一致");
-    }
     async function replace() {
       const original=trace.actions[t-1], other=t===1 ? 2 : 1;
       click("tape",'[data-t="'+other+'"]');
@@ -108,43 +153,26 @@ const LabSelfCheck = (() => {
         W.same(suffix.states[t],expected[1].states[t]),"替换前的共同前缀或替换后的状态不符");
       return "第 "+t+" 步 · "+$("replacement").textContent+" · 原动作复验一致";
     }
-    // Feed a File into the normal change handler, without opening a native picker.
-    async function load(blob,name) {
+    function memoryFile(blob,name) {
       requireCheck(typeof File==="function","此浏览器无法创建内存文件，请使用新版 Edge");
-      const file=new File([blob],name,{type:blob.type});
-      $("notice").textContent="";
-      await $("file").onchange({target:{files:[file]}});
-      return $("notice").textContent;
+      return new File([blob],name,{type:blob.type});
     }
     async function roundTrip(i) {
-      const blob=capture(i), name=captured.name, tr=expected[i];
+      const blob=capture(i), name="trace-"+layout+"-"+kinds[i]+".json", tr=expected[i];
       await sameBytes(blob,capture(i,true));
       const parsed=JSON.parse(await blob.text());
       const mismatch=tr.states.findIndex((s,n)=>!W.same(s,parsed?.states?.[n]));
       requireCheck(mismatch===-1,"第 "+mismatch+" 步快照与 Python 基准不符 · "+name);
       requireCheck(W.same(parsed,tr),"导出的地图、种子、动作或格式与基准不符 · "+name);
-      // Every successful load selects a decision (at least step 1). Park at zero so a
-      // success notice without a real reload cannot pass, even for the original trace.
-      input("scrub",0,"input");
-      checkTrack(trace,0,0);
-      const message=await load(blob,name);
-      requireCheck(message.startsWith("已核验 "+tr.states.length+" 个快照") && !$("notice").hidden,
-        message || "载入后缺少核验提示");
-      const loaded=Number($("scrub").value);
-      requireCheck(loaded>0 && loaded<=tr.actions.length && selected("tape")?.t===String(loaded),
-        "载入后未定位至新轨迹的分叉步");
-      checkTrack(tr,0,loaded);
-      input("scrub",tr.actions.length,"input");
-      checkTrack(tr,0,tr.actions.length);
-      const outcome=outcomes[tr.states[tr.actions.length].status]+" · "+tr.actions.length+" 步";
-      requireCheck($("outcome0").textContent===outcome,"载入后的原轨迹应为"+outcome);
-      await sameBytes(blob,capture(0,true));
+      const {outcome,exact}=await box.verifyReload(memoryFile(blob,name),tr);
+      requireCheck(exact,"两次导出内容不一致");
       return outcome+" · "+tr.states.length+" 个快照 · "+name+" 回读一致";
     }
     async function rejectCorrupt() {
       const before=capture(0), damaged=JSON.parse(await before.text());
       damaged.states[t].left++;
-      const message=await load(new Blob([JSON.stringify(damaged)],{type:"application/json"}),"invalid.json");
+      const blob=new Blob([JSON.stringify(damaged)],{type:"application/json"});
+      const message=await box.load(memoryFile(blob,"invalid.json"));
       requireCheck(message.startsWith("未载入。快照"),"未能识别被改写的快照");
       await sameBytes(before,capture(0));
       return "已拒绝第 "+t+" 步剩余步数错误的文件，保留原轨迹";
@@ -217,6 +245,6 @@ const LabSelfCheck = (() => {
       }
     };
   }
-  return {setup};
+  return {setup,isolate};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports=LabSelfCheck;

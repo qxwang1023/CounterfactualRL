@@ -217,7 +217,7 @@ def page(payload: dict, *, panel="") -> str:
     def asset(name):
         return (ROOT / "web" / name).read_text(encoding="utf-8")
     template = asset("template.html")
-    scripts = "\n".join(asset(k) for k in ("art.js", "study.js", "selfcheck.js", "app.js"))
+    scripts = "\n".join(asset(k) for k in ("art.js", "study.js", "selfcheck.js", "review.js", "app.js"))
     packed = dict(payload, selfCheck=check_references(payload))
     safe = canonical(packed).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     return (template.replace("@@STYLE@@", asset("style.css"))
