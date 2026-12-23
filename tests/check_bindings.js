@@ -5,43 +5,82 @@ const path = require("node:path");
 const assert = require("node:assert/strict");
 const W = require("../web/engine.js");
 const art = require("../web/art.js");
+const LabSelfCheck = require("../web/selfcheck.js");
 const install = require("../web/app.js");
+if (!global.File) global.File=require("node:buffer").File;
+const template = fs.readFileSync("web/template.html","utf8");
 const table = new Map(), events = {}, lineItems = {}, nav = [], buttons = [];
 class Stub {
-  constructor() {
+  constructor(scope=table,id="") {
+    this.scope=scope; this.id=id;
     this.children=[]; this.dataset={}; this.attributes={};
     this.classList={toggle:(k,v)=>{this.attributes[k]=v;}};
     this.clientWidth=910; this.scrollLeft=0;
     this.disabled=false; this.hidden=false; this.value="";
   }
   get innerHTML(){return this.markup || "";}
-  set innerHTML(v) { this.markup=v; registerIds(v); }
+  set innerHTML(v) { this.markup=v; registerIds(v,this.scope); }
   setAttribute(key,value){this.attributes[key]=value;}
+  getAttribute(key){return this.attributes[key] ?? null;}
   removeAttribute(key){delete this.attributes[key];}
   contains(){return false;}
-  querySelector() {return new Stub();}
+  querySelector(selector) {
+    if (selector==="svg") {
+      const label=this.markup?.match(/<svg [^>]*aria-label="([^"]*)"/);
+      return label ? {getAttribute:key=>key==="aria-label"?label[1]:null} : null;
+    }
+    assert.match(selector,/^\[(aria-pressed|data-(t|a|download))="[^"]+"\]$/);
+    for (const [tag] of this.innerHTML.matchAll(/<button [^>]+>/g)) {
+      if (!tag.includes(selector.slice(1,-1))) continue;
+      const child=new Stub(this.scope);
+      for (const [,key,value] of tag.matchAll(/data-(\w+)="(.*?)"/g)) child.dataset[key]=value;
+      child.onclick=event=>this.onclick(event);
+      return child;
+    }
+    return null;
+  }
+  append(child){this.children.push(child);}
+  replaceChildren(){this.children=[];}
+  cloneNode(){return new Stub(undefined,this.id);}
+  dispatchEvent(event){this["on"+event.type]({target:this});}
   getBoundingClientRect(){return {width:110,left:15,right:125};}
   add(option){this.children.push(option);}
-  click(){if (!this.disabled && this.onclick) this.onclick({target:this});}
+  click(){if (!this.disabled && this.onclick) return this.onclick({target:this});}
   closest(){return this;}
   focus(){}
   remove(){}
 }
-function registerIds(html) {
+function registerIds(html,scope=table) {
   for (const match of html.matchAll(/\bid="([\w-]+)"/g))
-    if (!table.has(match[1])) table.set(match[1],new Stub());
+    if (!scope.has(match[1])) scope.set(match[1],new Stub(scope,match[1]));
+  if (html.includes('id="branchDownloads"'))
+    scope.get("branchDownloads").markup=html.split('id="branchDownloads"')[1].split("</div>")[0];
 }
-registerIds(fs.readFileSync("web/template.html","utf8"));
+registerIds(template);
 const el = name => {assert.ok(table.has(name),"unbound control "+name); return table.get(name);};
 for (const page of ["lab","study","rules"]) nav.push(Object.assign(new Stub(),{hash:"#"+page}));
 for (const axis of ["real","total"]) buttons.push(Object.assign(new Stub(),{dataset:{axis}}));
 const fakeDocument = {
-  getElementById:el, activeElement:null, body:{appendChild(){}},
+  getElementById:el, activeElement:null, body:{appendChild(){}}, location:{protocol:"file:"},
+  createDocumentFragment() {
+    const copy=new Map(), tbody=new Stub(copy);
+    return {
+      append(child){
+        if (child.id==="lab") registerIds(template.split('<section id="lab"')[1].split('<section id="study"')[0],copy);
+        child.scope=copy;
+        copy.set(child.id,child);
+      },
+      getElementById:id=>copy.get(id),
+      querySelector:selector=>{ assert.equal(selector,"#options tbody"); return tbody; }
+    };
+  },
   createElement(tag) {
+    if (["li","b","span","strong"].includes(tag)) return new Stub();
     assert.equal(tag,"a");
     const link=new Stub();
     link.click=()=>{
       assert.equal(link.href,"test");
+      downloads++;
       savedName=link.download;
       saved=pendingDownload;
     };
@@ -88,11 +127,12 @@ const state={maps,cases:examples,policies:{test:{label:"test",epsilon:1,data:{cl
   initial:"wrong",references:{short:"test",medium:"test",long:"test"}};
 el("payload").textContent=JSON.stringify(state); el("speed").value="700";
 const location={hash:"#lab"};
-let active=null, interval=null, saved=null, savedName=null, pendingDownload=null;
-install({KeyWorld:W,LabArt:art,LabStudy,document:fakeDocument,window:fakeWindow,location,Option,Blob,
+let active=null, interval=null, saved=null, savedName=null, pendingDownload=null, downloads=0;
+const env={KeyWorld:W,LabArt:art,LabStudy,LabSelfCheck,document:fakeDocument,window:fakeWindow,location,Option,Blob,
   URL:{createObjectURL:blob=>{pendingDownload=blob; return "test";},revokeObjectURL(){pendingDownload=null;}},
   setInterval:(callback,ms)=>{active=callback; interval=ms; return 1;},
-  clearInterval:()=>{active=null;},setTimeout:callback=>callback()});
+  clearInterval:()=>{active=null;},setTimeout:callback=>callback()};
+install(env);
 const click=(id,property,value)=>{
   const target=new Stub(); target.dataset[property]=value;
   el(id).onclick({target});
@@ -186,6 +226,121 @@ async function checkRoundTrip({id,layout,t,alt,trace},directory) {
   }
   process.stdout.write(id+" t="+t+" frames="+(end+1)+" tracks="+
     tracks.map(r=>r.outcome+"/"+r.states.length).join(", ")+" OK\n");
+}
+
+// Run the actual offline checks with control doubles and the published Python reference data.
+// No page scripts are evaluated from HTML. Only read the JSON payload of each available demo.
+async function checkSelfCheck() {
+  const rows=()=>el("checkRows").children.map(li=>li.children.map(child=>child.textContent));
+  const button=el("selfCheck");
+  const snapshot=()=>[el("example").value,el("example").children.length,el("speed").value,
+    el("tape").innerHTML,el("choices").innerHTML,el("counter").textContent,el("notice").textContent,
+    ...[0,1,2].map(i=>el("map"+i).innerHTML),location.hash,active,interval,savedName,saved,downloads];
+  const run=async(failures=[])=>{
+    const before=snapshot();
+    const job=button.click();
+    assert.equal(button.getAttribute("aria-disabled"),"true");
+    await button.click();  // A second click while reading a File must not start another run.
+    await job;
+    assert.deepEqual(snapshot(),before,"the visible lab changed during self-check");
+    assert.equal(button.getAttribute("aria-disabled"),null);
+    assert.equal(button.getAttribute("aria-expanded"),"true");
+    assert.equal(el("checkPanel").hidden,false);
+    assert.equal(el("checkRows").getAttribute("aria-busy"),"false");
+    assert.ok(el("checkCase").textContent.startsWith("本地文件 · "));
+    const result=rows();
+    assert.deepEqual(result.filter(row=>row[0]==="失败").map(row=>row[1]),failures,JSON.stringify(result));
+    assert.equal(result.length,6);
+    assert.ok(el("checkStatus").textContent.startsWith((6-failures.length)+" / 6 项通过"));
+    return result;
+  };
+  let fault=null;
+  const withFaults={
+    setup(doc,data,engine,mount) {
+      LabSelfCheck.setup(doc,data,engine,(root,clock,receive)=>{
+        const replay=mount(root,clock,(name,blob)=>{
+          if (fault==="tamper" && name.endsWith("-plan.json")) {
+            const plan=structuredClone(data.selfCheck.wrong[1]);
+            plan.states[5].left++;
+            blob=new Blob([JSON.stringify(plan)],{type:blob.type});
+          }
+          receive(fault==="name" && name.endsWith("-plan.json") ? "wrong.json" : name,blob);
+        });
+        if (fault==="next") root.getElementById("next").onclick=()=>{};
+        if (fault==="action") root.getElementById("choices").onclick=()=>{};
+        if (fault==="read") root.getElementById("file").onchange=async()=>{};
+        if (fault==="stale") root.getElementById("file").onchange=async event=>{
+          const notice=root.getElementById("notice");
+          notice.hidden=false;
+          const copy=JSON.parse(await event.target.files[0].text());
+          notice.textContent="已核验 "+copy.states.length+" 个快照。";
+        };
+        return replay;
+      });
+    }
+  };
+  let count=0;
+  for (const page of ["manual","branch","drift","index"]) {
+    const file="report/"+page+".html";
+    if (!fs.existsSync(file)) continue;
+    const json=fs.readFileSync(file,"utf8").split('id="payload">')[1].split("</script>")[0];
+    const data=JSON.parse(json);
+    el("payload").textContent=json;
+    el("example").replaceChildren();
+    location.hash="#lab";
+    install({...env,LabSelfCheck:withFaults});
+    for (const sample of data.cases) {
+      change("example",sample.id);
+      el("play").click();
+      const result=await run();
+      assert.ok(el("checkCase").textContent.includes(sample.name));
+      const traces=[sample.trace,...data.selfCheck[sample.id]];
+      const snapshots=traces.reduce((n,tr)=>n+tr.states.length,0);
+      assert.ok(el("checkStatus").textContent.endsWith("3 条轨迹，"+snapshots+" 个快照一致"));
+      for (const [i,tr] of traces.entries()) {
+        assert.ok(result[i+2][2].includes(tr.states.length+" 个快照"));
+        assert.ok(result[i+2][2].includes(["original","suffix","plan"][i]+".json"));
+      }
+      if (sample.id==="wrong") {
+        assert.match(result[0][2],/^11 帧同步/);
+        assert.match(result[1][2],/向下 改为 向上/);
+        assert.match(result[2][2],/^卡门 · 8 步 · 9 个快照/);
+        assert.match(result[3][2],/^未完成 · 8 步 · 9 个快照/);
+        assert.match(result[4][2],/^成功 · 10 步 · 11 个快照/);
+      }
+      count++;
+      assert.equal(typeof active,"function");
+      el("play").click();
+      el("closeCheck").click();
+      assert.equal(el("checkPanel").hidden,true);
+      assert.equal(button.getAttribute("aria-expanded"),"false");
+    }
+    if (page==="manual") {
+      change("example","wrong");
+      fault="next"; await run(["时间轴"]);
+      fault="action"; await run(["动作替换"]);
+      fault="name"; await run(["重新规划"]);
+      fault="tamper";
+      assert.match((await run(["重新规划"]))[4][2],/第 5 步快照/);
+      fault="read"; await run(["原轨迹","照旧回放","重新规划","异常文件"]);
+      fault="stale"; await run(["原轨迹","照旧回放","重新规划","异常文件"]);
+      fault=null;
+      const local=data.selfCheck.wrong[1];
+      await el("file").onchange({target:{files:[new Blob([JSON.stringify(local)])]}});
+      assert.equal(el("example").value,"import");
+      await run();
+      assert.match(el("checkCase").textContent,/默认案例/);
+      el("save").click();
+      assert.deepEqual(JSON.parse(await saved.text()),local);
+      location.hash="#rules"; events.hashchange();
+      await run();
+      assert.equal(el("rules").hidden,false);
+      assert.equal(el("lab").hidden,true);
+    }
+    process.stdout.write(page+" offline self-check: "+data.cases.length+" built-in cases OK\n");
+  }
+  assert.ok(count,"run python run.py demo to create the offline check fixtures");
+  process.stdout.write(count+" self-check cases OK, with isolation, retry and injected faults\n");
 }
 
 async function check(){
@@ -321,5 +476,6 @@ async function check(){
   if (directory) process.stdout.write("Node test fixtures: "+path.relative(".",directory)+"\n");
   process.stdout.write("control doubles OK: step, seek, play, pause, reset, switch, export, import, invalid data, stale reads"+
     (study?", chart, axis, map, branches, series, readout":"")+"\n");
+  await checkSelfCheck();
 }
 check().catch(err=>{process.stderr.write(err.stack+"\n"); process.exitCode=1;});

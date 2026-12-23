@@ -1,18 +1,18 @@
 "use strict";
-function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,URL,Blob,
-                     setInterval,clearInterval,setTimeout}) {
+const levelNames = {short:"短延迟",medium:"中延迟",long:"长延迟"};
+
+// Both the visible lab and the detached check use the same controls and file codec.
+function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterval},data,download,openLab) {
   const $ = id => document.getElementById(id);
-  const data = JSON.parse($("payload").textContent);
   const W = KeyWorld, art = LabArt;
   const names = {N:"向上",E:"向右",S:"向下",W:"向左",PICK:"拾取",OPEN:"开门",WAIT:"等待"};
   const status = {won:"成功",jammed:"卡门",timeout:"超时",unfinished:"未完成",live:"进行中"};
   const type = {critical:"关键失误",recoverable:"可恢复绕路",neutral:"消耗余量",
     already_unreachable:"之前已无解",no_alternative:"没有可行替代",progress:"沿最短路前进"};
-  const levels = {short:"短延迟",medium:"中延迟",long:"长延迟"};
   const labels = ["原轨迹","照旧回放","重新规划"];
   const allCases = [...data.cases];
   let example, original, graph, evidence, decisions, frozen, probability, exact, critical, t, alt;
-  let traces = [], frame = 0, end = 0, timer = null, chart = null, activePage;
+  let traces = [], frame = 0, end = 0, timer = null;
   let fileSelection = 0;
   const optionCache = new Map();
   const pct = x => (x*100).toFixed(1)+"%";
@@ -31,14 +31,6 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
     $("notice").hidden = !message;
     $("notice").classList.toggle("bad",error);
     text("notice",message);
-  }
-  function download(name, obj) {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)+"\n"],
-      {type:"application/json;charset=utf-8"}));
-    const link = document.createElement("a");
-    link.href = url; link.download = name;
-    document.body.appendChild(link); link.click(); link.remove();
-    setTimeout(() => URL.revokeObjectURL(url),3000);
   }
   function saveTrace(i) {
     const kind = ["original","suffix","plan"][i];
@@ -114,7 +106,7 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
       tape.scrollLeft += rect.left - parent.left - (parent.width-rect.width)/2;
   }
   function decisionButtons() {
-    const current = document.activeElement;
+    const current = document.activeElement || null;
     const hadTape = $("tape").contains(current), hadChoice = $("choices").contains(current);
     const keep = $("tape").scrollLeft;
     html("tape",decisions.map(row => {
@@ -179,7 +171,7 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
     text("policyNote","冻结策略从替换后的状态继续。每个候选共用 "+next.n+
       " 组随机数。加号表示替换后由败转胜，减号表示由胜转败。策略概率逐步加权全部合法后续，抽样零胜也可能有非零概率。虚线按钮代表无效动作，仍耗一步。");
     const tab = document.querySelector("#options tbody");
-    const wasRow = tab.contains(document.activeElement);
+    const wasRow = tab.contains(document.activeElement || null);
     tab.innerHTML = W.actions.map(a => {
       const v=evidence.candidates[a], chosen=alt===a, orig=a===row.action;
       return '<tr class="'+(chosen ? "selected" : "")+'"><td><button type="button" data-a="'+a+
@@ -224,31 +216,17 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
     decisions=W.diagnose(original,graph);
     critical=decisions.reduce((found,d) => d.kind==="critical" ? d.t : found, null);
     text("source",example.origin); $("source").classList.toggle("learned",example.origin==="学得策略");
-    text("mapName",levels[example.layout]+"　限 "+original.board.limit+" 步　门需要 "+original.board.target);
+    text("mapName",levelNames[example.layout]+"　限 "+original.board.limit+" 步　门需要 "+original.board.target);
     text("story",example.title); text("premise",example.intro);
     selectStep(example.t || critical || 1,example.alt);
   }
   function addOption(c) { $("example").add(new Option(c.name,c.id)); }
-  function navigate() {
-    const hash = location.hash.slice(1);
-    const page = hash==="rules" || (hash==="study" && data.study) ? hash : "lab";
-    if (activePage!==page) {
-      fileSelection++;
-      notify("");
-    }
-    activePage=page;
-    pause();
-    for (const name of ["lab","study","rules"]) $(name).hidden=name!==page;
-    document.querySelectorAll("nav a").forEach(link => {
-      if (link.hash==="#"+page) link.setAttribute("aria-current","page");
-      else link.removeAttribute("aria-current");
-    });
-    if (page==="study") chart.render();
-    if (page==="lab") revealDecision();
-    window.scrollTo(0,0);
+  function cancelRead() {
+    fileSelection++;
+    notify("");
   }
   function goTo(id) {
-    chooseCase(id); location.hash="lab"; navigate();
+    chooseCase(id); openLab();
   }
   async function loadFile(file) {
     if (!file) return;
@@ -282,20 +260,15 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
     }
   }
 
-  document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML=art.icon(el.dataset.icon); });
   html("tracks",["original","suffix","plan"].map((style,i) =>
     '<section class="track '+style+'" aria-labelledby="track'+i+'">'+
     '<div class="track-heading"><h2 id="track'+i+'">'+labels[i]+'</h2><span class="status" title="该轨迹的最终结果与总步数" id="outcome'+i+'"></span>'+
     '<button class="mini" type="button" data-download="'+i+'" aria-label="导出'+labels[i]+'" title="导出'+labels[i]+'">'+
     art.icon("download",16)+'</button></div><div class="map" id="map'+i+'"></div>'+
     '<div class="state" id="state'+i+'"></div><div class="live-step" id="live'+i+'"></div></section>').join(""));
-  html("atlas",art.atlas());
-  text("mapGuide",Object.entries(data.maps).map(([k,b]) =>
-    levels[k]+"最少 "+new W.Graph(b).distance(W.initial(b))+" 步，限 "+b.limit+" 步").join("。")+"。");
   allCases.forEach(addOption);
   $("example").onchange=event => {
-    fileSelection++;
-    notify("");
+    cancelRead();
     chooseCase(event.target.value);
   };
   $("tracks").onclick=$("branchDownloads").onclick=event => {
@@ -325,6 +298,45 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
   $("reset").onclick=() => { pause(); seek(0); };
   $("speed").onchange=() => { if (timer!==null) start(); };
   $("scrub").oninput=e => { pause(); seek(Number(e.target.value)); };
+  return {chooseCase,goTo,pause,revealDecision,cancelRead};
+}
+
+function installLab(env) {
+  const {KeyWorld:W,LabArt,LabStudy,LabSelfCheck,document,window,location,URL,Blob,setTimeout}=env;
+  const $ = id => document.getElementById(id);
+  const data = JSON.parse($("payload").textContent);
+  const writeJSON = save => (name,obj) => save(name,new Blob([JSON.stringify(obj,null,2)+"\n"],
+    {type:"application/json;charset=utf-8"}));
+  LabSelfCheck.setup(document,data,W,(root,clock,receive)=>
+    installReplay({...env,document:root,...clock},data,writeJSON(receive),()=>{}));
+  const download=writeJSON((name,blob)=>{
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url; link.download = name;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url),3000);
+  });
+  let chart=null, activePage;
+  const replay=installReplay(env,data,download,()=>{ location.hash="lab"; navigate(); });
+  function navigate() {
+    const hash = location.hash.slice(1);
+    const page = hash==="rules" || (hash==="study" && data.study) ? hash : "lab";
+    if (activePage!==page) replay.cancelRead();
+    activePage=page;
+    replay.pause();
+    for (const name of ["lab","study","rules"]) $(name).hidden=name!==page;
+    document.querySelectorAll("nav a").forEach(link => {
+      if (link.hash==="#"+page) link.setAttribute("aria-current","page");
+      else link.removeAttribute("aria-current");
+    });
+    if (page==="study") chart.render();
+    if (page==="lab") replay.revealDecision();
+    window.scrollTo(0,0);
+  }
+  document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML=LabArt.icon(el.dataset.icon); });
+  $("atlas").innerHTML=LabArt.atlas();
+  $("mapGuide").textContent=Object.entries(data.maps).map(([k,b]) =>
+    levelNames[k]+"最少 "+new W.Graph(b).distance(W.initial(b))+" 步，限 "+b.limit+" 步").join("。")+"。";
   document.addEventListener("keydown",e => {
     if ($("lab").hidden || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey ||
         e.target.closest("button,select,input,a,summary,textarea,[contenteditable]")) return;
@@ -332,14 +344,14 @@ function installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,UR
     if (commands[e.key]) { e.preventDefault(); $(commands[e.key]).click(); }
   });
   $("studyLink").hidden=!data.study;
-  if (data.study) chart=LabStudy.setup(data.study,download,goTo);
-  text("provenance",data.note);
+  if (data.study) chart=LabStudy.setup(data.study,download,replay.goTo);
+  $("provenance").textContent=data.note;
   window.addEventListener("hashchange",navigate);
-  window.addEventListener("resize",revealDecision);
-  chooseCase(data.initial || allCases[0].id);
+  window.addEventListener("resize",replay.revealDecision);
+  replay.chooseCase(data.initial || data.cases[0].id);
   navigate();
 }
 if (typeof module !== "undefined" && module.exports) module.exports=installLab;
-else installLab({KeyWorld,LabArt,LabStudy,document,window,location,Option,URL,Blob,
+else installLab({KeyWorld,LabArt,LabStudy,LabSelfCheck,document,window,location,Option,URL,Blob,
                  setInterval:window.setInterval.bind(window),clearInterval:window.clearInterval.bind(window),
                  setTimeout:window.setTimeout.bind(window)});

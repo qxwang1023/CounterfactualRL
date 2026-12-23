@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "report"
 sys.path.insert(0, str(ROOT))
 from lab.analysis import parameters, require
+from lab.publication import check_references
 from lab.replay import restore
 from lab.runner import job_path, jobs, verify_record
 from lab.storage import read
@@ -48,10 +49,13 @@ def check_page(name):
     require(all(part not in html for part in ("@@", "fetch(", "@import ", "localStorage",
                                              "XMLHttpRequest", "WebSocket(", "import(")),
             f"{name}: unfinished template or runtime dependency")
-    for asset in ("style.css", "engine.js", "app.js", "study.js", "art.js"):
+    require({"selfCheck", "checkPanel", "checkStatus", "checkRows", "closeCheck"} <= set(markup.ids),
+            f"{name}: missing offline check controls")
+    for asset in ("style.css", "engine.js", "app.js", "study.js", "art.js", "selfcheck.js"):
         require((ROOT / "web" / asset).read_text(encoding="utf-8") in html,
                 f"{name}: stale embedded {asset}")
     data = payload(path)
+    require(data.get("selfCheck") == check_references(data), f"{name}: stale self-check references")
     require(data["initial"] in {c["id"] for c in data["cases"]}, f"{name}: initial example")
     for c in data["cases"]:
         trace = restore(c["trace"])

@@ -27,6 +27,9 @@
       <a href="#rules">规则与方法</a>
     </nav>
     <div class="tools">
+      <button id="selfCheck" type="button" aria-controls="checkPanel" aria-expanded="false">
+        <span data-icon="verify"></span>一键离线自检
+      </button>
       <button id="load" type="button"><span data-icon="upload"></span>载入轨迹</button>
       <input id="file" type="file" accept=".json,application/json" hidden>
       <button id="save" type="button"><span data-icon="download"></span>导出原轨迹</button>
@@ -34,6 +37,16 @@
   </div>
 </header>
 <main id="main" class="wrap">
+  <section id="checkPanel" aria-labelledby="checkTitle" hidden>
+    <div class="check-heading">
+      <h2 id="checkTitle">离线自检</h2>
+      <span id="checkStatus" role="status" aria-live="polite" aria-atomic="true"></span>
+      <button id="closeCheck" type="button" aria-label="收起自检结果">收起<span data-icon="close"></span></button>
+    </div>
+    <p id="checkCase"></p>
+    <ol id="checkRows" aria-label="逐项自检结果"></ol>
+    <p class="check-note">自检只用内置案例，在内存中导出并重新载入 JSON。不会改动当前回放，也不会打开系统下载或文件选择窗口。</p>
+  </section>
   <div id="notice" role="status" aria-live="polite" hidden></div>
   <noscript>请启用浏览器的 JavaScript 以在本机运行回放。本页不需要网络。</noscript>
   <section id="lab" aria-labelledby="story">
@@ -187,6 +200,7 @@
         <p>曲线面积按梯形积分并除以预算上限。固定评估随机带用于配对对照。95% 区间按训练种子重采样 5,000 次。区间跨零意味着尚不能区分。地图间没有共享表示，结果不能说明未见地图上的表现。确定性分支只描述模拟器内的干预效果，不支持现实因果推断。</p>
       </section>
       <section><h2>本地文件</h2>
+        <p>点击顶部的“一键离线自检”，可核对时间轴、替代动作和三条轨迹。自检使用所选内置案例的预设分叉。正在查看外部轨迹时，使用本页的默认案例。每条轨迹都要与预先计算的快照一致，重新载入再导出后还要逐字节相同。</p>
         <p>顶部可导出原轨迹。宽屏下可从各地图标题旁下载分支，窄屏下可在分叉说明下方导出照旧回放或重新规划。重新载入时会按动作重算并核对全部快照，只接受当前版本和内置地图。导入的轨迹不包含策略参数。如无法匹配原有案例，将使用同图的参考策略并明确标注。文件仅在浏览器本地解析。</p>
         <p>快捷键为空格播放或暂停、左右箭头单步、Home 回起点。焦点在输入控件时保留控件原有操作。</p>
       </section>

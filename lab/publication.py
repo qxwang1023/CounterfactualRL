@@ -10,7 +10,7 @@ from .evidence import TAPE_SEED, compare, diagnostic_draws, episodes, policy_at
 from .learn import Frozen
 from .oracle import Oracle
 from .probability import after_actions
-from .replay import cases, critical
+from .replay import branch, cases, critical, restore
 from .runner import job_path, jobs
 from .storage import atomic, canonical, digest, read, write
 from .world import ROOT, WON, Board, boards, legal
@@ -202,13 +202,24 @@ def assemble(folder: Path, root: Path = ROOT) -> dict:
     return payload
 
 
+def check_references(payload: dict) -> dict:
+    """Freeze both expected branches in Python, independent of the offline JS replay."""
+    checks = {}
+    for case in payload["cases"]:
+        original = restore(case["trace"])
+        alternatives = branch(original, case["t"], case["alt"], Oracle(original.last.board))
+        checks[case["id"]] = [tr.export(case["trace"]["seed"]) for tr in alternatives]
+    return checks
+
+
 def page(payload: dict, *, panel="") -> str:
     # All script and style dependencies are inlined for ordinary file:// browsing.
     def asset(name):
         return (ROOT / "web" / name).read_text(encoding="utf-8")
     template = asset("template.html")
-    scripts = "\n".join(asset(k) for k in ("art.js", "study.js", "app.js"))
-    safe = canonical(payload).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    scripts = "\n".join(asset(k) for k in ("art.js", "study.js", "selfcheck.js", "app.js"))
+    packed = dict(payload, selfCheck=check_references(payload))
+    safe = canonical(packed).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
     return (template.replace("@@STYLE@@", asset("style.css"))
             .replace("@@ENGINE@@", asset("engine.js")).replace("@@APP@@", scripts)
             .replace("@@DIAGNOSTIC@@", panel).replace("@@DATA@@", safe))
@@ -249,7 +260,6 @@ def build(root: Path = ROOT):
     focus = study["failure"]["example"] or "wrong"
     c = next(c for c in payload["cases"] if c["id"] == focus)
     single = dict(payload, cases=[c], study=None, initial=focus, note="独立回放　仅本机计算")
-    from .replay import restore
     tr = restore(c["trace"])
     policy = payload["policies"][c["policy"]]
     proof = compare(tr, c["t"], Oracle(tr.last.board), Frozen.from_data(policy["data"]),

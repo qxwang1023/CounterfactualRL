@@ -10,6 +10,10 @@ On three deterministic key maps, one-step branching beat uniform replay by **0.0
 
 Double-click [report/index.html](report/index.html) on a local copy. The Chinese interface embeds the data, maps, scripts and diagrams. It needs no server, network, external font or build step. To start from source, use Python 3.10 or newer. The tested interpreter was Python 3.14.6 on Windows.
 
+Click **一键离线自检** in the top bar. For the opening example, expect **6 / 6 项通过 · 3 条轨迹，29 个快照一致**. This checks the timeline, action replacement, each of the three JSON round trips and rejection of a damaged snapshot. Choose another built-in example to check its preset intervention. When viewing a custom import, the check uses the page's default example. It leaves the current replay alone.
+
+The check creates files in memory, runs the normal import logic, compares snapshots with precomputed Python references and checks that re-exported bytes match. It requires neither Python nor Node.js on the viewing computer. See [browser acceptance](docs/browser-acceptance.md) for the separate native download and file picker checks.
+
 ```sh
 python run.py demo
 python run.py smoke
@@ -158,7 +162,7 @@ node --single-threaded tests/check_bindings.js
 
 The last two commands require Node.js. The recovery check intentionally exits one disposable worker, then checks both results against clean execution, excluding elapsed time. The single-cell command uses the supplied run number and original scientific code. The full release check expects the supplied data and verifies the local links, plot markup, offline documents, CSV rows, source digests and raw records. The JavaScript checks cover the state machine and control handlers using test doubles.
 
-[Browser acceptance](docs/browser-acceptance.md) covered four HTML pages in a loopback preview for 007. Microsoft Edge also opened 007 directly from disk without a server and displayed the three tracks. The browser automation policy blocked further interaction on `file://`. Native downloads, selection dialogs and playback in this mode still need manual verification after the 008 import fix.
+[Browser acceptance](docs/browser-acceptance.md) distinguishes the 007 browser observations, the 008 file checks and the 009 self-check tests. Browser automation blocked further interaction on `file://`. Running 009 in Edge from disk, including the native download and selection dialogs, still needs manual verification.
 
 To check three exported files independently, pass them in original, suffix and plan order. For the opening case use the default step 2 and north. For the learned C1 failure, add `--step 7 --action S`. The verifier checks the actions, seed and every state against a fresh Python replay. The Node test can save separate test fixtures under `.local/` with `--save-traces`.
 

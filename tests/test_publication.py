@@ -8,7 +8,8 @@ from unittest.mock import patch
 from lab.measure import run_cell
 from lab.evidence import episodes
 from lab.publication import add_learned, build, make_manual, page
-from lab.replay import cases, restore
+from lab.oracle import Oracle
+from lab.replay import branch, cases, restore
 from lab.storage import read
 from lab.world import ROOT, boards, legal
 
@@ -20,11 +21,13 @@ class OfflineMarkup(HTMLParser):
         self.branch_downloads = []
         self.scripts = 0
         self.policy = {}
+        self.elements = {}
 
     def handle_starttag(self, tag, attrs):
         row = dict(attrs)
         if "id" in row:
             self.ids.append(row["id"])
+            self.elements[row["id"]] = tag, row
         if tag == "meta" and row.get("http-equiv", "").lower() == "content-security-policy":
             for directive in row.get("content", "").split(";"):
                 if directive.strip():
@@ -42,8 +45,9 @@ class OfflineMarkup(HTMLParser):
                     self.external.append(row[attr])
         if "for" in row:
             self.targets.append(row["for"])
-        if "aria-labelledby" in row:
-            self.targets += row["aria-labelledby"].split()
+        for attr in ("aria-labelledby", "aria-describedby", "aria-controls"):
+            if attr in row:
+                self.targets += row[attr].split()
         if tag in ("select","input"):
             self.names.append(row.get("id"))
 
@@ -62,13 +66,46 @@ class PublicationTests(unittest.TestCase):
             self.assertEqual(parser.policy[directive], ["'none'"])
         for name in ("tracks","play","reset","back","next","tape","choices","scrub",
                      "speed","load","file","save","branchDownloads","example","layout",
-                     "budget","chart","probe","costs"):
+                     "budget","chart","probe","costs","selfCheck","checkPanel","checkStatus",
+                     "checkRows","closeCheck"):
             self.assertIn(name,parser.ids)
         self.assertEqual(parser.branch_downloads, ["1", "2"])
         self.assertIn("prefers-reduced-motion", html)
         self.assertNotIn("@@", html)
         self.assertNotIn("fetch(", html)
         self.assertNotIn("localStorage", html)
+
+    def test_offline_check_starts_on_request_and_announces_its_result(self):
+        parser = OfflineMarkup()
+        html = page(make_manual())
+        parser.feed(html)
+        tag, button = parser.elements["selfCheck"]
+        self.assertEqual((tag, button["type"]), ("button", "button"))
+        self.assertEqual(button["aria-controls"], "checkPanel")
+        self.assertEqual(button["aria-expanded"], "false")
+        self.assertIn("hidden", parser.elements["checkPanel"][1])
+        status = parser.elements["checkStatus"][1]
+        self.assertEqual((status["role"], status["aria-live"]), ("status", "polite"))
+        self.assertEqual(parser.elements["closeCheck"][0], "button")
+        self.assertIn('一键离线自检', html)
+        self.assertIn((ROOT / "web/selfcheck.js").read_text(encoding="utf-8"), html)
+
+    def test_embedded_offline_check_includes_independent_fork_snapshots(self):
+        data = make_manual()
+        data["cases"][0]["trace"]["seed"] = 71
+        html = page(data)
+        packed = json.loads(html.split('id="payload">', 1)[1].split("</script>", 1)[0])
+        self.assertNotIn("selfCheck", data)
+        checks = packed["selfCheck"]
+        self.assertEqual(set(checks), {c["id"] for c in data["cases"]})
+        for c in data["cases"]:
+            original = restore(c["trace"])
+            expected = branch(original, c["t"], c["alt"], Oracle(original.last.board))
+            for actual, trace in zip(checks[c["id"]], expected, strict=True):
+                self.assertEqual(actual["seed"], c["trace"]["seed"])
+                self.assertEqual(restore(actual), trace)
+        self.assertEqual([(restore(d).outcome, len(d["states"])) for d in checks["wrong"]],
+                         [("unfinished", 9), ("won", 11)])
 
     def test_manual_payload_is_roundtrippable_and_json_is_inert(self):
         data = make_manual()

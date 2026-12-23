@@ -1,5 +1,11 @@
 # Changes
 
+## 009
+
+- Added **一键离线自检** to the standalone reports. The check uses an isolated copy of the replay controls and Python reference branches for each built-in case.
+- Checked timeline synchronization, action replacement, all three in-memory JSON round trips and rejection of altered snapshots. The result panel reports individual failures and the number of verified snapshots.
+- Added regression tests for stale views, failed controls, incorrect filenames and damaged data. The check leaves the current replay untouched and does not open native file dialogs. Training records and metrics are unchanged.
+
 ## 008
 
 - Fixed out-of-order local imports. A delayed read or error can no longer replace a later selection, a new example or a different view.

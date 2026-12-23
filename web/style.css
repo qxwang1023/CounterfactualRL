@@ -29,7 +29,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .skip:focus { background: white; padding: 5px 20px; position: fixed; top: 10px; left: 10px; z-index: 4 }
 .wrap { width: min(1192px, 94%); margin-inline: auto }
 .topbar { background: white; border-bottom: 1px solid var(--line) }
-.head { display: flex; align-items: center; gap: clamp(24px,5vw,80px); min-height: 68px }
+.head { display: flex; align-items: center; gap: clamp(16px,3vw,48px); min-height: 68px }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 20px;
   font-weight: 730; letter-spacing: -.65px; color: var(--ink); line-height: 1.15 }
 nav { display: flex; gap: clamp(15px,2.5vw,36px); align-self: stretch }
@@ -40,6 +40,21 @@ nav a[aria-current]::after { content: ""; height: 3px; background: var(--slate);
   border-radius: 3px 3px 0 0; position: absolute; left: 0; right: 0; bottom: 0 }
 .tools { margin-left: auto; display: flex; gap: 8px }
 .tools button, .subtle { font-size: 14px; color: var(--slate) }
+#selfCheck { color: var(--teal) }
+#selfCheck[aria-disabled="true"] { cursor: progress }
+#checkPanel { margin-top: 16px; padding: 14px 20px; border: 1px solid var(--line);
+  border-radius: 12px; background: var(--paper); font-size: 14px; overflow-wrap: anywhere }
+.check-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px }
+.check-heading h2 { font-size: 17px }
+#checkStatus { font-weight: 650 }
+#closeCheck { margin-left: auto; min-height: 32px; padding: 4px 8px; color: var(--slate); font-size: 13px }
+#checkCase { margin-top: 4px }
+#checkRows { list-style: none; padding: 0; margin: 12px 0 8px; border-bottom: 1px solid var(--line) }
+#checkRows li { display: grid; align-items: baseline; grid-template-columns: 3em 8em minmax(0,1fr);
+  column-gap: 8px; border-top: 1px solid var(--line); padding: 7px 0 }
+#checkRows b, #checkRows strong { font-weight: 650 }
+#checkRows span, .check-note { color: var(--muted); font-size: 13px }
+#checkRows .bad { background: #fff4f1 }
 #save { background: var(--slate); border-color: var(--slate); color: white }
 #save:hover, .play:hover:not(:disabled) { background: #315c86 }
 #notice, noscript { margin-top: 16px; padding: 11px 15px; background: #e3f3ed; border-radius: 6px; color: #095347 }
@@ -202,10 +217,12 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   .decision { gap: 16px }
   .guide { gap: 24px; padding: 22px }
 }
-@media (max-width: 860px) {
+@media (max-width: 930px) {
   .head { flex-wrap: wrap; gap: 0; padding-top: 10px }
   nav { order: 3; width: 100%; height: 46px; gap: 24px }
   nav a { font-size: 14px }
+}
+@media (max-width: 860px) {
   .intro { flex-wrap: wrap; gap: 10px; padding-block: 22px 16px }
   .selector { display: flex; align-items: center; gap: 10px; white-space: nowrap }
   #example { margin: 0; min-height: 37px; font-size: 14px }
@@ -228,6 +245,11 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   .tools { gap: 5px }
   .tools button { font-size: 12px; gap: 4px; padding: 4px 7px; min-height: 34px }
   .tools [data-icon] { display: none }
+  #checkPanel { padding: 12px; margin-top: 12px }
+  .check-heading { gap: 5px 10px }
+  #checkStatus { order: 3; width: 100% }
+  #checkRows li { grid-template-columns: 2.5em minmax(0,1fr); row-gap: 3px }
+  #checkRows span { grid-column: 2 }
   .meta { gap: 6px; font-size: 12px }
   h1 { font-size: 23px; text-wrap: balance }
   h2 { font-size: 18px }
@@ -288,6 +310,10 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   .guide { padding: 18px 16px; font-size: 14px }
   footer { flex-wrap: wrap; gap: 4px; margin-top: 26px; font-size: 12px }
   #failure:not(:empty) { padding: 16px }
+}
+@media (max-width: 460px) {
+  .tools { flex-basis: 100%; margin-top: 8px }
+  .tools button { flex-grow: 1 }
 }
 @media (max-width: 410px) {
   /* Keep the scrubber still when an earlier track stops and its caption wraps. */
