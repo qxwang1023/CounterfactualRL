@@ -54,7 +54,8 @@ class Stub {
   add(option){this.children.push(option);}
   click(){if (!this.disabled && this.onclick) return this.onclick({target:this});}
   closest(){return this;}
-  focus(){}
+  focus(){this.focused=true;}
+  scrollIntoView(options){this.scrolled=options;}
   remove(){}
 }
 function registerIds(html,scope=table) {
@@ -82,7 +83,7 @@ const fakeDocument = {
     };
   },
   createElement(tag) {
-    if (["li","b","span","strong"].includes(tag)) return new Stub();
+    if (["li","b","span","strong","button"].includes(tag)) return new Stub();
     assert.equal(tag,"a");
     const link=new Stub();
     link.click=()=>{
@@ -326,7 +327,7 @@ async function checkSelfCheck(directory) {
     fakeWindow.navigator=acceptanceCases.edge();
     install({...env,LabSelfCheck:withFaults});
     const review=reviewCases({el,change,click,captureTrace,snapshot,data,directory,page});
-    const importer=importCases({el,snapshot,data,page});
+    const importer=importCases({el,change,snapshot,data,page});
     const reports=acceptanceCases.create({el,change,click,captureTrace,data,directory,page,importer,
       run,setFault:value=>{fault=value;},failDownload:()=>{
         const before=snapshot();
@@ -398,6 +399,7 @@ async function checkSelfCheck(directory) {
       assert.equal(el("rules").hidden,false);
       assert.equal(el("lab").hidden,true);
     }
+    await importer.navigate();
     process.stdout.write(page+" offline self-check: "+data.cases.length+" built-in cases OK\n");
   }
   assert.ok(count,"run python run.py demo to create the offline check fixtures");
@@ -482,6 +484,7 @@ async function check(){
   events.resize();
   assert.equal(tape.scrollLeft,130);
   assert.match(el("picked").textContent,/第 2 步/);
+  delete tape.querySelector; // Restore the real button lookup after the geometry-only assertion.
   click("tracks","download","2");
   const branch=JSON.parse(await saved.text());
   click("branchDownloads","download","1");

@@ -72,6 +72,18 @@ nav a[aria-current]::after { content: ""; height: 3px; background: var(--slate);
 .warn { color: #825109 }
 #analysisMeta:not(:empty) { margin-top: 6px }
 #analysisSummary { color: var(--ink); margin-top: 4px }
+#reportActions, #reportContext { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px }
+#reportActions { margin-top: 10px }
+#reportJumpNotice:not(:empty) { margin-top: 8px }
+#reportJump, #analysisFindings button, #returnToReport { justify-self: start; color: var(--teal);
+  min-height: 36px; font-size: 13px; padding: 6px 12px; border-color: #b3d7cb; scroll-margin: 16px }
+#reportJump { color: white; background: var(--teal); border-color: var(--teal) }
+#reportJump:hover { background: #09594d }
+#reportContext { padding: 11px 16px; margin-bottom: 10px; border-left: 3px solid var(--teal);
+  border-radius: 6px; background: #eef8f5; scroll-margin-top: 14px; font-size: 14px }
+#reportFocus { flex: 1 1 240px; color: var(--ink); overflow-wrap: anywhere }
+#tracks[data-reference="original"] .original, #tracks[data-reference="suffix"] .suffix,
+#tracks[data-reference="plan"] .plan { box-shadow: inset 0 0 0 2px var(--teal); border-radius: 10px }
 #analysisPanel h3 { font-size: 15px; margin-bottom: 3px }
 #analysisPanel ol { list-style: none; margin-top: 8px; padding: 0 }
 #analysisPanel li span { color: var(--muted); font-size: 13px }
@@ -79,7 +91,8 @@ nav a[aria-current]::after { content: ""; height: 3px; background: var(--slate);
 #analysisFindings { display: grid; gap: 8px }
 #analysisFindings li { display: grid; gap: 2px; border-left: 3px solid currentColor;
   border-radius: 5px; padding: 8px 12px }
-#analysisFindings li span:last-child { color: var(--ink) }
+#analysisFindings li span:last-of-type { color: var(--ink) }
+#analysisFindings button { margin-top: 5px }
 .analysis-columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 28px;
   margin: 16px 0 10px; padding-top: 12px; border-top: 1px solid var(--line) }
 .analysis-columns li { display: grid; grid-template-columns: 4em minmax(0,1fr); gap: 1px 7px;
@@ -444,6 +457,11 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
     <p id="analysisMeta" class="check-note"></p>
     <p id="analysisSummary"></p>
     <div id="analysisResults" hidden>
+      <div id="reportActions" hidden>
+        <button type="button" id="reportJump" aria-controls="lab" aria-describedby="reportJumpHint" hidden>打开导出时的分叉</button>
+        <span class="check-note" id="reportJumpHint">点击定位才会切换并暂停回放。返回报告后保留所选分叉。</span>
+      </div>
+      <p id="reportJumpNotice" class="warn" role="status"></p>
       <div id="analysisAdvice" hidden>
         <h3 id="adviceTitle">问题定位与修复建议</h3>
         <ol id="analysisFindings" aria-labelledby="adviceTitle"></ol>
@@ -460,7 +478,7 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
           <ol id="analysisFiles" aria-labelledby="analysisFileTitle"></ol>
         </div>
       </div>
-      <p class="check-note">此处核对报告记录与可用的内置基准。要再次验证磁盘文件，请用“复核下载文件”选取三份原件。导入不会改动本页回放或验收记录。</p>
+      <p class="check-note">定位显示本页基准。要再次验证磁盘文件，请用“复核下载文件”选取三份原件。仅导入报告不会改动回放或验收记录。</p>
     </div>
   </section>
   <section id="reviewPanel" class="check-panel" aria-labelledby="reviewTitle" hidden>
@@ -495,6 +513,10 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
       <label class="selector">演示案例
         <select id="example" aria-label="演示案例"></select>
       </label>
+    </div>
+    <div id="reportContext" hidden>
+      <p id="reportFocus"></p>
+      <button type="button" id="returnToReport" aria-controls="analysisPanel" aria-describedby="reportFocus">返回报告</button>
     </div>
     <div class="instrument">
       <div id="tracks" class="tracks"></div>
@@ -704,7 +726,8 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
         <p>曲线面积按梯形积分并除以预算上限。固定评估随机带用于配对对照。95% 区间按训练种子重采样 5,000 次。区间跨零意味着尚不能区分。地图间没有共享表示，结果不能说明未见地图上的表现。确定性分支只描述模拟器内的干预效果，不支持现实因果推断。</p>
       </section>
       <section><h2>本地文件</h2>
-        <p>点击“导入验收报告”选择一份 acceptance-*.json，页面自动核对自检、文件复核、分叉和汇总结论。遇到问题时，请按“问题定位与修复建议”逐项处理。导入只供查看，不会写入本页的验收记录。原轨迹文件请使用“载入轨迹”或“复核下载文件”。</p>
+        <p>点击“导入验收报告”选择一份 acceptance-*.json，页面自动核对自检、文件复核、分叉和汇总结论。导入不会写入本页的验收记录。遇到问题时，请按“问题定位与修复建议”逐项处理。原轨迹文件请使用“载入轨迹”或“复核下载文件”。</p>
+        <p>已知案例可点击“打开导出时的分叉”。有位置的故障可直接定位到本页基准的对应帧，原来的分叉步和替代动作按该项检查的记录恢复。点击“返回报告”回到定位按钮，保留当前回放。若报告有冲突或来自外部轨迹，请先核实原件。</p>
         <p>完成自检和三份下载文件复核后，点击“导出验收报告”保存一份 JSON。报告记录浏览器版本、两项检查各自最近一次的案例、分叉和失败详情。收起面板不会丢失已完成的结果。未运行、仍在运行或分叉不同都会标出。刷新或关闭页面前请先导出。</p>
         <p>报告保留标准轨迹文件名，自定义文件名按选择序号替代。不会写入本机路径、原始文件内容或完整浏览器标识。页面不会上传报告。</p>
         <p>要复核真实下载，请保留当前案例、分叉步和替代动作，先分别导出原轨迹、照旧回放、重新规划。点击顶部的“复核下载文件”，按住 Ctrl 一次选中三个 JSON，顺序不限。页面会在本机逐步重放并重新载入每个文件，再比较导出的字节。复核不会改变当前回放。</p>
@@ -1813,7 +1836,7 @@ const LabAcceptance = (() => {
       const status=failures.length?"failed":!complete?"incomplete":warnings.length?"warning":"passed";
       const location=document.location;
       const page=/(?:^|\/)(index|manual|branch|drift)\.html$/i.exec(location?.pathname || "");
-      return {schema:"counterfactualrl.acceptance/1",appVersion:"012",exportedAt:stamp(),
+      return {schema:"counterfactualrl.acceptance/1",appVersion:"013",exportedAt:stamp(),
         environment:KeyWorld.version,page:page?page[1].toLowerCase()+".html":"standalone",
         protocol:location?.protocol || "unknown",browser,selection:selection(current),status,
         selfCheck,fileReview,failures,warnings};
@@ -1915,33 +1938,66 @@ const LabReportAnalysis = (() => {
 
   function analyze(report,data,W) {
     validateHeader(report,W);
-    const knownText=["011","012"].includes(report.appVersion);
+    const knownText=["011","012","013"].includes(report.appVersion);
     const findings=[], failures=[], warnings=[];
     let references=0;
-    const add=(level,title,detail,advice)=>findings.push({level,title,detail,advice});
+    const add=(level,title,detail,advice,position=null)=>findings.push({level,title,detail,advice,position});
     const check=(ok,title,detail)=>{
       if (!ok) add("inconsistent",title,detail,"请使用同一页面新导出的原始验收报告，核对分叉后重试。");
     };
     function compare(actual,expected,title) {
       check(actual===expected,title,"报告记录 "+actual+"，核对得到 "+expected+"。");
     }
-    // Presentation text is corroborating evidence only. It never establishes a pass.
+    const conflictSince=start=>findings.slice(start).some(f=>f.level==="inconsistent");
+    if (!knownText) add("unverified","报告来自未验证的版本",
+      "实验室版本 "+report.appVersion+"，仅核对已知结构和可用的回放数据。",
+      "请用导出报告的实验室核对原始提示，或在本页重新完成验收。");
+    check((report.browser.name==="Unknown")===(report.browser.source==="unknown"),
+      "浏览器标识与版本来源不符","未知浏览器不应附有已识别的版本信息。");
+
+    // Reconstruct known messages from the records. A positive prefix can also begin a failure message.
     function checkSummary(part,result,label,self) {
-      const counts=/^(\d+) \/ (\d+) (项通过|条重新载入一致)/.exec(part.summary);
-      if (counts) {
-        compare(+counts[1],self?result.passed:result.reloaded,label+"摘要的通过数不符");
-        compare(+counts[2],self?6:3,label+"摘要的总数不符");
+      if (!knownText) return;
+      let expected;
+      if (self) {
+        expected=part.items.some(item=>item.id==="init")?"自检未完成，请刷新页面后重试":
+          result.passed+" / 6 项通过"+(result.passed===6?
+            " · 3 条轨迹，"+result.snapshots+" 个快照一致":"，请查看失败项");
+      } else if (part.error) {
+        expected=part.error.message;
+      } else if (result.reloaded===3) {
+        expected="3 / 3 条重新载入一致 · "+result.snapshots+" 个快照 · "+result.exact+" / 3 份字节一致";
+      } else {
+        const missing=roles.filter(role=>!part.files.some(file=>file.role===role));
+        expected=result.reloaded+" / 3 条重新载入一致"+(missing.length?
+          " · 缺少"+missing.map(role=>titles[role]).join("、"):" · 请查看失败项");
       }
-      const snapshots=/(\d+) 个快照/.exec(part.summary);
-      if (snapshots) compare(+snapshots[1],result.snapshots,label+"摘要的快照数不符");
-      const bytes=/(\d+) \/ (\d+) 份字节一致/.exec(part.summary);
-      if (bytes) check(+bytes[1]===result.exact && +bytes[2]===3,label+"摘要的字节比较数不符",
-        "按三份文件的明细核对，有 "+result.exact+" 份字节一致。");
-      if (knownText && ["passed","warning"].includes(part.status)) {
-        const tracks=/(\d+) 条轨迹/.exec(part.summary);
-        check(counts && snapshots && (self?tracks && +tracks[1]===3:bytes),
-          label+"摘要与完成状态不符","应有三条轨迹的核对结果和快照总数。");
+      compare(part.summary,expected,label+"摘要与明细不符");
+    }
+
+    function checkPassed(item,selection,traces,index) {
+      const {id}=item, {step,action,layout}=selection;
+      if (index>=0) {
+        const trace=traces?.[index];
+        if (trace) compare(item.snapshots,trace.states.length,"自检 · "+titles[id]+"快照数不符");
       }
+      if (!knownText || !traces || id==="init") return;
+      let message;
+      if (id==="timeline") {
+        message=Math.max(...traces.map(tr=>tr.states.length))+" 帧同步 · 重置、单步、播放、暂停、拖动与倍速";
+      } else if (id==="replacement") {
+        const actual=traces[0].actions[step-1];
+        const change=action===actual?"原动作复验":actions[actual]+" 改为 "+actions[action]+
+          (traces[1].events[step-1]==="invalid"?" · 无效耗时":"");
+        message="第 "+step+" 步 · "+change+" · 原动作复验一致";
+      } else if (id==="corrupt") {
+        message="已拒绝第 "+step+" 步剩余步数错误的文件，保留原轨迹";
+      } else {
+        const trace=traces[index];
+        message=outcomes[trace.outcome]+" · "+trace.actions.length+" 步 · "+trace.states.length+
+          " 个快照 · trace-"+layout+"-"+id+".json 回读一致";
+      }
+      compare(item.message,message,"自检 · "+titles[id]+"的通过说明与基准不符");
     }
     function validateSelection(s,key) {
       requireField(object(s) && text(s.caseId,64) && text(s.caseName,120) &&
@@ -1954,7 +2010,27 @@ const LabReportAnalysis = (() => {
       }
       return sample;
     }
-    validateSelection(report.selection,"selection");
+    const selected=validateSelection(report.selection,"selection");
+
+    // The intervention and the frame being inspected are independent. Only pass bounded
+    // coordinates to the live lab, never a report-supplied file, element id or URL.
+    function positionOf(s,frame=s.step,role=null) {
+      return {caseId:s.caseId,step:s.step,action:s.action,frame,role};
+    }
+    function failure(title,issue,s,traces,role,advice) {
+      const track=traces?.[roles.indexOf(role)];
+      let detail=locationInfo(issue,track), position=null;
+      const frame=issue.frame ?? issue.step;
+      if (frame!==undefined && traces) {
+        const last=track?.actions.length ?? Math.max(...traces.map(tr=>tr.actions.length));
+        if (frame<=last) position=positionOf(s,frame,track?role:null);
+        else {
+          detail+="。本页基准只到第 "+last+" 帧，无法定位到报告中的位置。";
+          advice="核对案例和分叉，确认原文件与报告来自同一次验收，再重新复核。";
+        }
+      }
+      add("failed",title,detail,advice,position);
+    }
 
     function reference(sample,s,self) {
       if (!sample) {
@@ -1978,6 +2054,7 @@ const LabReportAnalysis = (() => {
     }
 
     function section(key,self) {
+      const start=findings.length;
       const part=report[key], label=self?"自检":"文件复核";
       const result={rows:[],passed:0,reloaded:0,exact:0,snapshots:0,match:false,status:"not_run"};
       requireField(object(part) && (self?["not_run","running","passed","failed"]:
@@ -1987,6 +2064,7 @@ const LabReportAnalysis = (() => {
       if (part.status==="not_run") {
         check(part.matchesCurrent===null && Object.keys(part).length===2,label+"记录冲突","未运行的检查不应有明细。");
         add("incomplete",label+"未运行","报告中没有这项检查的结果。",next);
+        result.conflicting=conflictSince(start);
         return result;
       }
       const s=part.selection;
@@ -2003,7 +2081,8 @@ const LabReportAnalysis = (() => {
       if (!result.match) add("incomplete",label+"与导出时的分叉不同",describe(s)+
         (s.caseId==="import"?"。同名外部轨迹可能来自不同文件。":"。"),
         self?"自检使用预设分叉。若要核对同一分叉，请选回预设后完成两项检查再导出。":
-          "在导出时的案例和动作下重新下载三条轨迹，再用“复核下载文件”一起检查。");
+          "在导出时的案例和动作下重新下载三条轨迹，再用“复核下载文件”一起检查。",
+        sample?positionOf(s):null);
       if (!done) add("incomplete",label+states[part.status],
         running?"导出时检查尚未结束。":"读取期间收起了面板或切换了分叉。",next+" 完成后再导出报告。");
       const traces=reference(sample,s,self);
@@ -2015,6 +2094,7 @@ const LabReportAnalysis = (() => {
       result.status=!done?part.status:failures.length>before?"failed":
         !result.allPresent?"incomplete":!self && warnings.length?"warning":"passed";
       compare(part.status,result.status,label+"状态与明细不符");
+      result.conflicting=conflictSince(start);
       return result;
     }
 
@@ -2024,6 +2104,7 @@ const LabReportAnalysis = (() => {
       compare(c.total,tests.length,"自检总项数不符");
       const seen=new Set();
       for (const item of c.items) {
+        const start=findings.length;
         requireField(object(item) && [...tests,"init"].includes(item.id) && text(item.title,50) &&
           ["passed","failed"].includes(item.status) && text(item.message),"selfCheck.items");
         const {id,status}=item, title=titles[id], index=roles.indexOf(id);
@@ -2031,42 +2112,19 @@ const LabReportAnalysis = (() => {
         seen.add(id);
         if (status==="failed") {
           failures.push({source:"selfCheck",...item});
-          add("failed","自检 · "+title,locationInfo(item,traces?.[index]),selfAdvice(id,c.selection));
+          failure("自检 · "+title,item,c.selection,traces,id,selfAdvice(id,c.selection));
         } else {
           out.passed++;
           check(id!=="init" && (index>=0 || !has(item,"snapshots")) &&
             !["error","step","observedStep","frame","fields"].some(k=>has(item,k)),
             "自检条目冲突",title+"标为通过，但记录中存在不属于这项结果的字段。");
-          if (id==="timeline") {
-            const frames=/^(\d+) 帧同步/.exec(item.message);
-            if (knownText) check(frames,"时间轴缺少同步帧数",item.message);
-            if (frames && traces) compare(+frames[1],Math.max(...traces.map(tr=>tr.states.length)),"时间轴帧数与基准不符");
-          }
-          if (id==="replacement" || id==="corrupt") {
-            const step=/第 (\d+) 步/.exec(item.message);
-            if (step) compare(+step[1],c.selection.step,title+"的步号与预设不符");
-            if (knownText && id==="corrupt") check(step && item.message.startsWith("已拒绝第 "),
-              "异常文件检查与通过标记不符",item.message);
-            if (knownText && id==="replacement" && traces) {
-              const {step,action}=c.selection, actual=traces[0].actions[step-1];
-              const change=action===actual?"原动作复验":actions[actual]+" 改为 "+actions[action];
-              check(item.message.startsWith("第 "+step+" 步 · "+change+" · ") &&
-                item.message.endsWith("原动作复验一致"),"替换动作与基准不符","第 "+step+" 步应为"+change+"。");
-            }
-          }
           if (index>=0) {
             requireField(counts(item.snapshots),"selfCheck.items.snapshots");
             out.snapshots+=item.snapshots;
-            if (traces) compare(item.snapshots,traces[index].states.length,"自检 · "+title+"快照数不符");
-            const outcome=/^(成功|超时|卡门|未完成) · (\d+) 步 · (\d+) 个快照/.exec(item.message);
-            if (knownText) check(outcome && item.message.endsWith("trace-"+c.selection.layout+"-"+id+".json 回读一致"),
-              "自检 · "+title+"的回读记录与角色不符",item.message);
-            if (outcome) check(+outcome[3]===item.snapshots && +outcome[2]+1===item.snapshots &&
-              (!traces || outcomes[traces[index].outcome]===outcome[1]),"自检 · "+title+"的结局或步数不符",
-              "该项描述与记录的快照数或内置基准冲突。");
           }
+          checkPassed(item,c.selection,traces,index);
         }
-        out.rows.push({status,title,detail:item.message});
+        out.rows.push({status:conflictSince(start)?"inconsistent":status,title,detail:item.message});
       }
       if (done && !seen.has("init")) {
         const missing=tests.filter(id=>!seen.has(id));
@@ -2091,6 +2149,7 @@ const LabReportAnalysis = (() => {
         compare(r.files.length,3,"文件明细数量异常");
       }
       for (const file of r.files) {
+        const start=findings.length;
         requireField(object(file) && [...roles,"unknown"].includes(file.role) && text(file.name,260) &&
           typeof file.nameRedacted==="boolean" && counts(file.sizeBytes) && counts(file.snapshots) &&
           [1,2,3].includes(file.selectionIndex) && ["failed","warning","passed"].includes(file.status) &&
@@ -2103,12 +2162,12 @@ const LabReportAnalysis = (() => {
         positions.add(selectionIndex);
         if (file.reload!=="passed" || has(file,"error") || file.status==="failed") {
           requireField(["read","replay","match","reload"].includes(stage),"fileReview.files.stage");
-          const detail=locationInfo(file.error,expected);
+          requireField(object(file.error),"fileReview.files.error");
           failures.push({...ref,stage,...file.error});
           check(file.status==="failed" && file.byteIdentical===null && file.snapshots===0 &&
             file.reload===(stage==="reload"?"failed":"not_run"),title+"的失败标记冲突","重新载入、快照或字节结果不符。");
           const phase={read:"读取",replay:"快照重放",match:"分叉匹配",reload:"重新载入"};
-          add("failed",title+" · "+phase[stage],detail,fileAdvice(stage,file.error,r.selection));
+          failure(title+" · "+phase[stage],file.error,r.selection,traces,role,fileAdvice(stage,file.error,r.selection));
           out.rows.push({title,status:"failed",detail:file.name+" · "+file.error.message});
           continue;
         }
@@ -2143,8 +2202,9 @@ const LabReportAnalysis = (() => {
           warnings.push({...ref,stage:"bytes",message});
           add("warning",title+" · 字节差异",message+"。","选取未经编辑的下载原件，检查缩进、换行或字段顺序，再复核三份文件。");
         }
-        out.rows.push({title,status,detail:file.name+" · "+outcomes[file.outcome]+" · "+
-          file.actionCount+" 步 · "+file.snapshots+" 个快照 · 重载一致"});
+        const conflict=conflictSince(start);
+        out.rows.push({title,status:conflict?"inconsistent":status,detail:file.name+" · "+outcomes[file.outcome]+" · "+
+          file.actionCount+" 步 · "+file.snapshots+" 个快照"+(conflict?"":" · 重载一致")});
       }
       compare(r.reloaded,out.reloaded,"文件重载通过数不符");
       compare(r.byteMatches,out.exact,"字节一致数不符");
@@ -2169,7 +2229,10 @@ const LabReportAnalysis = (() => {
       derived==="passed" && findings.some(f=>f.level==="unverified")?"unverified":derived;
     const order=["inconsistent","failed","warning","incomplete","unverified"];
     findings.sort((a,b)=>order.indexOf(a.level)-order.indexOf(b.level));
-    return {status,derived,self,review,references,findings};
+    const position=selected && knownText && report.protocol==="file:" && status!=="inconsistent"
+      ? positionOf(report.selection):null;
+    if (!position) for (const issue of findings) issue.position=null;
+    return {status,derived,self,review,references,findings,position};
   }
   return {analyze,describe,states};
 })();
@@ -2178,15 +2241,73 @@ if (typeof module!=="undefined" && module.exports) module.exports=LabReportAnaly
 /* Read-only viewer. Imported reports never enter the live acceptance session. */
 "use strict";
 const LabReportImport = (() => {
-  function setup(document,data,W,analysis) {
+  function parseReport(raw) {
+    const source=raw.replace(/^\uFEFF/,"");
+    let report;
+    try { report=JSON.parse(source); }
+    catch { throw Error("JSON 无法解析。请重新选择未修改的验收报告。"); }
+    // JSON.parse keeps only the last duplicate key. Inspect valid JSON tokens before
+    // trusting the result, counting decoded keys separately for each object.
+    const scopes=[];
+    for (const [token,quoted,colon] of source.matchAll(/[{}]|("(?:[^"\\]|\\.)*")(\s*:)?/g)) {
+      if (token==="{") scopes.push(new Set());
+      else if (token==="}") scopes.pop();
+      else if (colon) {
+        const key=JSON.parse(quoted), keys=scopes.at(-1);
+        if (keys.has(key)) throw Error("报告含有重复字段，无法确定应使用哪个值。请重新导出原始报告。");
+        keys.add(key);
+      }
+    }
+    return report;
+  }
+  function setup(document,data,W,analysis,locate) {
     const $=id=>document.getElementById(id);
     const button=$("importAcceptance"),picker=$("acceptanceFile"),panel=$("analysisPanel");
     const status=$("analysisStatus"),meta=$("analysisMeta"),summary=$("analysisSummary");
     const issues=$("analysisFindings"),checks=$("analysisChecks"),files=$("analysisFiles");
+    const jump=$("reportJump"),context=$("reportContext"),back=$("returnToReport");
+    const notice=$("reportJumpNotice");
     const {states,describe}=analysis;
     const tone=s=>s==="passed"?"ok":["inconsistent","failed","invalid"].includes(s)?"bad":"warn";
     let generation=0;
+    function leave() {
+      context.hidden=true;
+      $("reportFocus").textContent="";
+      $("tracks").dataset.reference="";
+      back.onclick=null;
+    }
+    function connect(control,position,title) {
+      const ticket=generation;
+      const sample=data.cases.find(c=>c.id===position.caseId);
+      const frame=position.frame===0?"起点":"第 "+position.frame+" 帧";
+      const label=describe({...position,caseName:sample.name,seed:sample.trace.seed});
+      control.setAttribute("aria-label",control.textContent+"，"+title+"，"+label);
+      control.onclick=()=>{
+        if (ticket!==generation || panel.hidden) return;
+        if ($("reviewRows").getAttribute("aria-busy")==="true") {
+          notice.textContent="三份下载文件正在复核。请等待复核完成，再定位回放。";
+          return;
+        }
+        notice.textContent="";
+        locate(position);
+        $("tracks").dataset.reference=position.role || "";
+        $("reportFocus").textContent=title+" · "+label+" · 基准位置为"+frame;
+        context.hidden=false;
+        back.onclick=()=>{
+          if (ticket!==generation) return;
+          leave();
+          control.focus({preventScroll:true});
+          control.scrollIntoView({block:"center"});
+        };
+        back.focus({preventScroll:true});
+        context.scrollIntoView({block:"start"});
+      };
+    }
     function reset() {
+      leave();
+      jump.onclick=null;
+      jump.hidden=$("reportActions").hidden=true;
+      notice.textContent="";
       for (const node of [issues,checks,files]) node.replaceChildren();
       for (const node of [status,meta,summary]) node.textContent="";
       $("analysisResults").hidden=true;
@@ -2203,13 +2324,14 @@ const LabReportImport = (() => {
         row.append(node);
       }
       parent.append(row);
+      return row;
     }
     function section(key,list,part,source,heading) {
-      $("analysis"+key+"Title").textContent=heading+" · "+states[part.status];
+      $("analysis"+key+"Title").textContent=heading+" · "+states[part.conflicting?"inconsistent":part.status];
       $("analysis"+key+"Case").textContent=source.selection?
         describe(source.selection)+(part.match?"":" · 非导出时的分叉"):"此项暂无记录";
       for (const row of part.rows) entry(list,row.status,[
-        ["b",states[row.status]],["strong",row.title],["span",row.detail]
+        ["b",row.status==="inconsistent"?"冲突":states[row.status]],["strong",row.title],["span",row.detail]
       ]);
     }
     function show(report,result,fileName) {
@@ -2225,9 +2347,25 @@ const LabReportImport = (() => {
       section("Check",checks,self,report.selfCheck,"自检 "+self.passed+" / 6 · "+self.snapshots+" 个快照");
       section("File",files,review,report.fileReview,"重载 "+review.reloaded+" / 3 · "+review.snapshots+
         " 个快照 · "+review.exact+" 份字节一致");
-      for (const issue of findings) entry(issues,issue.level,[
-        ["strong",issue.title],["span",issue.detail],["span","建议　"+issue.advice]
-      ]);
+      if (result.position) {
+        jump.hidden=$("reportActions").hidden=false;
+        connect(jump,result.position,"导出时的分叉");
+      }
+      for (const issue of findings) {
+        const row=entry(issues,issue.level,[
+          ["strong",issue.title],["span",issue.detail],["span","建议　"+issue.advice]
+        ]);
+        if (!issue.position) continue;
+        const control=document.createElement("button");
+        control.type="button";
+        control.setAttribute("aria-controls","lab");
+        control.setAttribute("aria-describedby","reportJumpHint");
+        const frame=issue.position.frame;
+        control.textContent=issue.level==="incomplete"?"打开这项检查的分叉":
+          frame===0?"定位起点":"定位第 "+frame+" 帧";
+        connect(control,issue.position,issue.title);
+        row.append(control);
+      }
       $("analysisAdvice").hidden=!findings.length;
       $("analysisResults").hidden=false;
       status.className=tone(result.status);
@@ -2260,9 +2398,7 @@ const LabReportImport = (() => {
         try { raw=await file.text(); }
         catch { throw Error("无法读取文件。请确认下载已完成且文件仍可访问。"); }
         if (ticket!==generation) return;
-        let report;
-        try { report=JSON.parse(raw.replace(/^\uFEFF/,"")); }
-        catch { throw Error("JSON 无法解析。请重新选择未修改的验收报告。"); }
+        const report=parseReport(raw);
         show(report,analysis.analyze(report,data,W),file.name);
       } catch (error) {
         if (ticket!==generation) return;
@@ -2275,6 +2411,7 @@ const LabReportImport = (() => {
         if (ticket===generation) panel.setAttribute("aria-busy","false");
       }
     };
+    return {leave};
   }
   return {setup};
 })();
@@ -2488,7 +2625,7 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
       || row.alternatives[0] || graph.legal(original.states[t-1]).find(a => a!==row.action) || "WAIT";
     selectAction(replacement || fallback);
   }
-  function chooseCase(id) {
+  function chooseCase(id,position) {
     example=allCases.find(c => c.id===id) || allCases[0];
     $("example").value=example.id;
     optionCache.clear();
@@ -2501,7 +2638,7 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
     text("source",example.origin); $("source").classList.toggle("learned",example.origin==="学得策略");
     text("mapName",levelNames[example.layout]+"　限 "+original.board.limit+" 步　门需要 "+original.board.target);
     text("story",example.title); text("premise",example.intro);
-    selectStep(example.t || critical || 1,example.alt);
+    selectStep(position?.step ?? (example.t || critical || 1),position?.action ?? example.alt);
   }
   function addOption(c) { $("example").add(new Option(c.name,c.id)); }
   function cancelRead() {
@@ -2510,6 +2647,13 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
   }
   function goTo(id) {
     chooseCase(id); openLab();
+  }
+  function locate(position) {
+    cancelRead();
+    if (position.caseId===example.id) selectStep(position.step,position.action);
+    else chooseCase(position.caseId,position);
+    if (position.frame!==position.step) seek(position.frame);
+    openLab();
   }
   async function loadFile(file) {
     if (!file) return;
@@ -2579,7 +2723,7 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
   $("reset").onclick=() => { pause(); seek(0); };
   $("speed").onchange=() => { if (timer!==null) start(); };
   $("scrub").oninput=e => { pause(); seek(Number(e.target.value)); };
-  return {chooseCase,goTo,pause,revealDecision,cancelRead};
+  return {chooseCase,goTo,pause,revealDecision,cancelRead,locate};
 }
 
 function installLab(env) {
@@ -2602,19 +2746,21 @@ function installLab(env) {
     }
   });
   const acceptance=LabAcceptance.setup(env,download);
-  env.LabReportImport.setup(document,data,W,env.LabReportAnalysis);
   LabSelfCheck.setup(document,data,W,mount,acceptance);
   const review=LabFileReview.setup(document,data,W,
     layout=>LabSelfCheck.isolate(document,data,W,mount,layout),acceptance);
   let chart=null, activePage;
   const replay=installReplay(env,data,download,()=>{ location.hash="lab"; navigate(); },target=>{
+    reports.leave();
     acceptance.select(target);
     review(target);
   });
+  const reports=env.LabReportImport.setup(document,data,W,env.LabReportAnalysis,replay.locate);
   function navigate() {
     const hash = location.hash.slice(1);
     const page = hash==="rules" || (hash==="study" && data.study) ? hash : "lab";
-    if (activePage!==page) replay.cancelRead();
+    const changed=activePage!==page;
+    if (changed) replay.cancelRead();
     activePage=page;
     replay.pause();
     for (const name of ["lab","study","rules"]) $(name).hidden=name!==page;
@@ -2624,7 +2770,7 @@ function installLab(env) {
     });
     if (page==="study") chart.render();
     if (page==="lab") replay.revealDecision();
-    window.scrollTo(0,0);
+    if (changed) window.scrollTo(0,0);
   }
   document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML=LabArt.icon(el.dataset.icon); });
   $("atlas").innerHTML=LabArt.atlas();

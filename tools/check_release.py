@@ -59,6 +59,10 @@ def check_page(name):
     require({"importAcceptance", "analysisPanel", "analysisStatus", "analysisFindings", "acceptanceFile"}
             <= set(markup.ids) and "multiple" not in markup.elements["acceptanceFile"][1],
             f"{name}: missing acceptance analysis or wrong picker")
+    require({"reportJump", "reportContext", "reportFocus", "returnToReport", "reportJumpNotice"}
+            <= set(markup.ids) and "hidden" in markup.elements["reportJump"][1]
+            and "hidden" in markup.elements["reportContext"][1],
+            f"{name}: incomplete diagnostic navigation or visible before import")
     for asset in ("style.css", "engine.js", "app.js", "study.js", "art.js", "selfcheck.js", "review.js",
                   "acceptance.js", "report-analysis.js", "report-import.js"):
         require((ROOT / "web" / asset).read_text(encoding="utf-8") in html,

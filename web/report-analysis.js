@@ -73,33 +73,66 @@ const LabReportAnalysis = (() => {
 
   function analyze(report,data,W) {
     validateHeader(report,W);
-    const knownText=["011","012"].includes(report.appVersion);
+    const knownText=["011","012","013"].includes(report.appVersion);
     const findings=[], failures=[], warnings=[];
     let references=0;
-    const add=(level,title,detail,advice)=>findings.push({level,title,detail,advice});
+    const add=(level,title,detail,advice,position=null)=>findings.push({level,title,detail,advice,position});
     const check=(ok,title,detail)=>{
       if (!ok) add("inconsistent",title,detail,"请使用同一页面新导出的原始验收报告，核对分叉后重试。");
     };
     function compare(actual,expected,title) {
       check(actual===expected,title,"报告记录 "+actual+"，核对得到 "+expected+"。");
     }
-    // Presentation text is corroborating evidence only. It never establishes a pass.
+    const conflictSince=start=>findings.slice(start).some(f=>f.level==="inconsistent");
+    if (!knownText) add("unverified","报告来自未验证的版本",
+      "实验室版本 "+report.appVersion+"，仅核对已知结构和可用的回放数据。",
+      "请用导出报告的实验室核对原始提示，或在本页重新完成验收。");
+    check((report.browser.name==="Unknown")===(report.browser.source==="unknown"),
+      "浏览器标识与版本来源不符","未知浏览器不应附有已识别的版本信息。");
+
+    // Reconstruct known messages from the records. A positive prefix can also begin a failure message.
     function checkSummary(part,result,label,self) {
-      const counts=/^(\d+) \/ (\d+) (项通过|条重新载入一致)/.exec(part.summary);
-      if (counts) {
-        compare(+counts[1],self?result.passed:result.reloaded,label+"摘要的通过数不符");
-        compare(+counts[2],self?6:3,label+"摘要的总数不符");
+      if (!knownText) return;
+      let expected;
+      if (self) {
+        expected=part.items.some(item=>item.id==="init")?"自检未完成，请刷新页面后重试":
+          result.passed+" / 6 项通过"+(result.passed===6?
+            " · 3 条轨迹，"+result.snapshots+" 个快照一致":"，请查看失败项");
+      } else if (part.error) {
+        expected=part.error.message;
+      } else if (result.reloaded===3) {
+        expected="3 / 3 条重新载入一致 · "+result.snapshots+" 个快照 · "+result.exact+" / 3 份字节一致";
+      } else {
+        const missing=roles.filter(role=>!part.files.some(file=>file.role===role));
+        expected=result.reloaded+" / 3 条重新载入一致"+(missing.length?
+          " · 缺少"+missing.map(role=>titles[role]).join("、"):" · 请查看失败项");
       }
-      const snapshots=/(\d+) 个快照/.exec(part.summary);
-      if (snapshots) compare(+snapshots[1],result.snapshots,label+"摘要的快照数不符");
-      const bytes=/(\d+) \/ (\d+) 份字节一致/.exec(part.summary);
-      if (bytes) check(+bytes[1]===result.exact && +bytes[2]===3,label+"摘要的字节比较数不符",
-        "按三份文件的明细核对，有 "+result.exact+" 份字节一致。");
-      if (knownText && ["passed","warning"].includes(part.status)) {
-        const tracks=/(\d+) 条轨迹/.exec(part.summary);
-        check(counts && snapshots && (self?tracks && +tracks[1]===3:bytes),
-          label+"摘要与完成状态不符","应有三条轨迹的核对结果和快照总数。");
+      compare(part.summary,expected,label+"摘要与明细不符");
+    }
+
+    function checkPassed(item,selection,traces,index) {
+      const {id}=item, {step,action,layout}=selection;
+      if (index>=0) {
+        const trace=traces?.[index];
+        if (trace) compare(item.snapshots,trace.states.length,"自检 · "+titles[id]+"快照数不符");
       }
+      if (!knownText || !traces || id==="init") return;
+      let message;
+      if (id==="timeline") {
+        message=Math.max(...traces.map(tr=>tr.states.length))+" 帧同步 · 重置、单步、播放、暂停、拖动与倍速";
+      } else if (id==="replacement") {
+        const actual=traces[0].actions[step-1];
+        const change=action===actual?"原动作复验":actions[actual]+" 改为 "+actions[action]+
+          (traces[1].events[step-1]==="invalid"?" · 无效耗时":"");
+        message="第 "+step+" 步 · "+change+" · 原动作复验一致";
+      } else if (id==="corrupt") {
+        message="已拒绝第 "+step+" 步剩余步数错误的文件，保留原轨迹";
+      } else {
+        const trace=traces[index];
+        message=outcomes[trace.outcome]+" · "+trace.actions.length+" 步 · "+trace.states.length+
+          " 个快照 · trace-"+layout+"-"+id+".json 回读一致";
+      }
+      compare(item.message,message,"自检 · "+titles[id]+"的通过说明与基准不符");
     }
     function validateSelection(s,key) {
       requireField(object(s) && text(s.caseId,64) && text(s.caseName,120) &&
@@ -112,7 +145,27 @@ const LabReportAnalysis = (() => {
       }
       return sample;
     }
-    validateSelection(report.selection,"selection");
+    const selected=validateSelection(report.selection,"selection");
+
+    // The intervention and the frame being inspected are independent. Only pass bounded
+    // coordinates to the live lab, never a report-supplied file, element id or URL.
+    function positionOf(s,frame=s.step,role=null) {
+      return {caseId:s.caseId,step:s.step,action:s.action,frame,role};
+    }
+    function failure(title,issue,s,traces,role,advice) {
+      const track=traces?.[roles.indexOf(role)];
+      let detail=locationInfo(issue,track), position=null;
+      const frame=issue.frame ?? issue.step;
+      if (frame!==undefined && traces) {
+        const last=track?.actions.length ?? Math.max(...traces.map(tr=>tr.actions.length));
+        if (frame<=last) position=positionOf(s,frame,track?role:null);
+        else {
+          detail+="。本页基准只到第 "+last+" 帧，无法定位到报告中的位置。";
+          advice="核对案例和分叉，确认原文件与报告来自同一次验收，再重新复核。";
+        }
+      }
+      add("failed",title,detail,advice,position);
+    }
 
     function reference(sample,s,self) {
       if (!sample) {
@@ -136,6 +189,7 @@ const LabReportAnalysis = (() => {
     }
 
     function section(key,self) {
+      const start=findings.length;
       const part=report[key], label=self?"自检":"文件复核";
       const result={rows:[],passed:0,reloaded:0,exact:0,snapshots:0,match:false,status:"not_run"};
       requireField(object(part) && (self?["not_run","running","passed","failed"]:
@@ -145,6 +199,7 @@ const LabReportAnalysis = (() => {
       if (part.status==="not_run") {
         check(part.matchesCurrent===null && Object.keys(part).length===2,label+"记录冲突","未运行的检查不应有明细。");
         add("incomplete",label+"未运行","报告中没有这项检查的结果。",next);
+        result.conflicting=conflictSince(start);
         return result;
       }
       const s=part.selection;
@@ -161,7 +216,8 @@ const LabReportAnalysis = (() => {
       if (!result.match) add("incomplete",label+"与导出时的分叉不同",describe(s)+
         (s.caseId==="import"?"。同名外部轨迹可能来自不同文件。":"。"),
         self?"自检使用预设分叉。若要核对同一分叉，请选回预设后完成两项检查再导出。":
-          "在导出时的案例和动作下重新下载三条轨迹，再用“复核下载文件”一起检查。");
+          "在导出时的案例和动作下重新下载三条轨迹，再用“复核下载文件”一起检查。",
+        sample?positionOf(s):null);
       if (!done) add("incomplete",label+states[part.status],
         running?"导出时检查尚未结束。":"读取期间收起了面板或切换了分叉。",next+" 完成后再导出报告。");
       const traces=reference(sample,s,self);
@@ -173,6 +229,7 @@ const LabReportAnalysis = (() => {
       result.status=!done?part.status:failures.length>before?"failed":
         !result.allPresent?"incomplete":!self && warnings.length?"warning":"passed";
       compare(part.status,result.status,label+"状态与明细不符");
+      result.conflicting=conflictSince(start);
       return result;
     }
 
@@ -182,6 +239,7 @@ const LabReportAnalysis = (() => {
       compare(c.total,tests.length,"自检总项数不符");
       const seen=new Set();
       for (const item of c.items) {
+        const start=findings.length;
         requireField(object(item) && [...tests,"init"].includes(item.id) && text(item.title,50) &&
           ["passed","failed"].includes(item.status) && text(item.message),"selfCheck.items");
         const {id,status}=item, title=titles[id], index=roles.indexOf(id);
@@ -189,42 +247,19 @@ const LabReportAnalysis = (() => {
         seen.add(id);
         if (status==="failed") {
           failures.push({source:"selfCheck",...item});
-          add("failed","自检 · "+title,locationInfo(item,traces?.[index]),selfAdvice(id,c.selection));
+          failure("自检 · "+title,item,c.selection,traces,id,selfAdvice(id,c.selection));
         } else {
           out.passed++;
           check(id!=="init" && (index>=0 || !has(item,"snapshots")) &&
             !["error","step","observedStep","frame","fields"].some(k=>has(item,k)),
             "自检条目冲突",title+"标为通过，但记录中存在不属于这项结果的字段。");
-          if (id==="timeline") {
-            const frames=/^(\d+) 帧同步/.exec(item.message);
-            if (knownText) check(frames,"时间轴缺少同步帧数",item.message);
-            if (frames && traces) compare(+frames[1],Math.max(...traces.map(tr=>tr.states.length)),"时间轴帧数与基准不符");
-          }
-          if (id==="replacement" || id==="corrupt") {
-            const step=/第 (\d+) 步/.exec(item.message);
-            if (step) compare(+step[1],c.selection.step,title+"的步号与预设不符");
-            if (knownText && id==="corrupt") check(step && item.message.startsWith("已拒绝第 "),
-              "异常文件检查与通过标记不符",item.message);
-            if (knownText && id==="replacement" && traces) {
-              const {step,action}=c.selection, actual=traces[0].actions[step-1];
-              const change=action===actual?"原动作复验":actions[actual]+" 改为 "+actions[action];
-              check(item.message.startsWith("第 "+step+" 步 · "+change+" · ") &&
-                item.message.endsWith("原动作复验一致"),"替换动作与基准不符","第 "+step+" 步应为"+change+"。");
-            }
-          }
           if (index>=0) {
             requireField(counts(item.snapshots),"selfCheck.items.snapshots");
             out.snapshots+=item.snapshots;
-            if (traces) compare(item.snapshots,traces[index].states.length,"自检 · "+title+"快照数不符");
-            const outcome=/^(成功|超时|卡门|未完成) · (\d+) 步 · (\d+) 个快照/.exec(item.message);
-            if (knownText) check(outcome && item.message.endsWith("trace-"+c.selection.layout+"-"+id+".json 回读一致"),
-              "自检 · "+title+"的回读记录与角色不符",item.message);
-            if (outcome) check(+outcome[3]===item.snapshots && +outcome[2]+1===item.snapshots &&
-              (!traces || outcomes[traces[index].outcome]===outcome[1]),"自检 · "+title+"的结局或步数不符",
-              "该项描述与记录的快照数或内置基准冲突。");
           }
+          checkPassed(item,c.selection,traces,index);
         }
-        out.rows.push({status,title,detail:item.message});
+        out.rows.push({status:conflictSince(start)?"inconsistent":status,title,detail:item.message});
       }
       if (done && !seen.has("init")) {
         const missing=tests.filter(id=>!seen.has(id));
@@ -249,6 +284,7 @@ const LabReportAnalysis = (() => {
         compare(r.files.length,3,"文件明细数量异常");
       }
       for (const file of r.files) {
+        const start=findings.length;
         requireField(object(file) && [...roles,"unknown"].includes(file.role) && text(file.name,260) &&
           typeof file.nameRedacted==="boolean" && counts(file.sizeBytes) && counts(file.snapshots) &&
           [1,2,3].includes(file.selectionIndex) && ["failed","warning","passed"].includes(file.status) &&
@@ -261,12 +297,12 @@ const LabReportAnalysis = (() => {
         positions.add(selectionIndex);
         if (file.reload!=="passed" || has(file,"error") || file.status==="failed") {
           requireField(["read","replay","match","reload"].includes(stage),"fileReview.files.stage");
-          const detail=locationInfo(file.error,expected);
+          requireField(object(file.error),"fileReview.files.error");
           failures.push({...ref,stage,...file.error});
           check(file.status==="failed" && file.byteIdentical===null && file.snapshots===0 &&
             file.reload===(stage==="reload"?"failed":"not_run"),title+"的失败标记冲突","重新载入、快照或字节结果不符。");
           const phase={read:"读取",replay:"快照重放",match:"分叉匹配",reload:"重新载入"};
-          add("failed",title+" · "+phase[stage],detail,fileAdvice(stage,file.error,r.selection));
+          failure(title+" · "+phase[stage],file.error,r.selection,traces,role,fileAdvice(stage,file.error,r.selection));
           out.rows.push({title,status:"failed",detail:file.name+" · "+file.error.message});
           continue;
         }
@@ -301,8 +337,9 @@ const LabReportAnalysis = (() => {
           warnings.push({...ref,stage:"bytes",message});
           add("warning",title+" · 字节差异",message+"。","选取未经编辑的下载原件，检查缩进、换行或字段顺序，再复核三份文件。");
         }
-        out.rows.push({title,status,detail:file.name+" · "+outcomes[file.outcome]+" · "+
-          file.actionCount+" 步 · "+file.snapshots+" 个快照 · 重载一致"});
+        const conflict=conflictSince(start);
+        out.rows.push({title,status:conflict?"inconsistent":status,detail:file.name+" · "+outcomes[file.outcome]+" · "+
+          file.actionCount+" 步 · "+file.snapshots+" 个快照"+(conflict?"":" · 重载一致")});
       }
       compare(r.reloaded,out.reloaded,"文件重载通过数不符");
       compare(r.byteMatches,out.exact,"字节一致数不符");
@@ -327,7 +364,10 @@ const LabReportAnalysis = (() => {
       derived==="passed" && findings.some(f=>f.level==="unverified")?"unverified":derived;
     const order=["inconsistent","failed","warning","incomplete","unverified"];
     findings.sort((a,b)=>order.indexOf(a.level)-order.indexOf(b.level));
-    return {status,derived,self,review,references,findings};
+    const position=selected && knownText && report.protocol==="file:" && status!=="inconsistent"
+      ? positionOf(report.selection):null;
+    if (!position) for (const issue of findings) issue.position=null;
+    return {status,derived,self,review,references,findings,position};
   }
   return {analyze,describe,states};
 })();

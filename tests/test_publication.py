@@ -143,6 +143,17 @@ class PublicationTests(unittest.TestCase):
             self.assertIn((ROOT / "web" / name).read_text(encoding="utf-8"), html)
         self.assertFalse(parser.external)
 
+    def test_diagnostic_jumps_are_explicit_and_have_a_return_path(self):
+        parser = OfflineMarkup()
+        parser.feed(page(make_manual()))
+        for name in ("reportJump", "reportContext"):
+            self.assertIn("hidden", parser.elements[name][1])
+        for name, target in (("reportJump", "lab"), ("returnToReport", "analysisPanel")):
+            tag, attrs = parser.elements[name]
+            self.assertEqual((tag, attrs["type"], attrs["aria-controls"]), ("button", "button", target))
+        self.assertEqual(parser.elements["reportJumpNotice"][1]["role"], "status")
+        self.assertEqual(parser.elements["returnToReport"][1]["aria-describedby"], "reportFocus")
+
     def test_embedded_offline_check_includes_independent_fork_snapshots(self):
         data = make_manual()
         data["cases"][0]["trace"]["seed"] = 71

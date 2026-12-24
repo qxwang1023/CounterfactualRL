@@ -206,7 +206,7 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
       || row.alternatives[0] || graph.legal(original.states[t-1]).find(a => a!==row.action) || "WAIT";
     selectAction(replacement || fallback);
   }
-  function chooseCase(id) {
+  function chooseCase(id,position) {
     example=allCases.find(c => c.id===id) || allCases[0];
     $("example").value=example.id;
     optionCache.clear();
@@ -219,7 +219,7 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
     text("source",example.origin); $("source").classList.toggle("learned",example.origin==="学得策略");
     text("mapName",levelNames[example.layout]+"　限 "+original.board.limit+" 步　门需要 "+original.board.target);
     text("story",example.title); text("premise",example.intro);
-    selectStep(example.t || critical || 1,example.alt);
+    selectStep(position?.step ?? (example.t || critical || 1),position?.action ?? example.alt);
   }
   function addOption(c) { $("example").add(new Option(c.name,c.id)); }
   function cancelRead() {
@@ -228,6 +228,13 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
   }
   function goTo(id) {
     chooseCase(id); openLab();
+  }
+  function locate(position) {
+    cancelRead();
+    if (position.caseId===example.id) selectStep(position.step,position.action);
+    else chooseCase(position.caseId,position);
+    if (position.frame!==position.step) seek(position.frame);
+    openLab();
   }
   async function loadFile(file) {
     if (!file) return;
@@ -297,7 +304,7 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
   $("reset").onclick=() => { pause(); seek(0); };
   $("speed").onchange=() => { if (timer!==null) start(); };
   $("scrub").oninput=e => { pause(); seek(Number(e.target.value)); };
-  return {chooseCase,goTo,pause,revealDecision,cancelRead};
+  return {chooseCase,goTo,pause,revealDecision,cancelRead,locate};
 }
 
 function installLab(env) {
@@ -320,19 +327,21 @@ function installLab(env) {
     }
   });
   const acceptance=LabAcceptance.setup(env,download);
-  env.LabReportImport.setup(document,data,W,env.LabReportAnalysis);
   LabSelfCheck.setup(document,data,W,mount,acceptance);
   const review=LabFileReview.setup(document,data,W,
     layout=>LabSelfCheck.isolate(document,data,W,mount,layout),acceptance);
   let chart=null, activePage;
   const replay=installReplay(env,data,download,()=>{ location.hash="lab"; navigate(); },target=>{
+    reports.leave();
     acceptance.select(target);
     review(target);
   });
+  const reports=env.LabReportImport.setup(document,data,W,env.LabReportAnalysis,replay.locate);
   function navigate() {
     const hash = location.hash.slice(1);
     const page = hash==="rules" || (hash==="study" && data.study) ? hash : "lab";
-    if (activePage!==page) replay.cancelRead();
+    const changed=activePage!==page;
+    if (changed) replay.cancelRead();
     activePage=page;
     replay.pause();
     for (const name of ["lab","study","rules"]) $(name).hidden=name!==page;
@@ -342,7 +351,7 @@ function installLab(env) {
     });
     if (page==="study") chart.render();
     if (page==="lab") replay.revealDecision();
-    window.scrollTo(0,0);
+    if (changed) window.scrollTo(0,0);
   }
   document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML=LabArt.icon(el.dataset.icon); });
   $("atlas").innerHTML=LabArt.atlas();

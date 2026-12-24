@@ -1,5 +1,11 @@
 # Changes
 
+## 013
+
+- Added explicit jumps from imported reports to the exported intervention or a failure's local replay frame. The return button restores focus to the diagnostic. Passive import preserves playback. An active three-file review blocks jumps until it finishes.
+- Corrected cases where a negative statement beginning with the expected frame or snapshot count could pass. Highlighted conflicting rows, rejected duplicate JSON keys and restricted jumps to verified local references.
+- Extended the offline control tests to leave and reconstruct every exported intervention. Original study data and the acceptance report format are unchanged.
+
 ## 012
 
 - Added **导入验收报告** to analyze a single saved acceptance report offline. The viewer checks the six self-test items, the three download records and their intervention settings against local replay references. It flags conflicting summaries, missing checks and unavailable references.

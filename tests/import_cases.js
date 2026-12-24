@@ -5,7 +5,8 @@ const fs=require("node:fs");
 const path=require("node:path");
 const {verify,checkCorruption}=require("./check_report_analysis.js");
 const {states}=require("../web/report-analysis.js");
-module.exports=function imports({el,snapshot,data,page}) {
+module.exports=function imports({el,change,snapshot,data,page}) {
+  const examples=new Map();
   const button=el("importAcceptance"),picker=el("acceptanceFile"),panel=el("analysisPanel");
   const status=el("analysisStatus"),findings=el("analysisFindings");
   const file=(value,name="acceptance-20261224-000000-001.json")=>
@@ -32,9 +33,11 @@ module.exports=function imports({el,snapshot,data,page}) {
     assert.equal(status.dataset.result,expected,shown());
     return shown();
   }
-  async function roundTrip(report,input,label) {
+  async function roundTrip(report,input,label,exerciseJump=false) {
+    if (label) examples.set(label,input);
     const result=verify(report,data);
     const displayed=await load(input,result.status);
+    assert.equal(el("reportJump").hidden,!result.position);
     assert.ok(status.textContent.includes(states[result.status]));
     assert.ok(el("analysisMeta").textContent.includes(input.name),"identify the selected report");
     assert.ok(displayed.includes(report.browser.name) && displayed.includes(report.selection.caseName));
@@ -47,6 +50,21 @@ module.exports=function imports({el,snapshot,data,page}) {
     if (page==="index" && label==="wrong") {
       checkCorruption(report,data);
       await boundaries(report);
+    }
+    if (exerciseJump) {
+      const {step,action}=report.selection;
+      const draw=()=>["picked","replacement","counter","map0","map1","map2","state0","state1","state2"]
+        .map(id=>[el(id).textContent,el(id).innerHTML]);
+      const expected=draw();
+      // Move away from the stored decision before using the report to reconstruct it.
+      el("tape").querySelector('[data-t="'+(step===1?2:1)+'"]').click();
+      el("reset").click();
+      assert.notDeepEqual(draw(),expected);
+      el("reportJump").click();
+      assert.equal(el("scrub").value,String(step));
+      assert.equal(el("choices").querySelector('[aria-pressed="true"]').dataset.a,action);
+      assert.deepEqual(draw(),expected,"a report jump did not reproduce the exported fork");
+      el("returnToReport").click();
     }
     el("closeAnalysis").click();
     assert.equal(panel.hidden,true);
@@ -63,8 +81,23 @@ module.exports=function imports({el,snapshot,data,page}) {
     const contradictory=structuredClone(base);
     contradictory.fileReview.files[0].outcome="won";
     assert.match(await load(file(contradictory),"inconsistent"),/结局与基准不符/);
+    assert.equal(el("reportJump").hidden,true);
+    assert.match(el("analysisFileTitle").textContent,/记录不一致/);
+    assert.equal(el("analysisFiles").children[0].className,"bad");
+    assert.equal(el("analysisFiles").children[0].children[0].textContent,"冲突");
+    assert.equal(el("analysisFiles").children[1].className,"ok");
+    assert.doesNotMatch(el("analysisCheckTitle").textContent,/记录不一致/);
     assert.match(await load(file("{"),"invalid"),/JSON/);
     assert.equal(el("analysisFiles").children.length,0);
+    const raw=JSON.stringify(base);
+    const duplicate=raw.replace('"status":"passed"','"status":"failed","status":"passed"');
+    const escaped=raw.replace('"reload":"passed"','"re\\u006coad":"failed","reload":"passed"');
+    for (const conflict of [duplicate,escaped]) {
+      assert.match(await load(file(conflict),"invalid"),/重复字段/);
+      assert.equal(el("reportJump").hidden,true);
+    }
+    const quotedNote={...base,note:'{"status":"一个字符串中的 \\"status\\"","status":"包含括号 }"}'};
+    await load(file("\uFEFF"+JSON.stringify(quotedNote)),"passed");
     assert.match(await load(file(data.cases[0].trace),"invalid"),/轨迹/);
     assert.match(await load(file(base,"bad.txt"),"invalid"),/\.json/);
     assert.match(await load(file({...base,schema:"other"}),"invalid"),/版本/);
@@ -100,18 +133,114 @@ module.exports=function imports({el,snapshot,data,page}) {
     process.stdout.write("analysis controls OK: invalid, oversized, untrusted text, cancellation, stale reads, same-file retry\n");
   }
   async function archived() {
-    const arg=process.argv.find(value=>value.startsWith("--import-reports="));
-    if (!arg || page!=="index") return;
-    const dir=arg.slice("--import-reports=".length);
+    const dirs=process.argv.filter(value=>value.startsWith("--import-reports="))
+      .map(value=>value.slice("--import-reports=".length));
+    if (!dirs.length || page!=="index") return;
     let count=0;
-    for (const name of fs.readdirSync(dir).filter(name=>name.endsWith(".json"))) {
-      if (fs.existsSync("STOP_REQUESTED")) throw Error("report imports stopped");
-      const bytes=fs.readFileSync(path.join(dir,name));
-      await roundTrip(JSON.parse(bytes.toString("utf8")),new File([bytes],name,{type:"application/json"}),null);
-      count++;
+    for (const dir of dirs) {
+      const names=fs.readdirSync(dir).filter(name=>name.endsWith(".json"));
+      assert.ok(names.length);
+      for (const name of names) {
+        if (fs.existsSync("STOP_REQUESTED")) throw Error("report imports stopped");
+        const bytes=fs.readFileSync(path.join(dir,name));
+        await roundTrip(JSON.parse(bytes.toString("utf8")),new File([bytes],name,{type:"application/json"}),null);
+        count++;
+      }
     }
-    assert.ok(count);
     process.stdout.write("archived reports through independent picker: "+count+" OK\n");
   }
-  return {roundTrip,archived};
+  async function navigate() {
+    const jump=el("reportJump"),back=el("returnToReport"),context=el("reportContext");
+    const open=(label,status)=>load(examples.get(label),status);
+    function at(id,step,action,frame,role="") {
+      assert.equal(el("lab").hidden,false);
+      assert.equal(el("example").value,id);
+      assert.equal(el("tape").querySelector('[aria-pressed="true"]').dataset.t,String(step));
+      assert.equal(el("choices").querySelector('[aria-pressed="true"]').dataset.a,action);
+      assert.equal(el("scrub").value,String(frame));
+      assert.equal(el("play").getAttribute("aria-label"),"播放");
+      assert.equal(el("tracks").dataset.reference,role);
+      assert.equal(context.hidden,false);
+      assert.ok(el("reportFocus").textContent.includes(frame?"第 "+frame+" 帧":"起点"));
+      assert.ok(back.focused && context.scrolled);
+    }
+    const locate=i=>findings.children[i].children.find(node=>node.type==="button");
+    if (page==="manual") {
+      await open("two-failures","failed");
+      assert.equal(el("rules").hidden,false,"import should leave the active page unchanged");
+      const first=locate(0), second=locate(1);
+      assert.match(first.textContent,/第 5 帧/);
+      assert.match(second.textContent,/起点/);
+      first.click();
+      at("wrong",2,"N",5,"plan");
+      assert.match(el("state2").innerHTML,/<b>11<\/b>/);
+      back.click();
+      assert.ok(first.focused && first.scrolled);
+      assert.equal(context.hidden,true);
+      second.click();
+      at("wrong",2,"N",0,"plan");
+      assert.match(el("state2").innerHTML,/<b>16<\/b>/);
+      await open("other-fork","incomplete");
+      assert.equal(context.hidden,true);
+      const before=snapshot();
+      first.click();
+      assert.deepEqual(snapshot(),before,"a previous report button must be inert");
+      jump.click();
+      at("wrong",2,"S",2);
+      locate(0).click();
+      at("wrong",2,"N",2);
+      await open("timeline-failure","failed");
+      locate(0).click();
+      at("wrong",2,"N",1);
+      await open("replacement-failure","failed");
+      locate(0).click();
+      at("wrong",2,"N",2);
+      await open("wrong-frame","failed");
+      locate(0).click();
+      at("wrong",2,"N",5,"plan");
+      change("example","detour");
+      assert.equal(context.hidden,true);
+      assert.equal(el("tracks").dataset.reference,"");
+      await open("external","incomplete");
+      assert.equal(jump.hidden,true);
+      assert.ok(findings.children.every((_,i)=>!locate(i)));
+    }
+    if (page==="index") {
+      change("example","wrong");
+      el("play").click();
+      await open("learned-error","passed");
+      assert.equal(el("play").getAttribute("aria-label"),"暂停");
+      const before=snapshot();
+      const sample=data.cases.find(c=>c.id==="wrong");
+      let complete;
+      const files=[sample.trace,...data.selfCheck.wrong].map((tr,i)=>
+        file(JSON.stringify(tr,null,2)+"\n","trace-short-"+["original","suffix","plan"][i]+".json"));
+      const original=files[0].text.bind(files[0]);
+      files[0].text=()=>new Promise(resolve=>{complete=()=>resolve(original());});
+      const reviewing=el("reviewFiles").onchange({target:{files}});
+      assert.equal(el("reviewRows").getAttribute("aria-busy"),"true");
+      jump.click();
+      assert.deepEqual(snapshot(),before,"do not interrupt a file review");
+      assert.match(el("reportJumpNotice").textContent,/复核/);
+      files[0].text=original;
+      complete();
+      await reviewing;
+      assert.match(el("reviewStatus").textContent,/3 \/ 3 条重新载入一致/);
+      let finish;
+      const old=el("file").onchange({target:{files:[{size:1,text:()=>new Promise(resolve=>{finish=resolve;})}]}});
+      jump.click();
+      finish(JSON.stringify(data.cases[0].trace));
+      await old;
+      at("learned-error",7,"S",7);
+      assert.equal(el("reportJumpNotice").textContent,"");
+      back.click();
+      assert.ok(jump.focused);
+      jump.click();
+      el("closeAnalysis").click();
+      assert.equal(context.hidden,true);
+      assert.equal(jump.hidden,true);
+    }
+    if (!panel.hidden) el("closeAnalysis").click();
+  }
+  return {roundTrip,archived,navigate};
 };

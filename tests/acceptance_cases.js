@@ -17,7 +17,7 @@ function create({el,change,click,captureTrace,data,directory,page,run,setFault,d
   const picker=el("reviewFiles");
   const select=files=>picker.onchange({target:{files}});
   const asFile=(name,bytes)=>new File([bytes],name,{type:"application/json"});
-  const read=async label=>{
+  const read=async (label,exerciseJump=false)=>{
     const {name,blob}=download();
     assert.match(name,/^acceptance-\d{8}-\d{6}-\d{3}\.json$/);
     assert.equal(blob.type,"application/json;charset=utf-8");
@@ -41,7 +41,7 @@ function create({el,change,click,captureTrace,data,directory,page,run,setFault,d
       bytes=fs.readFileSync(target);
       assert.deepEqual(JSON.parse(bytes.toString("utf8")),report);
     }
-    await importer.roundTrip(report,asFile(name,bytes),label);
+    await importer.roundTrip(report,asFile(name,bytes),label,exerciseJump);
     return report;
   };
   async function initial() {
@@ -118,7 +118,7 @@ function create({el,change,click,captureTrace,data,directory,page,run,setFault,d
   }
 
   async function fork(sample,t,action,size) {
-    const report=await read();
+    const report=await read(null,true);
     const preset=t===sample.t && action===sample.alt;
     assert.equal(report.status,preset?"passed":"incomplete");
     assert.equal(report.selfCheck.matchesCurrent,preset);

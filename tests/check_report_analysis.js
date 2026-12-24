@@ -19,6 +19,11 @@ function verify(report,data) {
   assert.equal(result.review.snapshots,report.fileReview.snapshots ?? 0);
   assert.equal(result.findings.filter(f=>f.level==="failed").length,report.failures.length);
   assert.equal(result.findings.filter(f=>f.level==="warning").length,report.warnings.length);
+  const selection=report.selection;
+  if (data.cases.some(c=>c.id===selection.caseId)) {
+    assert.deepEqual(result.position,{caseId:selection.caseId,step:selection.step,action:selection.action,
+      frame:selection.step,role:null});
+  } else assert.equal(result.position,null);
   if (result.status==="passed") assert.equal(result.references,2);
   else assert.ok(result.findings.length);
   for (const issue of result.findings) {
@@ -30,6 +35,9 @@ function verify(report,data) {
       report.selection.caseId==="wrong" && report.failures.map(f=>f.step).join(",")==="5,0") {
     assert.ok(result.findings.some(f=>f.detail.includes("第 5 步") && f.detail.includes("left = 11")));
     assert.ok(result.findings.some(f=>f.detail.includes("第 0 步（起点）") && f.detail.includes("left = 16")));
+    assert.deepEqual(result.findings.filter(f=>f.level==="failed").map(f=>f.position),[
+      {caseId:"wrong",step:2,action:"N",frame:5,role:"plan"},
+      {caseId:"wrong",step:2,action:"N",frame:0,role:"plan"}]);
   }
   if (report.selfCheck.status==="not_run") assert.match(output,/一键离线自检/);
   if (report.fileReview.status==="not_run") assert.match(output,/复核下载文件/);
@@ -61,6 +69,17 @@ function checkCorruption(base,data) {
     r=>{r.selfCheck.items[1].message="第 1 步 · 向上改为向下";},
     r=>{r.selfCheck.items[1].message="第 2 步 · 向上 改为 向下 · 原动作复验一致";},
     r=>{r.selfCheck.items[0].message="时间轴未同步";},
+    r=>{r.selfCheck.items[0].message="11 帧同步失败";},
+    r=>{r.selfCheck.items[0].message+="，末帧并未停止";},
+    r=>{r.selfCheck.items[1].message="第 2 步 · 向下 改为 向上 · 无效耗时 · 原动作复验一致";},
+    r=>{r.selfCheck.items[1].message="第 2 步 · 向下 改为 向上 · 替换失败 · 原动作复验一致";},
+    r=>{r.selfCheck.items[2].message="卡门 · 8 步 · 9 个快照不一致 · trace-short-original.json 回读一致";},
+    r=>{r.selfCheck.items[5].message="已拒绝第 2 步正确文件";},
+    r=>{r.selfCheck.summary="6 / 6 项通过 · 3 条轨迹，29 个快照不一致";},
+    r=>{r.selfCheck.summary+="，其实只有 2 项通过";},
+    r=>{r.fileReview.summary="3 / 3 项通过 · 29 个快照 · 3 / 3 份字节一致";},
+    r=>{r.fileReview.summary+="，重载失败";},
+    r=>{r.browser.name="Unknown";},
     r=>{r.selfCheck.items[5].message="未能识别被改写的快照";},
     r=>{r.selfCheck.items[2].message=r.selfCheck.items[2].message.replace("original","suffix");},
     r=>{r.selfCheck.items[0].snapshots=29;},
@@ -97,6 +116,8 @@ function checkCorruption(base,data) {
   for (const edit of wrong) {
     const result=analyze(change(edit),data,W);
     assert.equal(result.status,"inconsistent",String(edit));
+    assert.equal(result.position,null);
+    assert.ok(!result.findings.some(f=>f.position));
     assert.ok(result.findings.some(f=>f.level==="inconsistent" && f.advice),String(edit));
   }
   for (const invalid of [null,[],{},base.selection,change(r=>{r.schema="future/3";}),
@@ -110,10 +131,20 @@ function checkCorruption(base,data) {
   }
   const missing=analyze(base,{...data,cases:[]},W);
   assert.equal(missing.status,"unverified");
+  assert.equal(missing.position,null);
   assert.equal(missing.references,0);
   assert.equal(analyze(change(r=>{r.selfCheck.items.pop();}),data,W).derived,"incomplete");
   assert.equal(analyze(change(r=>{r.fileReview.files.pop();}),data,W).derived,"incomplete");
   assert.equal(analyze(change(r=>{r.protocol="https:";}),data,W).status,"unverified");
+  const future=analyze(change(r=>{r.appVersion="999";}),data,W);
+  assert.equal(future.status,"unverified");
+  assert.equal(future.position,null);
+  assert.ok(future.findings.some(f=>f.level==="unverified" && f.detail.includes("999")));
+  const contradictoryText=analyze(change(r=>{r.selfCheck.items[0].message="11 帧同步失败";}),data,W);
+  assert.equal(contradictoryText.self.rows[0].status,"inconsistent");
+  assert.equal(contradictoryText.self.rows[1].status,"passed");
+  assert.equal(contradictoryText.self.conflicting,true);
+  assert.equal(contradictoryText.review.conflicting,false);
   const altered=change(r=>{
     const item=r.selfCheck.items[0];
     item.status="failed"; item.frame=0; item.message="未跳到第 0 帧";
@@ -122,6 +153,29 @@ function checkCorruption(base,data) {
   assert.equal(contradicted.status,"inconsistent");
   assert.equal(contradicted.derived,"failed");
   assert.ok(contradicted.findings.some(f=>f.level==="failed" && f.detail.includes("第 0 帧")));
+  assert.ok(!contradicted.findings.some(f=>f.position));
+  const failed=structuredClone(altered);
+  const c=failed.selfCheck;
+  c.passed=5;
+  c.status=failed.status="failed";
+  c.summary="5 / 6 项通过，请查看失败项";
+  const failureAt=frame=>{
+    c.items[0].frame=frame;
+    c.items[0].message="未跳到第 "+frame+" 帧";
+    failed.failures=[{source:"selfCheck",...c.items[0]}];
+    return analyze(failed,data,W);
+  };
+  const origin=failureAt(0);
+  assert.equal(origin.status,"failed");
+  assert.deepEqual(origin.findings[0].position,{caseId:"wrong",step:2,action:"N",frame:0,role:null});
+  assert.equal(failureAt(10).findings[0].position.frame,10);
+  assert.ok(!failureAt(11).findings.some(f=>f.position),"do not clamp out-of-range diagnostics");
+  const elsewhere=failureAt(1);
+  failed.selection.action="W";
+  c.matchesCurrent=failed.fileReview.matchesCurrent=false;
+  const stale=analyze(failed,data,W);
+  assert.equal(stale.position.action,"W");
+  assert.deepEqual(stale.findings.find(f=>f.level==="failed").position,elsewhere.findings[0].position);
   return wrong.length;
 }
 

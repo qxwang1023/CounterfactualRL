@@ -64,6 +64,18 @@ nav a[aria-current]::after { content: ""; height: 3px; background: var(--slate);
 .warn { color: #825109 }
 #analysisMeta:not(:empty) { margin-top: 6px }
 #analysisSummary { color: var(--ink); margin-top: 4px }
+#reportActions, #reportContext { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px }
+#reportActions { margin-top: 10px }
+#reportJumpNotice:not(:empty) { margin-top: 8px }
+#reportJump, #analysisFindings button, #returnToReport { justify-self: start; color: var(--teal);
+  min-height: 36px; font-size: 13px; padding: 6px 12px; border-color: #b3d7cb; scroll-margin: 16px }
+#reportJump { color: white; background: var(--teal); border-color: var(--teal) }
+#reportJump:hover { background: #09594d }
+#reportContext { padding: 11px 16px; margin-bottom: 10px; border-left: 3px solid var(--teal);
+  border-radius: 6px; background: #eef8f5; scroll-margin-top: 14px; font-size: 14px }
+#reportFocus { flex: 1 1 240px; color: var(--ink); overflow-wrap: anywhere }
+#tracks[data-reference="original"] .original, #tracks[data-reference="suffix"] .suffix,
+#tracks[data-reference="plan"] .plan { box-shadow: inset 0 0 0 2px var(--teal); border-radius: 10px }
 #analysisPanel h3 { font-size: 15px; margin-bottom: 3px }
 #analysisPanel ol { list-style: none; margin-top: 8px; padding: 0 }
 #analysisPanel li span { color: var(--muted); font-size: 13px }
@@ -71,7 +83,8 @@ nav a[aria-current]::after { content: ""; height: 3px; background: var(--slate);
 #analysisFindings { display: grid; gap: 8px }
 #analysisFindings li { display: grid; gap: 2px; border-left: 3px solid currentColor;
   border-radius: 5px; padding: 8px 12px }
-#analysisFindings li span:last-child { color: var(--ink) }
+#analysisFindings li span:last-of-type { color: var(--ink) }
+#analysisFindings button { margin-top: 5px }
 .analysis-columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 28px;
   margin: 16px 0 10px; padding-top: 12px; border-top: 1px solid var(--line) }
 .analysis-columns li { display: grid; grid-template-columns: 4em minmax(0,1fr); gap: 1px 7px;
