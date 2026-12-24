@@ -10,6 +10,8 @@ On three deterministic key maps, one-step branching beat uniform replay by **0.0
 
 Double-click [report/index.html](report/index.html) on a local copy. The Chinese interface embeds the data, maps, scripts and diagrams. It needs no server, network, external font or build step. To start from source, use Python 3.10 or newer. The tested interpreter was Python 3.14.6 on Windows.
 
+**Save an acceptance report.** Run **一键离线自检**, review the three downloads as described below, then click **导出验收报告**. Look for `acceptance-*.json` in Edge downloads. The report includes the browser version, individual results and failure details. Exporting preserves the latest attempt of each check without rerunning it. Save failures before retrying or refreshing.
+
 To check real downloads in Edge, save the original, suffix and plan from the same decision. Keep the example, decision and replacement action selected. Click **复核下载文件** and use Ctrl to select all three JSON files in any order. The page checks every snapshot, reloads each file in isolated replay controls and compares the re-exported bytes. The opening case has 29 snapshots. An amber result means the data matches but the file bytes changed. Your current replay stays in place.
 
 Click **一键离线自检** in the top bar. For the opening example, expect **6 / 6 项通过 · 3 条轨迹，29 个快照一致**. This checks the timeline, action replacement, each of the three JSON round trips and rejection of a damaged snapshot. Choose another built-in example to check its preset intervention. When viewing a custom import, the check uses the page's default example. It leaves the current replay alone.
@@ -164,7 +166,7 @@ node --single-threaded tests/check_bindings.js
 
 The last two commands require Node.js. The recovery check intentionally exits one disposable worker, then checks both results against clean execution, excluding elapsed time. The single-cell command uses the supplied run number and original scientific code. The full release check expects the supplied data and verifies the local links, plot markup, offline documents, CSV rows, source digests and raw records. The JavaScript checks cover the state machine and control handlers using test doubles.
 
-Add `--review-all` to the Node control test to exercise each decision and all seven actions in every available example. [Browser acceptance](docs/browser-acceptance.md) describes how to repeat the file checks in Edge. Version 010 was tested with the replay handlers and disk fixtures. Browser automation could not interact with `file://`, so native downloads and the multi-file picker remain unverified in Edge.
+Add `--review-all` to the Node control test to check files and reports for every decision and all seven actions. Run `node --single-threaded tests/check_acceptance.js` to exercise version detection with restricted browser information. [Browser acceptance](docs/browser-acceptance.md) covers the Edge steps and JSON fields. Version 011 was tested with the replay handlers, synthetic browser metadata and disk fixtures. Browser automation could not interact with `file://`, so native downloads, the picker and the version returned by Edge remain unverified.
 
 To check three exported files independently, pass them in original, suffix and plan order. For the opening case use the default step 2 and north. For the learned C1 failure, add `--step 7 --action S`. The verifier checks the actions, seed and every state against a fresh Python replay. The Node test can save separate test fixtures under `.local/` with `--save-traces`.
 

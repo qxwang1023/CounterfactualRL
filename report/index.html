@@ -37,7 +37,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .skip:focus { background: white; padding: 5px 20px; position: fixed; top: 10px; left: 10px; z-index: 4 }
 .wrap { width: min(1192px, 94%); margin-inline: auto }
 .topbar { background: white; border-bottom: 1px solid var(--line) }
-.head { display: flex; align-items: center; gap: clamp(16px,3vw,48px); min-height: 68px }
+.head { display: flex; align-items: center; gap: clamp(12px,2vw,24px); min-height: 68px }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 20px;
   font-weight: 730; letter-spacing: -.65px; color: var(--ink); line-height: 1.15 }
 nav { display: flex; gap: clamp(15px,2.5vw,36px); align-self: stretch }
@@ -46,9 +46,14 @@ nav a { color: var(--muted); position: relative; font-size: 15px; font-weight: 6
 nav a[aria-current], nav a:hover { color: var(--ink) }
 nav a[aria-current]::after { content: ""; height: 3px; background: var(--slate);
   border-radius: 3px 3px 0 0; position: absolute; left: 0; right: 0; bottom: 0 }
-.tools { margin-left: auto; display: flex; gap: 8px }
+.tools { margin-left: auto; display: flex; gap: 6px }
 .tools button, .subtle { font-size: 14px; color: var(--slate) }
+.tools button { font-size: 13px; padding-inline: 9px }
 #selfCheck, #reviewDownloads { color: var(--teal) }
+#exportAcceptance { color: var(--teal); background: #eef8f5; border-color: #b3d7cb }
+#exportAcceptance:hover { background: #def1eb; border-color: var(--teal) }
+#acceptanceNotice:not(:empty) { margin-top: 12px; padding: 10px 14px; font-size: 14px;
+  background: var(--paper); border-left: 3px solid currentColor; border-radius: 6px; overflow-wrap: anywhere }
 #selfCheck[aria-disabled="true"] { cursor: progress }
 .check-panel { margin-top: 16px; padding: 14px 20px; border: 1px solid var(--line);
   border-radius: 12px; background: var(--paper); font-size: 14px; overflow-wrap: anywhere }
@@ -216,8 +221,6 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
 #atlas span { display: inline-flex; gap: 5px; align-items: center; font-size: 13px }
 #atlas svg { width: 34px; height: 34px; background: #edf3f9; border-radius: 6px }
 @media (max-width: 1020px) {
-  .head { gap: 22px }
-  .tools button { font-size: 13px; padding-inline: 9px }
   .track-heading { gap: 4px }
   .track-heading h2 { font-size: 15px }
   .track-heading .status { font-size: 12px; padding: 2px 6px }
@@ -227,12 +230,12 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   .decision { gap: 16px }
   .guide { gap: 24px; padding: 22px }
 }
-@media (max-width: 1140px) {
+@media (max-width: 1220px) {
   .head { flex-wrap: wrap; gap: 0; padding-top: 10px }
   nav { order: 3; width: 100%; height: 46px; gap: 24px }
   nav a { font-size: 14px }
 }
-@media (max-width: 760px) {
+@media (max-width: 870px) {
   .tools [data-icon] { display: none }
 }
 @media (max-width: 860px) {
@@ -323,12 +326,16 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   footer { flex-wrap: wrap; gap: 4px; margin-top: 26px; font-size: 12px }
   #failure:not(:empty) { padding: 16px }
 }
-@media (max-width: 560px) {
+@media (max-width: 740px) {
   .tools { flex-basis: 100%; margin-top: 8px }
   .tools button { flex-grow: 1 }
 }
+@media (max-width: 505px) {
+  .tools { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)) }
+  .tools button { grid-column: span 2; padding-inline: 4px }
+  #load, #save { grid-column: span 3 }
+}
 @media (max-width: 410px) {
-  .tools { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)) }
   /* Keep the scrubber still when an earlier track stops and its caption wraps. */
   .live-step { display: flex; align-items: center; line-height: 1.35; min-height: 2.7em;
     text-wrap: balance }
@@ -389,6 +396,11 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
       </button>
       <span class="sr" id="reviewHelp">一次选中当前分叉导出的原轨迹、照旧回放和重新规划三个 JSON 文件，顺序不限。</span>
       <input id="reviewFiles" type="file" accept=".json,application/json" multiple hidden aria-label="选择三条轨迹的 JSON 文件">
+      <button id="exportAcceptance" type="button" aria-describedby="acceptanceHelp"
+              title="保存本页最近一次自检、文件复核、浏览器版本和失败详情为 JSON">
+        <span data-icon="report"></span>导出验收报告
+      </button>
+      <span class="sr" id="acceptanceHelp">下载本页最近一次自检与文件复核结果，含浏览器版本和失败详情。未运行的检查会单独标明。</span>
       <button id="load" type="button"><span data-icon="upload"></span>载入轨迹</button>
       <input id="file" type="file" accept=".json,application/json" hidden>
       <button id="save" type="button"><span data-icon="download"></span>导出原轨迹</button>
@@ -396,6 +408,7 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   </div>
 </header>
 <main id="main" class="wrap">
+  <p id="acceptanceNotice" role="status" aria-live="polite" aria-atomic="true"></p>
   <section id="reviewPanel" class="check-panel" aria-labelledby="reviewTitle" hidden>
     <div class="check-heading">
       <h2 id="reviewTitle">下载文件复核</h2>
@@ -569,6 +582,8 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
         <p>曲线面积按梯形积分并除以预算上限。固定评估随机带用于配对对照。95% 区间按训练种子重采样 5,000 次。区间跨零意味着尚不能区分。地图间没有共享表示，结果不能说明未见地图上的表现。确定性分支只描述模拟器内的干预效果，不支持现实因果推断。</p>
       </section>
       <section><h2>本地文件</h2>
+        <p>完成自检和三份下载文件复核后，点击“导出验收报告”保存一份 JSON。报告记录浏览器版本、两项检查各自最近一次的案例、分叉和失败详情。收起面板不会丢失已完成的结果。未运行、仍在运行或分叉不同都会标出。刷新或关闭页面前请先导出。</p>
+        <p>报告保留标准轨迹文件名，自定义文件名按选择序号替代。不会写入本机路径、原始文件内容或完整浏览器标识。页面不会上传报告。</p>
         <p>要复核真实下载，请保留当前案例、分叉步和替代动作，先分别导出原轨迹、照旧回放、重新规划。点击顶部的“复核下载文件”，按住 Ctrl 一次选中三个 JSON，顺序不限。页面会在本机逐步重放并重新载入每个文件，再比较导出的字节。复核不会改变当前回放。</p>
         <p>点击顶部的“一键离线自检”，可核对时间轴、替代动作和三条轨迹。自检使用所选内置案例的预设分叉。正在查看外部轨迹时，使用本页的默认案例。每条轨迹都要与预先计算的快照一致，重新载入再导出后还要逐字节相同。</p>
         <p>顶部可导出原轨迹。宽屏下可从各地图标题旁下载分支，窄屏下可在分叉说明下方导出照旧回放或重新规划。重新载入时会按动作重算并核对全部快照，只接受当前版本和内置地图。导入的轨迹不包含策略参数。如无法匹配原有案例，将使用同图的参考策略并明确标注。文件仅在浏览器本地解析。</p>
@@ -718,6 +733,9 @@ const KeyWorld = (() => {
     return keys.length === Object.keys(b).length &&
       keys.every(k => Object.prototype.hasOwnProperty.call(b,k) && same(a[k],b[k]));
   }
+  function differingFields(expected,actual) {
+    return Object.keys(expected).filter(key=>!same(expected[key],actual?.[key]));
+  }
   async function readFile(file) {
     if (file.size>131072) throw Error("文件超过 128 KiB，请选择单条轨迹");
     let text;
@@ -739,7 +757,11 @@ const KeyWorld = (() => {
     if (!Array.isArray(input.states) || input.states.length!==trace.states.length)
       throw Error("快照数量不符，含起点应有 "+trace.states.length+" 个快照");
     const mismatch=trace.states.findIndex((s,n)=>!same(s,input.states[n]));
-    if (mismatch!==-1) throw Error("快照与重放结果不符，首处差异在第 "+mismatch+" 步");
+    if (mismatch!==-1) {
+      const fields=differingFields(trace.states[mismatch],input.states[mismatch]);
+      throw Object.assign(Error("快照与重放结果不符，首处差异在第 "+mismatch+" 步"),
+        {step:mismatch,fields});
+    }
     if (!same(exportTrace(trace),input)) throw Error("轨迹包含不支持的字段");
     return trace;
   }
@@ -832,7 +854,7 @@ const KeyWorld = (() => {
     return {decision:diagnose(tr,graph)[t-1], candidates};
   }
   return {actions, version, initial, step, Graph, play, exportTrace, readFile, restore, diagnose,
-          branch, policy, continuation, compare, same, stateKey};
+          branch, policy, continuation, compare, same, differingFields, stateKey};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = KeyWorld;
 </script>
@@ -848,6 +870,7 @@ const LabArt = (() => {
     download:"M4 16v4h16v-4M12 4v12m-5-5 5 5 5-5",
     verify:"M12 2 4 5v6c0 5 3 8 8 11 5-3 8-6 8-11V5zM8 12l3 3 5-6",
     files:"M6 17H4V3h11v2M8 7h8l4 4v10H8zM16 7v4h4M11 15l2 2 4-4",
+    report:"M14 3H5v18h14V8l-5-5v5h5M8 12h8M8 16h5",
     prev:"M5 5v14M19 5l-10 7 10 7z", next:"M19 5v14M5 5l10 7-10 7z",
     reset:"M3 10a9 9 0 1 1 1 7M3 4v6h6",
     play:"M6 4l13 8-13 8z", pause:"M7 5v14m10-14v14", close:"M6 6l12 12M6 18 18 6"
@@ -1097,7 +1120,7 @@ const LabSelfCheck = (() => {
   const kinds=["original","suffix","plan"];
   const labels=["原轨迹","照旧回放","重新规划"];
   const outcomes={jammed:"卡门",won:"成功",timeout:"超时",live:"未完成"};
-  const requireCheck=(ok,reason)=>{ if (!ok) throw Error(reason); };
+  const requireCheck=(ok,reason,info)=>{ if (!ok) throw Object.assign(Error(reason),info); };
 
   async function equalBytes(first,second) {
     if (first.size!==second.size) return false;
@@ -1142,7 +1165,7 @@ const LabSelfCheck = (() => {
       const pose="第 "+(s.y+1)+" 行第 "+(s.x+1)+" 列，钥匙 "+(s.key||"无")+"，门"+door+"，剩 "+s.left+" 步";
       const map=$("map"+i).querySelector("svg")?.getAttribute("aria-label");
       requireCheck($("live"+i).textContent.startsWith(step+" · ") && map?.includes(pose),
-        label+"在第 "+frame+" 帧未同步");
+        label+"在第 "+frame+" 帧未同步",{frame});
     }
     function capture(i,compact=false) {
       captured=null;
@@ -1173,12 +1196,12 @@ const LabSelfCheck = (() => {
       requireCheck($("example").value===(match?.id ?? "import"),"载入后未切换到预期案例");
       const loaded=Number($("scrub").value);
       requireCheck(loaded===expectedStep && selected("tape")?.t===String(expectedStep),
-        "载入后应定位到第 "+expectedStep+" 步");
+        "载入后应定位到第 "+expectedStep+" 步",{step:expectedStep,observedStep:loaded});
       if (match) requireCheck(selected("choices")?.a===match.alt,"载入后未恢复案例的预设替代动作");
       checkTrack(tr,0,loaded,"载入的轨迹");
       for (let frame=0; frame<tr.states.length; frame++) {
         input("scrub",frame,"input");
-        requireCheck($("counter").textContent.startsWith(frame+" / "),"重新载入后第 "+frame+" 帧进度不符");
+        requireCheck($("counter").textContent.startsWith(frame+" / "),"重新载入后第 "+frame+" 帧进度不符",{frame});
         checkTrack(tr,0,frame,"载入的轨迹");
       }
       const outcome=outcomes[tr.states[tr.actions.length].status]+" · "+tr.actions.length+" 步";
@@ -1201,11 +1224,11 @@ const LabSelfCheck = (() => {
     const {$,replay,selected,click,input,checkTrack,capture}=box;
     function checkFrame(frame) {
       requireCheck($("scrub").value===String(frame) && $("scrub").max===String(end) &&
-        $("counter").textContent===frame+" / "+end+" 步","进度不符，应为第 "+frame+" 步");
+        $("counter").textContent===frame+" / "+end+" 步","进度不符，应为第 "+frame+" 步",{frame});
       requireCheck($("next").disabled===(frame===end) && $("back").disabled===(frame===0),
-        "单步按钮在第 "+frame+" 步的状态不符");
+        "单步按钮在第 "+frame+" 步的状态不符",{frame});
       requireCheck(selected("tape")?.t===String(t) && selected("choices")?.a===alt,
-        "移动时间轴改变了分叉步或替代动作");
+        "移动时间轴改变了分叉步或替代动作",{frame,step:t});
       expected.forEach((tr,i)=>checkTrack(tr,i,frame));
     }
 
@@ -1233,17 +1256,17 @@ const LabSelfCheck = (() => {
     async function replace() {
       const original=trace.actions[t-1], other=t===1 ? 2 : 1;
       click("tape",'[data-t="'+other+'"]');
-      requireCheck(selected("tape")?.t===String(other),"未切换分叉步");
+      requireCheck(selected("tape")?.t===String(other),"未切换分叉步",{step:other});
       click("tape",'[data-t="'+t+'"]');
       click("choices",'[data-a="'+original+'"]');
       requireCheck(selected("choices")?.a===original && $("divergence").textContent==="照旧轨迹完全相同",
-        "无法恢复原动作");
+        "无法恢复原动作",{step:t});
       await sameBytes(capture(0),capture(1));
       click("choices",'[data-a="'+alt+'"]');
       checkFrame(t);
       const suffix=JSON.parse(await capture(1).text());
       requireCheck(suffix.actions[t-1]===alt && W.same(suffix.states.slice(0,t),trace.states.slice(0,t)) &&
-        W.same(suffix.states[t],expected[1].states[t]),"替换前的共同前缀或替换后的状态不符");
+        W.same(suffix.states[t],expected[1].states[t]),"替换前的共同前缀或替换后的状态不符",{step:t});
       return "第 "+t+" 步 · "+$("replacement").textContent+" · 原动作复验一致";
     }
     function memoryFile(blob,name) {
@@ -1255,7 +1278,10 @@ const LabSelfCheck = (() => {
       await sameBytes(blob,capture(i,true));
       const parsed=JSON.parse(await blob.text());
       const mismatch=tr.states.findIndex((s,n)=>!W.same(s,parsed?.states?.[n]));
-      requireCheck(mismatch===-1,"第 "+mismatch+" 步快照与 Python 基准不符 · "+name);
+      if (mismatch!==-1) {
+        const fields=W.differingFields(tr.states[mismatch],parsed?.states?.[mismatch]);
+        throw Object.assign(Error("第 "+mismatch+" 步快照与 Python 基准不符 · "+name),{step:mismatch,fields});
+      }
       requireCheck(W.same(parsed,tr),"导出的地图、种子、动作或格式与基准不符 · "+name);
       const {outcome,exact}=await box.verifyReload(memoryFile(blob,name),tr);
       requireCheck(exact,"两次导出内容不一致");
@@ -1270,20 +1296,22 @@ const LabSelfCheck = (() => {
       await sameBytes(before,capture(0));
       return "已拒绝第 "+t+" 步剩余步数错误的文件，保留原轨迹";
     }
-    const tasks=[["时间轴",timeline],["动作替换",replace],
-      ...labels.map((label,i)=>[label,()=>roundTrip(i)]),["异常文件",rejectCorrupt]];
-    return tasks.map(([title,check])=>[title,async()=>{
+    const tasks=[["timeline","时间轴",timeline],["replacement","动作替换",replace],
+      ...labels.map((label,i)=>[kinds[i],label,()=>roundTrip(i)]),["corrupt","异常文件",rejectCorrupt]];
+    return tasks.map(([id,title,check])=>[id,title,async()=>{
       replay.chooseCase(sample.id);
       try { return await check(); }
       finally { replay.pause(); }
     }]);
   }
 
-  function setup(document,data,W,mount) {
+  function setup(document,data,W,mount,acceptance) {
     const $=id=>document.getElementById(id);
     const button=$("selfCheck"), panel=$("checkPanel"), rows=$("checkRows"), status=$("checkStatus");
     let running=false;
-    function result(title,passed,message) {
+    function result(attempt,id,title,passed,details) {
+      const {message}=details;
+      attempt.items.push({id,title,status:passed?"passed":"failed",...details});
       const li=document.createElement("li");
       li.className=passed?"ok":"bad";
       for (const [tag,text] of [["b",passed?"通过":"失败"],["strong",title],["span",message]]) {
@@ -1308,30 +1336,37 @@ const LabSelfCheck = (() => {
       rows.setAttribute("aria-busy","true");
       status.className="";
       status.textContent="正在自检…";
+      const current=data.cases.find(c=>c.id===$("example").value);
+      const sample=current || data.cases.find(c=>c.id===data.initial);
+      const attempt=acceptance.begin("selfCheck",{example:sample,t:sample.t,alt:sample.alt},
+        {source:current?"preset":"default",passed:0,total:6,snapshots:0,items:[]});
       try {
-        const current=data.cases.find(c=>c.id===$("example").value);
-        const sample=current || data.cases.find(c=>c.id===data.initial);
         const mode=document.location?.protocol==="file:" ? "本地文件 · " : "";
         $("checkCase").textContent=mode+(current?"内置案例":"默认案例")+" · "+sample.name+
           " · 预设分叉第 "+sample.t+" 步";
         const tasks=trial(document,data,W,mount,sample);
-        let passed=0;
-        for (const [title,check] of tasks) {
+        const traces=[sample.trace,...data.selfCheck[sample.id]];
+        for (const [id,title,check] of tasks) {
           try {
-            result(title,true,await check());
-            passed++;
-          } catch (error) { result(title,false,error.message); }
+            const details={message:await check()};
+            if (kinds.includes(id)) {
+              details.snapshots=traces[kinds.indexOf(id)].states.length;
+              attempt.snapshots+=details.snapshots;
+            }
+            result(attempt,id,title,true,details);
+            attempt.passed++;
+          } catch (error) { result(attempt,id,title,false,acceptance.detail(error)); }
         }
-        const ok=passed===tasks.length;
+        const ok=attempt.passed===tasks.length;
         status.className=ok?"ok":"bad";
-        const snapshots=[sample.trace,...data.selfCheck[sample.id]].reduce((n,tr)=>n+tr.states.length,0);
-        status.textContent=passed+" / "+tasks.length+" 项通过"+
-          (ok?" · 3 条轨迹，"+snapshots+" 个快照一致":"，请查看失败项");
+        status.textContent=attempt.passed+" / "+tasks.length+" 项通过"+
+          (ok?" · 3 条轨迹，"+attempt.snapshots+" 个快照一致":"，请查看失败项");
       } catch (error) {
-        result("初始化",false,error.message);
+        result(attempt,"init","初始化",false,acceptance.detail(error));
         status.className="bad";
         status.textContent="自检未完成，请刷新页面后重试";
       } finally {
+        acceptance.finish(attempt,attempt.passed===attempt.total?"passed":"failed",status.textContent);
         rows.setAttribute("aria-busy","false");
         button.removeAttribute("aria-disabled");
         running=false;
@@ -1361,11 +1396,17 @@ const LabFileReview = (() => {
   // Names disambiguate genuinely identical trajectories, but never substitute for replay.
   async function inspect(row,expected,layout,data,W) {
     const {file}=row;
-    const hint=/^trace-(short|medium|long)-(original|suffix|plan)(?:\s*\(\d+\))*\.json$/i.exec(file.name);
+    const hint=/^trace-(short|medium|long)-(original|suffix|plan)(?: *\(\d+\))*\.json$/i.exec(file.name);
+    row.standardName=Boolean(hint);
+    row.stage="read";
     if (hint) row.role=kinds.indexOf(hint[2].toLowerCase());
     if (!/\.json$/i.test(file.name)) throw Error("请选择扩展名为 .json 的轨迹");
     const input=await W.readFile(file);
-    W.restore(input,data.maps);
+    row.stage="replay";
+    const restored=W.restore(input,data.maps);
+    row.actionCount=restored.actions.length;
+    row.outcomeCode=restored.outcome;
+    row.stage="match";
     if (!W.same(input.board,expected[0].board)) throw Error("地图与当前案例不符");
     if (input.seed!==expected[0].seed) throw Error("种子与当前案例不符");
     const matches=[0,1,2].filter(i=>W.same(input,expected[i]));
@@ -1374,8 +1415,10 @@ const LabFileReview = (() => {
       if (matches.length) throw Error("文件名与内容不符，内容属于"+matches.map(i=>labels[i]).join("或"));
       const actions=expected[row.role].actions;
       const index=actions.findIndex((a,i)=>a!==input.actions[i]);
-      if (index!==-1 || input.actions.length!==actions.length)
-        throw Error("与当前"+labels[row.role]+"不符，动作从第 "+((index===-1?actions.length:index)+1)+" 步开始不同");
+      if (index!==-1 || input.actions.length!==actions.length) {
+        const step=(index===-1?actions.length:index)+1;
+        throw Object.assign(Error("与当前"+labels[row.role]+"不符，动作从第 "+step+" 步开始不同"),{step});
+      }
     }
     if (!matches.length) throw Error("轨迹不属于当前案例和分叉，请核对步号与替代动作");
     if (matches.length===1) row.role=matches[0];
@@ -1388,23 +1431,36 @@ const LabFileReview = (() => {
       if (row.error || row.role!==undefined) continue;
       const free=row.matches.filter(i=>!claimed(i).length);
       if (free.length===1) row.role=free[0];
-      else row.error="多条轨迹内容相同，无法区分。请保留原下载文件名";
+      else row.error={message:"多条轨迹内容相同，无法区分。请保留原下载文件名"};
     }
     labels.forEach((label,i)=>{
       const group=claimed(i);
-      if (group.length>1) for (const row of group) row.error="重复选择了"+label+"，每类只需一份";
+      if (group.length>1) for (const row of group) row.error={message:"重复选择了"+label+"，每类只需一份"};
     });
     rows.sort((a,b)=>(a.role??3)-(b.role??3));
   }
 
-  function setup(document,data,W,createReplay) {
+  // Only whitelisted metadata survives the read. Never retain the File or its parsed contents.
+  function fileRecord(row) {
+    const {file,selectionIndex,standardName,error}=row;
+    return {selectionIndex,role:kinds[row.role] || "unknown",
+      name:standardName?file.name:"file-"+selectionIndex,nameRedacted:!standardName,sizeBytes:file.size,
+      status:error?"failed":row.exact?"passed":"warning",
+      actionCount:row.actionCount ?? null,outcome:row.outcomeCode ?? null,snapshots:row.snapshots ?? 0,
+      reload:!error?"passed":row.stage==="reload"?"failed":"not_run",
+      byteIdentical:row.exact ?? null,...(error?{stage:row.stage,error}:{})};
+  }
+
+  function setup(document,data,W,createReplay,acceptance) {
     const $=id=>document.getElementById(id);
     const button=$("reviewDownloads"), picker=$("reviewFiles"), panel=$("reviewPanel");
     const list=$("reviewRows"), status=$("reviewStatus"), note=$("reviewNote");
-    let generation=0, selection;
+    let generation=0, selection, pending;
 
     function clear() {
       generation++;
+      if (pending?.status==="running") acceptance.finish(pending,"cancelled","复核完成前已收起面板或切换分叉");
+      pending=null;
       panel.hidden=true;
       button.setAttribute("aria-expanded","false");
       list.setAttribute("aria-busy","false");
@@ -1416,7 +1472,7 @@ const LabFileReview = (() => {
       const li=document.createElement("li");
       const state=row.error?"失败":row.exact?"通过":"注意";
       li.className=row.error?"bad":row.exact?"ok":"warn";
-      const text=row.error || row.outcome+" · "+row.snapshots+" 个快照 · 重新载入一致 · "+
+      const text=row.error?.message || row.outcome+" · "+row.snapshots+" 个快照 · 重新载入一致 · "+
         (row.exact?"字节一致":"导出字节不同");
       for (const [tag,value] of [["b",state],["strong",labels[row.role]||"未识别"],
                                  ["span",row.file.name+" · "+text]]) {
@@ -1448,10 +1504,13 @@ const LabFileReview = (() => {
       if (!chosen?.length) return;
       const count=chosen.length;
       // FileList is live. Retain the File objects before clearing for a same-file retry.
-      const rows=count===3?Array.from(chosen,file=>({file})):[];
+      const rows=count===3?Array.from(chosen,(file,i)=>({file,selectionIndex:i+1})):[];
       picker.value="";
       const ticket=++generation;
       const target=selection;
+      const attempt=acceptance.begin("fileReview",target,{source:"selected_files",selectedCount:count,
+        reloaded:0,byteMatches:0,snapshots:0,files:[]});
+      pending=attempt;
       panel.hidden=false;
       button.setAttribute("aria-expanded","true");
       list.replaceChildren();
@@ -1466,13 +1525,14 @@ const LabFileReview = (() => {
         const expected=reference(W,data,target);
         for (const row of rows) {
           try { await inspect(row,expected,example.layout,data,W); }
-          catch (error) { row.error=error.message; }
+          catch (error) { row.error=acceptance.detail(error); }
           if (ticket!==generation) return;
         }
         assignRoles(rows);
         let box;
         for (const row of rows) {
           if (!row.error) {
+            row.stage="reload";
             try {
               if (!box) {
                 box=createReplay(example.layout);
@@ -1481,19 +1541,34 @@ const LabFileReview = (() => {
               const trace=expected[row.role];
               const result=await box.verifyReload(row.file,trace);
               Object.assign(row,result,{snapshots:trace.states.length});
-            } catch (error) { row.error="重新载入复核失败 · "+error.message; }
+            } catch (error) {
+              row.error=acceptance.detail(error);
+              row.error.message="重新载入复核失败 · "+row.error.message;
+            }
           }
           if (ticket!==generation) return;
+          attempt.files.push(fileRecord(row));
+          if (!row.error) {
+            attempt.reloaded++;
+            attempt.snapshots+=row.snapshots;
+            if (row.exact) attempt.byteMatches++;
+          }
           show(row);
         }
         summarize(rows);
       } catch (error) {
         if (ticket!==generation) return;
         status.className="bad";
-        status.textContent=error.message;
+        attempt.error=acceptance.detail(error);
+        status.textContent=attempt.error.message;
         note.textContent=help;
       } finally {
-        if (ticket===generation) list.setAttribute("aria-busy","false");
+        if (ticket===generation) {
+          const state=attempt.error || attempt.reloaded!==3?"failed":attempt.byteMatches===3?"passed":"warning";
+          acceptance.finish(attempt,state,status.textContent);
+          pending=null;
+          list.setAttribute("aria-busy","false");
+        }
       }
     };
     return target=>{
@@ -1505,6 +1580,141 @@ const LabFileReview = (() => {
   return {setup};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports=LabFileReview;
+
+/* One local JSON download. Keep the latest attempt of each kind, independent of panel visibility. */
+"use strict";
+const LabAcceptance = (() => {
+  const states={not_run:"未运行",running:"进行中",passed:"通过",failed:"失败",
+    warning:"字节差异",cancelled:"已中断"};
+  const stamp=()=>new Date().toISOString();
+
+  function optional(read,fallback) {
+    try { return read() ?? fallback; }
+    catch { return fallback; }
+  }
+
+  function browserInfo(nav,fullVersions) {
+    const ua=optional(()=>nav?.userAgent,"");
+    const versions=Array.isArray(fullVersions)?fullVersions:[];
+    const advertised=optional(()=>nav?.userAgentData?.brands,[]);
+    const brands=Array.isArray(advertised)?advertised:[];
+    const browsers=[
+      ["Microsoft Edge",/\b(?:Edg|Edge|EdgA|EdgiOS)\/([\d.]+)/],
+      ["Firefox",/\b(?:Firefox|FxiOS)\/([\d.]+)/],
+      ["Opera",/\bOPR\/([\d.]+)/],
+      ["Google Chrome",/\b(?:Chrome|CriOS)\/([\d.]+)/],
+      ["Chromium",/\bChromium\/([\d.]+)/],
+      ["Safari",/\bVersion\/([\d.]+).*Safari\//]
+    ];
+    for (const [name,pattern] of browsers) {
+      const match=item=>item?.brand===name && /^\d+(?:\.\d+)*$/.test(item.version);
+      const full=versions.find(match)?.version, token=pattern.exec(ua)?.[1];
+      const version=full || token || brands.find(match)?.version;
+      if (version) return {name,version,source:full?"fullVersionList":token?"userAgent":"brands"};
+    }
+    return {name:"Unknown",version:null,source:"unknown"};
+  }
+
+  function selection({example,t,alt}) {
+    return {caseId:example.id,caseName:example.name,layout:example.layout,
+      seed:example.trace.seed,step:t,action:alt};
+  }
+
+  // Errors raised by the replay may carry positions. Never copy a stack, file path or input value.
+  function detail(error) {
+    const text=String(error?.message || "检查未完成");
+    const message=/(?:file:\/\/|[a-z]:[\\/]|\\\\)/i.test(text)
+      ? "本地操作失败，已省略路径" : text.slice(0,400);
+    const result={message};
+    for (const key of ["step","observedStep","frame"])
+      if (Number.isInteger(error?.[key])) result[key]=error[key];
+    if (Array.isArray(error?.fields)) result.fields=error.fields;
+    return result;
+  }
+
+  function setup({document,window,KeyWorld},download) {
+    const $=id=>document.getElementById(id);
+    const notice=$("acceptanceNotice");
+    const runs={};
+    const nav=optional(()=>window.navigator,null);
+    let current, browser=browserInfo(nav);
+    // Keep the user's click synchronous even if the browser only exposes a reduced version.
+    async function refineVersion() {
+      try {
+        const hints=await nav?.userAgentData?.getHighEntropyValues?.(["fullVersionList"]);
+        if (hints?.fullVersionList) browser=browserInfo(nav,hints.fullVersionList);
+      } catch { /* The user agent and brand list are sufficient when extra hints are denied. */ }
+    }
+    refineVersion();
+
+    function resetNotice() {
+      notice.textContent="";
+      notice.className="";
+    }
+    function select(target) {
+      current=target;
+      resetNotice();
+    }
+    function begin(key,target,fields) {
+      resetNotice();
+      const result={status:"running",startedAt:stamp(),finishedAt:null,selection:selection(target),...fields};
+      runs[key]={target,result};
+      return result;
+    }
+    function finish(result,status,summary) {
+      Object.assign(result,{status,summary,finishedAt:stamp()});
+    }
+    function latest(key) {
+      const attempt=runs[key];
+      if (!attempt) return {status:"not_run",matchesCurrent:null};
+      const {target,result}=attempt;
+      // Separate external imports can share the same display id, seed and decision.
+      const matchesCurrent=target.example===current.example && target.t===current.t && target.alt===current.alt;
+      return {...result,matchesCurrent};
+    }
+    function build() {
+      const selfCheck=latest("selfCheck"), fileReview=latest("fileReview");
+      const failures=[], warnings=[];
+      for (const item of selfCheck.items || []) {
+        if (item.status==="failed") failures.push({source:"selfCheck",...item});
+      }
+      if (fileReview.error) failures.push({source:"fileReview",id:"batch",...fileReview.error});
+      for (const file of fileReview.files || []) {
+        const ref={source:"fileReview",id:file.role,selectionIndex:file.selectionIndex};
+        if (file.status==="failed") failures.push({...ref,stage:file.stage,...file.error});
+        if (file.status==="warning") warnings.push({...ref,stage:"bytes",message:"数据一致，重新导出的字节不同"});
+      }
+      const complete=[selfCheck,fileReview].every(run=>
+        run.matchesCurrent && ["passed","warning"].includes(run.status));
+      const status=failures.length?"failed":!complete?"incomplete":warnings.length?"warning":"passed";
+      const location=document.location;
+      const page=/(?:^|\/)(index|manual|branch|drift)\.html$/i.exec(location?.pathname || "");
+      return {schema:"counterfactualrl.acceptance/1",appVersion:"011",exportedAt:stamp(),
+        environment:KeyWorld.version,page:page?page[1].toLowerCase()+".html":"standalone",
+        protocol:location?.protocol || "unknown",browser,selection:selection(current),status,
+        selfCheck,fileReview,failures,warnings};
+    }
+
+    $("exportAcceptance").onclick=()=>{
+      try {
+        const report=build(), {selfCheck,fileReview,status}=report;
+        const time=report.exportedAt.replaceAll("-","").replaceAll(":","").replace("T","-").replace(".","-").slice(0,-1);
+        const name="acceptance-"+time+".json";
+        download(name,report);
+        const describe=run=>states[run.status]+(run.matchesCurrent===false?"（其他案例或分叉）":"");
+        notice.className=status==="passed"?"ok":status==="failed"?"bad":"warn";
+        notice.textContent="已请求下载 "+name+" · 自检"+describe(selfCheck)+" · 文件复核"+describe(fileReview)+
+          (status==="incomplete"?"。报告已标记为未完整验收。":"");
+      } catch {
+        notice.className="bad";
+        notice.textContent="无法导出验收报告。请检查浏览器的下载权限后重试，检查结果已保留。";
+      }
+    };
+    return {select,begin,finish,detail};
+  }
+  return {setup,browserInfo};
+})();
+if (typeof module !== "undefined" && module.exports) module.exports=LabAcceptance;
 
 "use strict";
 const levelNames = {short:"短延迟",medium:"中延迟",long:"长延迟"};
@@ -1809,23 +2019,33 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
 }
 
 function installLab(env) {
-  const {KeyWorld:W,LabArt,LabStudy,LabSelfCheck,LabFileReview,document,window,location,URL,Blob,setTimeout}=env;
+  const {KeyWorld:W,LabArt,LabStudy,LabSelfCheck,LabFileReview,LabAcceptance,
+    document,window,location,URL,Blob,setTimeout}=env;
   const $ = id => document.getElementById(id);
   const data = JSON.parse($("payload").textContent);
   const writeJSON = save => (name,obj) => save(name,new Blob([JSON.stringify(obj,null,2)+"\n"],
     {type:"application/json;charset=utf-8"}));
   const mount=(root,clock,receive)=>installReplay({...env,document:root,...clock},data,writeJSON(receive),()=>{});
-  LabSelfCheck.setup(document,data,W,mount);
-  const review=LabFileReview.setup(document,data,W,layout=>LabSelfCheck.isolate(document,data,W,mount,layout));
   const download=writeJSON((name,blob)=>{
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.href = url; link.download = name;
-    document.body.appendChild(link); link.click(); link.remove();
-    setTimeout(() => URL.revokeObjectURL(url),3000);
+    try {
+      link.href = url; link.download = name;
+      document.body.appendChild(link); link.click();
+    } finally {
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url),3000);
+    }
   });
+  const acceptance=LabAcceptance.setup(env,download);
+  LabSelfCheck.setup(document,data,W,mount,acceptance);
+  const review=LabFileReview.setup(document,data,W,
+    layout=>LabSelfCheck.isolate(document,data,W,mount,layout),acceptance);
   let chart=null, activePage;
-  const replay=installReplay(env,data,download,()=>{ location.hash="lab"; navigate(); },review);
+  const replay=installReplay(env,data,download,()=>{ location.hash="lab"; navigate(); },target=>{
+    acceptance.select(target);
+    review(target);
+  });
   function navigate() {
     const hash = location.hash.slice(1);
     const page = hash==="rules" || (hash==="study" && data.study) ? hash : "lab";
@@ -1860,7 +2080,7 @@ function installLab(env) {
   navigate();
 }
 if (typeof module !== "undefined" && module.exports) module.exports=installLab;
-else installLab({KeyWorld,LabArt,LabStudy,LabSelfCheck,LabFileReview,document,window,location,Option,URL,Blob,
+else installLab({KeyWorld,LabArt,LabStudy,LabSelfCheck,LabFileReview,LabAcceptance,document,window,location,Option,URL,Blob,
                  setInterval:window.setInterval.bind(window),clearInterval:window.clearInterval.bind(window),
                  setTimeout:window.setTimeout.bind(window)});
 </script>

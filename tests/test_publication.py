@@ -108,6 +108,20 @@ class PublicationTests(unittest.TestCase):
         self.assertIn("复核下载文件", html)
         self.assertIn((ROOT / "web/review.js").read_text(encoding="utf-8"), html)
 
+    def test_acceptance_export_is_local_and_distinct_from_trajectory_downloads(self):
+        parser = OfflineMarkup()
+        html = page(make_manual())
+        parser.feed(html)
+        self.assertIn("exportAcceptance", parser.ids)
+        tag, button = parser.elements["exportAcceptance"]
+        self.assertEqual((tag, button["type"]), ("button", "button"))
+        self.assertNotIn("data-download", button)
+        self.assertIn(button["aria-describedby"], parser.ids)
+        self.assertEqual(parser.elements["acceptanceNotice"][1]["role"], "status")
+        self.assertIn("导出验收报告", html)
+        self.assertIn((ROOT / "web/acceptance.js").read_text(encoding="utf-8"), html)
+        self.assertEqual(parser.policy["connect-src"], ["'none'"])
+
     def test_embedded_offline_check_includes_independent_fork_snapshots(self):
         data = make_manual()
         data["cases"][0]["trace"]["seed"] = 71

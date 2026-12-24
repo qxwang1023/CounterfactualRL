@@ -83,7 +83,7 @@ module.exports=function reviewCases({el,change,click,captureTrace,snapshot,data,
     assert.equal(button.getAttribute("aria-expanded"),"false");
   }
 
-  async function checkForks(sample) {
+  async function checkForks(sample,checkExport) {
     if (!process.argv.includes("--review-all")) return;
     let sets=0, snapshots=0, equal=0;
     for (let t=1;t<=sample.trace.actions.length;t++) {
@@ -98,6 +98,7 @@ module.exports=function reviewCases({el,change,click,captureTrace,snapshot,data,
         const size=contents.reduce((n,text)=>n+JSON.parse(text).states.length,0);
         const message=await check([files[1],files[2],files[0]]);
         assert.ok(message.includes(size+" 个快照"),page+" "+sample.id+" "+t+" "+action);
+        await checkExport(sample,t,action,size);
         snapshots+=size;
         sets++;
       }

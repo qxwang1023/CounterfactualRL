@@ -7,7 +7,9 @@ const W = require("../web/engine.js");
 const art = require("../web/art.js");
 const LabSelfCheck = require("../web/selfcheck.js");
 const LabFileReview = require("../web/review.js");
+const LabAcceptance = require("../web/acceptance.js");
 const reviewCases = require("./review_cases.js");
+const acceptanceCases = require("./acceptance_cases.js");
 const install = require("../web/app.js");
 if (!global.File) global.File=require("node:buffer").File;
 const template = fs.readFileSync("web/template.html","utf8");
@@ -82,6 +84,7 @@ const fakeDocument = {
     const link=new Stub();
     link.click=()=>{
       assert.equal(link.href,"test");
+      if (blockDownload) throw Error("private download policy");
       downloads++;
       savedName=link.download;
       saved=pendingDownload;
@@ -134,8 +137,9 @@ const state={maps,cases:examples,policies:{test:{label:"test",epsilon:1,data:{cl
   initial:"wrong",references:{short:"test",medium:"test",long:"test"}};
 el("payload").textContent=JSON.stringify(state); el("speed").value="700";
 const location={hash:"#lab"};
-let active=null, interval=null, saved=null, savedName=null, pendingDownload=null, downloads=0;
-const env={KeyWorld:W,LabArt:art,LabStudy,LabSelfCheck,LabFileReview,document:fakeDocument,window:fakeWindow,location,Option,Blob,
+let active=null, interval=null, saved=null, savedName=null, pendingDownload=null, downloads=0, blockDownload=false;
+const env={KeyWorld:W,LabArt:art,LabStudy,LabSelfCheck,LabFileReview,LabAcceptance,
+  document:fakeDocument,window:fakeWindow,location,Option,Blob,
   URL:{createObjectURL:blob=>{pendingDownload=blob; return "test";},revokeObjectURL(){pendingDownload=null;}},
   setInterval:(callback,ms)=>{active=callback; interval=ms; return 1;},
   clearInterval:()=>{active=null;},setTimeout:callback=>callback()};
@@ -283,7 +287,7 @@ async function checkSelfCheck(directory) {
       }
       return box;
     },
-    setup(doc,data,engine,mount) {
+    setup(doc,data,engine,mount,acceptance) {
       LabSelfCheck.setup(doc,data,engine,(root,clock,receive)=>{
         const replay=mount(root,clock,(name,blob)=>{
           if (fault==="tamper" && name.endsWith("-plan.json")) {
@@ -303,7 +307,7 @@ async function checkSelfCheck(directory) {
           notice.textContent="已核验 "+copy.states.length+" 个快照。";
         };
         return replay;
-      });
+      },acceptance);
     }
   };
   let count=0;
@@ -315,8 +319,27 @@ async function checkSelfCheck(directory) {
     el("payload").textContent=json;
     el("example").replaceChildren();
     location.hash="#lab";
+    fakeDocument.location.pathname="/private/path/"+page+".html";
+    fakeWindow.navigator=acceptanceCases.edge();
     install({...env,LabSelfCheck:withFaults});
     const review=reviewCases({el,change,click,captureTrace,snapshot,data,directory,page});
+    const reports=acceptanceCases.create({el,change,click,captureTrace,data,directory,page,
+      run,setFault:value=>{fault=value;},failDownload:()=>{
+        const before=snapshot();
+        blockDownload=true;
+        try { el("exportAcceptance").click(); }
+        finally { blockDownload=false; }
+        assert.equal(pendingDownload,null);
+        assert.deepEqual(snapshot(),before);
+        assert.match(el("acceptanceNotice").textContent,/无法导出.*重试/);
+      },download:()=>{
+        const before=snapshot(), n=downloads;
+        el("exportAcceptance").click();
+        assert.equal(downloads,n+1,"expected a single JSON download");
+        assert.deepEqual(snapshot().slice(0,-3),before.slice(0,-3),"export changed the replay");
+        return {name:savedName,blob:saved};
+      }});
+    await reports.initial();
     for (const sample of data.cases) {
       change("example",sample.id);
       el("play").click();
@@ -343,9 +366,11 @@ async function checkSelfCheck(directory) {
       el("closeCheck").click();
       assert.equal(el("checkPanel").hidden,true);
       assert.equal(button.getAttribute("aria-expanded"),"false");
-      await review.checkForks(sample);
+      await reports.passed(sample,snapshots);
+      await review.checkForks(sample,reports.fork);
     }
     if (page==="manual") {
+      await reports.failures();
       await review.checkFailures(value=>{fault=value;});
       change("example","wrong");
       fault="next"; await run(["时间轴"]);
@@ -361,6 +386,7 @@ async function checkSelfCheck(directory) {
       assert.equal(el("example").value,"import");
       await run();
       assert.match(el("checkCase").textContent,/默认案例/);
+      await reports.imported();
       el("save").click();
       assert.deepEqual(JSON.parse(await saved.text()),local);
       location.hash="#rules"; events.hashchange();

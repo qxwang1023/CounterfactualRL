@@ -301,23 +301,33 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
 }
 
 function installLab(env) {
-  const {KeyWorld:W,LabArt,LabStudy,LabSelfCheck,LabFileReview,document,window,location,URL,Blob,setTimeout}=env;
+  const {KeyWorld:W,LabArt,LabStudy,LabSelfCheck,LabFileReview,LabAcceptance,
+    document,window,location,URL,Blob,setTimeout}=env;
   const $ = id => document.getElementById(id);
   const data = JSON.parse($("payload").textContent);
   const writeJSON = save => (name,obj) => save(name,new Blob([JSON.stringify(obj,null,2)+"\n"],
     {type:"application/json;charset=utf-8"}));
   const mount=(root,clock,receive)=>installReplay({...env,document:root,...clock},data,writeJSON(receive),()=>{});
-  LabSelfCheck.setup(document,data,W,mount);
-  const review=LabFileReview.setup(document,data,W,layout=>LabSelfCheck.isolate(document,data,W,mount,layout));
   const download=writeJSON((name,blob)=>{
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.href = url; link.download = name;
-    document.body.appendChild(link); link.click(); link.remove();
-    setTimeout(() => URL.revokeObjectURL(url),3000);
+    try {
+      link.href = url; link.download = name;
+      document.body.appendChild(link); link.click();
+    } finally {
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url),3000);
+    }
   });
+  const acceptance=LabAcceptance.setup(env,download);
+  LabSelfCheck.setup(document,data,W,mount,acceptance);
+  const review=LabFileReview.setup(document,data,W,
+    layout=>LabSelfCheck.isolate(document,data,W,mount,layout),acceptance);
   let chart=null, activePage;
-  const replay=installReplay(env,data,download,()=>{ location.hash="lab"; navigate(); },review);
+  const replay=installReplay(env,data,download,()=>{ location.hash="lab"; navigate(); },target=>{
+    acceptance.select(target);
+    review(target);
+  });
   function navigate() {
     const hash = location.hash.slice(1);
     const page = hash==="rules" || (hash==="study" && data.study) ? hash : "lab";
@@ -352,6 +362,6 @@ function installLab(env) {
   navigate();
 }
 if (typeof module !== "undefined" && module.exports) module.exports=installLab;
-else installLab({KeyWorld,LabArt,LabStudy,LabSelfCheck,LabFileReview,document,window,location,Option,URL,Blob,
+else installLab({KeyWorld,LabArt,LabStudy,LabSelfCheck,LabFileReview,LabAcceptance,document,window,location,Option,URL,Blob,
                  setInterval:window.setInterval.bind(window),clearInterval:window.clearInterval.bind(window),
                  setTimeout:window.setTimeout.bind(window)});

@@ -137,6 +137,9 @@ const KeyWorld = (() => {
     return keys.length === Object.keys(b).length &&
       keys.every(k => Object.prototype.hasOwnProperty.call(b,k) && same(a[k],b[k]));
   }
+  function differingFields(expected,actual) {
+    return Object.keys(expected).filter(key=>!same(expected[key],actual?.[key]));
+  }
   async function readFile(file) {
     if (file.size>131072) throw Error("文件超过 128 KiB，请选择单条轨迹");
     let text;
@@ -158,7 +161,11 @@ const KeyWorld = (() => {
     if (!Array.isArray(input.states) || input.states.length!==trace.states.length)
       throw Error("快照数量不符，含起点应有 "+trace.states.length+" 个快照");
     const mismatch=trace.states.findIndex((s,n)=>!same(s,input.states[n]));
-    if (mismatch!==-1) throw Error("快照与重放结果不符，首处差异在第 "+mismatch+" 步");
+    if (mismatch!==-1) {
+      const fields=differingFields(trace.states[mismatch],input.states[mismatch]);
+      throw Object.assign(Error("快照与重放结果不符，首处差异在第 "+mismatch+" 步"),
+        {step:mismatch,fields});
+    }
     if (!same(exportTrace(trace),input)) throw Error("轨迹包含不支持的字段");
     return trace;
   }
@@ -251,6 +258,6 @@ const KeyWorld = (() => {
     return {decision:diagnose(tr,graph)[t-1], candidates};
   }
   return {actions, version, initial, step, Graph, play, exportTrace, readFile, restore, diagnose,
-          branch, policy, continuation, compare, same, stateKey};
+          branch, policy, continuation, compare, same, differingFields, stateKey};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = KeyWorld;

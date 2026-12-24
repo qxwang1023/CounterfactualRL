@@ -17,11 +17,17 @@ const LabFileReview = (() => {
   // Names disambiguate genuinely identical trajectories, but never substitute for replay.
   async function inspect(row,expected,layout,data,W) {
     const {file}=row;
-    const hint=/^trace-(short|medium|long)-(original|suffix|plan)(?:\s*\(\d+\))*\.json$/i.exec(file.name);
+    const hint=/^trace-(short|medium|long)-(original|suffix|plan)(?: *\(\d+\))*\.json$/i.exec(file.name);
+    row.standardName=Boolean(hint);
+    row.stage="read";
     if (hint) row.role=kinds.indexOf(hint[2].toLowerCase());
     if (!/\.json$/i.test(file.name)) throw Error("请选择扩展名为 .json 的轨迹");
     const input=await W.readFile(file);
-    W.restore(input,data.maps);
+    row.stage="replay";
+    const restored=W.restore(input,data.maps);
+    row.actionCount=restored.actions.length;
+    row.outcomeCode=restored.outcome;
+    row.stage="match";
     if (!W.same(input.board,expected[0].board)) throw Error("地图与当前案例不符");
     if (input.seed!==expected[0].seed) throw Error("种子与当前案例不符");
     const matches=[0,1,2].filter(i=>W.same(input,expected[i]));
@@ -30,8 +36,10 @@ const LabFileReview = (() => {
       if (matches.length) throw Error("文件名与内容不符，内容属于"+matches.map(i=>labels[i]).join("或"));
       const actions=expected[row.role].actions;
       const index=actions.findIndex((a,i)=>a!==input.actions[i]);
-      if (index!==-1 || input.actions.length!==actions.length)
-        throw Error("与当前"+labels[row.role]+"不符，动作从第 "+((index===-1?actions.length:index)+1)+" 步开始不同");
+      if (index!==-1 || input.actions.length!==actions.length) {
+        const step=(index===-1?actions.length:index)+1;
+        throw Object.assign(Error("与当前"+labels[row.role]+"不符，动作从第 "+step+" 步开始不同"),{step});
+      }
     }
     if (!matches.length) throw Error("轨迹不属于当前案例和分叉，请核对步号与替代动作");
     if (matches.length===1) row.role=matches[0];
@@ -44,23 +52,36 @@ const LabFileReview = (() => {
       if (row.error || row.role!==undefined) continue;
       const free=row.matches.filter(i=>!claimed(i).length);
       if (free.length===1) row.role=free[0];
-      else row.error="多条轨迹内容相同，无法区分。请保留原下载文件名";
+      else row.error={message:"多条轨迹内容相同，无法区分。请保留原下载文件名"};
     }
     labels.forEach((label,i)=>{
       const group=claimed(i);
-      if (group.length>1) for (const row of group) row.error="重复选择了"+label+"，每类只需一份";
+      if (group.length>1) for (const row of group) row.error={message:"重复选择了"+label+"，每类只需一份"};
     });
     rows.sort((a,b)=>(a.role??3)-(b.role??3));
   }
 
-  function setup(document,data,W,createReplay) {
+  // Only whitelisted metadata survives the read. Never retain the File or its parsed contents.
+  function fileRecord(row) {
+    const {file,selectionIndex,standardName,error}=row;
+    return {selectionIndex,role:kinds[row.role] || "unknown",
+      name:standardName?file.name:"file-"+selectionIndex,nameRedacted:!standardName,sizeBytes:file.size,
+      status:error?"failed":row.exact?"passed":"warning",
+      actionCount:row.actionCount ?? null,outcome:row.outcomeCode ?? null,snapshots:row.snapshots ?? 0,
+      reload:!error?"passed":row.stage==="reload"?"failed":"not_run",
+      byteIdentical:row.exact ?? null,...(error?{stage:row.stage,error}:{})};
+  }
+
+  function setup(document,data,W,createReplay,acceptance) {
     const $=id=>document.getElementById(id);
     const button=$("reviewDownloads"), picker=$("reviewFiles"), panel=$("reviewPanel");
     const list=$("reviewRows"), status=$("reviewStatus"), note=$("reviewNote");
-    let generation=0, selection;
+    let generation=0, selection, pending;
 
     function clear() {
       generation++;
+      if (pending?.status==="running") acceptance.finish(pending,"cancelled","复核完成前已收起面板或切换分叉");
+      pending=null;
       panel.hidden=true;
       button.setAttribute("aria-expanded","false");
       list.setAttribute("aria-busy","false");
@@ -72,7 +93,7 @@ const LabFileReview = (() => {
       const li=document.createElement("li");
       const state=row.error?"失败":row.exact?"通过":"注意";
       li.className=row.error?"bad":row.exact?"ok":"warn";
-      const text=row.error || row.outcome+" · "+row.snapshots+" 个快照 · 重新载入一致 · "+
+      const text=row.error?.message || row.outcome+" · "+row.snapshots+" 个快照 · 重新载入一致 · "+
         (row.exact?"字节一致":"导出字节不同");
       for (const [tag,value] of [["b",state],["strong",labels[row.role]||"未识别"],
                                  ["span",row.file.name+" · "+text]]) {
@@ -104,10 +125,13 @@ const LabFileReview = (() => {
       if (!chosen?.length) return;
       const count=chosen.length;
       // FileList is live. Retain the File objects before clearing for a same-file retry.
-      const rows=count===3?Array.from(chosen,file=>({file})):[];
+      const rows=count===3?Array.from(chosen,(file,i)=>({file,selectionIndex:i+1})):[];
       picker.value="";
       const ticket=++generation;
       const target=selection;
+      const attempt=acceptance.begin("fileReview",target,{source:"selected_files",selectedCount:count,
+        reloaded:0,byteMatches:0,snapshots:0,files:[]});
+      pending=attempt;
       panel.hidden=false;
       button.setAttribute("aria-expanded","true");
       list.replaceChildren();
@@ -122,13 +146,14 @@ const LabFileReview = (() => {
         const expected=reference(W,data,target);
         for (const row of rows) {
           try { await inspect(row,expected,example.layout,data,W); }
-          catch (error) { row.error=error.message; }
+          catch (error) { row.error=acceptance.detail(error); }
           if (ticket!==generation) return;
         }
         assignRoles(rows);
         let box;
         for (const row of rows) {
           if (!row.error) {
+            row.stage="reload";
             try {
               if (!box) {
                 box=createReplay(example.layout);
@@ -137,19 +162,34 @@ const LabFileReview = (() => {
               const trace=expected[row.role];
               const result=await box.verifyReload(row.file,trace);
               Object.assign(row,result,{snapshots:trace.states.length});
-            } catch (error) { row.error="重新载入复核失败 · "+error.message; }
+            } catch (error) {
+              row.error=acceptance.detail(error);
+              row.error.message="重新载入复核失败 · "+row.error.message;
+            }
           }
           if (ticket!==generation) return;
+          attempt.files.push(fileRecord(row));
+          if (!row.error) {
+            attempt.reloaded++;
+            attempt.snapshots+=row.snapshots;
+            if (row.exact) attempt.byteMatches++;
+          }
           show(row);
         }
         summarize(rows);
       } catch (error) {
         if (ticket!==generation) return;
         status.className="bad";
-        status.textContent=error.message;
+        attempt.error=acceptance.detail(error);
+        status.textContent=attempt.error.message;
         note.textContent=help;
       } finally {
-        if (ticket===generation) list.setAttribute("aria-busy","false");
+        if (ticket===generation) {
+          const state=attempt.error || attempt.reloaded!==3?"failed":attempt.byteMatches===3?"passed":"warning";
+          acceptance.finish(attempt,state,status.textContent);
+          pending=null;
+          list.setAttribute("aria-busy","false");
+        }
       }
     };
     return target=>{

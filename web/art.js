@@ -10,6 +10,7 @@ const LabArt = (() => {
     download:"M4 16v4h16v-4M12 4v12m-5-5 5 5 5-5",
     verify:"M12 2 4 5v6c0 5 3 8 8 11 5-3 8-6 8-11V5zM8 12l3 3 5-6",
     files:"M6 17H4V3h11v2M8 7h8l4 4v10H8zM16 7v4h4M11 15l2 2 4-4",
+    report:"M14 3H5v18h14V8l-5-5v5h5M8 12h8M8 16h5",
     prev:"M5 5v14M19 5l-10 7 10 7z", next:"M19 5v14M5 5l10 7-10 7z",
     reset:"M3 10a9 9 0 1 1 1 7M3 4v6h6",
     play:"M6 4l13 8-13 8z", pause:"M7 5v14m10-14v14", close:"M6 6l12 12M6 18 18 6"

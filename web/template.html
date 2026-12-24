@@ -36,6 +36,11 @@
       </button>
       <span class="sr" id="reviewHelp">一次选中当前分叉导出的原轨迹、照旧回放和重新规划三个 JSON 文件，顺序不限。</span>
       <input id="reviewFiles" type="file" accept=".json,application/json" multiple hidden aria-label="选择三条轨迹的 JSON 文件">
+      <button id="exportAcceptance" type="button" aria-describedby="acceptanceHelp"
+              title="保存本页最近一次自检、文件复核、浏览器版本和失败详情为 JSON">
+        <span data-icon="report"></span>导出验收报告
+      </button>
+      <span class="sr" id="acceptanceHelp">下载本页最近一次自检与文件复核结果，含浏览器版本和失败详情。未运行的检查会单独标明。</span>
       <button id="load" type="button"><span data-icon="upload"></span>载入轨迹</button>
       <input id="file" type="file" accept=".json,application/json" hidden>
       <button id="save" type="button"><span data-icon="download"></span>导出原轨迹</button>
@@ -43,6 +48,7 @@
   </div>
 </header>
 <main id="main" class="wrap">
+  <p id="acceptanceNotice" role="status" aria-live="polite" aria-atomic="true"></p>
   <section id="reviewPanel" class="check-panel" aria-labelledby="reviewTitle" hidden>
     <div class="check-heading">
       <h2 id="reviewTitle">下载文件复核</h2>
@@ -216,6 +222,8 @@
         <p>曲线面积按梯形积分并除以预算上限。固定评估随机带用于配对对照。95% 区间按训练种子重采样 5,000 次。区间跨零意味着尚不能区分。地图间没有共享表示，结果不能说明未见地图上的表现。确定性分支只描述模拟器内的干预效果，不支持现实因果推断。</p>
       </section>
       <section><h2>本地文件</h2>
+        <p>完成自检和三份下载文件复核后，点击“导出验收报告”保存一份 JSON。报告记录浏览器版本、两项检查各自最近一次的案例、分叉和失败详情。收起面板不会丢失已完成的结果。未运行、仍在运行或分叉不同都会标出。刷新或关闭页面前请先导出。</p>
+        <p>报告保留标准轨迹文件名，自定义文件名按选择序号替代。不会写入本机路径、原始文件内容或完整浏览器标识。页面不会上传报告。</p>
         <p>要复核真实下载，请保留当前案例、分叉步和替代动作，先分别导出原轨迹、照旧回放、重新规划。点击顶部的“复核下载文件”，按住 Ctrl 一次选中三个 JSON，顺序不限。页面会在本机逐步重放并重新载入每个文件，再比较导出的字节。复核不会改变当前回放。</p>
         <p>点击顶部的“一键离线自检”，可核对时间轴、替代动作和三条轨迹。自检使用所选内置案例的预设分叉。正在查看外部轨迹时，使用本页的默认案例。每条轨迹都要与预先计算的快照一致，重新载入再导出后还要逐字节相同。</p>
         <p>顶部可导出原轨迹。宽屏下可从各地图标题旁下载分支，窄屏下可在分叉说明下方导出照旧回放或重新规划。重新载入时会按动作重算并核对全部快照，只接受当前版本和内置地图。导入的轨迹不包含策略参数。如无法匹配原有案例，将使用同图的参考策略并明确标注。文件仅在浏览器本地解析。</p>

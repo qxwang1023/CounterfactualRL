@@ -1,5 +1,11 @@
 # Changes
 
+## 011
+
+- Added **导出验收报告** to the standalone pages. A single click downloads a JSON report with browser version, the latest self-check and three-file review, the selected intervention, timestamps, failures and byte warnings.
+- Kept completed results after closing panels. Different interventions, missing checks and interrupted reads are identified. Retrying replaces the corresponding attempt. Report data stays in memory until the page is closed or reloaded.
+- Added tests for version restrictions, mismatched snapshots, incorrect reload positions, stale reads and failed download attempts. The report omits local paths, nonstandard filenames and raw trajectories. No study data changed.
+
 ## 010
 
 - Added **复核下载文件** to the offline reports. Select three downloaded JSON files in any order to check them against the current case, decision and action.
