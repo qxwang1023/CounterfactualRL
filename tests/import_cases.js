@@ -5,7 +5,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const {verify,checkCorruption}=require("./check_report_analysis.js");
 const {states}=require("../web/report-analysis.js");
-module.exports=function imports({el,change,snapshot,data,page}) {
+module.exports=function imports({el,change,snapshot,data,page,exportFiles,setFault}) {
   const examples=new Map();
   const button=el("importAcceptance"),picker=el("acceptanceFile"),panel=el("analysisPanel");
   const status=el("analysisStatus"),findings=el("analysisFindings");
@@ -33,11 +33,12 @@ module.exports=function imports({el,change,snapshot,data,page}) {
     assert.equal(status.dataset.result,expected,shown());
     return shown();
   }
-  async function roundTrip(report,input,label,exerciseJump=false) {
+  async function roundTrip(report,input,label,retestFiles) {
     if (label) examples.set(label,input);
     const result=verify(report,data);
     const displayed=await load(input,result.status);
     assert.equal(el("reportJump").hidden,!result.position);
+    assert.equal(el("retestPanel").hidden,!result.position);
     assert.ok(status.textContent.includes(states[result.status]));
     assert.ok(el("analysisMeta").textContent.includes(input.name),"identify the selected report");
     assert.ok(displayed.includes(report.browser.name) && displayed.includes(report.selection.caseName));
@@ -51,7 +52,7 @@ module.exports=function imports({el,change,snapshot,data,page}) {
       checkCorruption(report,data);
       await boundaries(report);
     }
-    if (exerciseJump) {
+    if (retestFiles) {
       const {step,action}=report.selection;
       const draw=()=>["picked","replacement","counter","map0","map1","map2","state0","state1","state2"]
         .map(id=>[el(id).textContent,el(id).innerHTML]);
@@ -65,6 +66,17 @@ module.exports=function imports({el,change,snapshot,data,page}) {
       assert.equal(el("choices").querySelector('[aria-pressed="true"]').dataset.a,action);
       assert.deepEqual(draw(),expected,"a report jump did not reproduce the exported fork");
       el("returnToReport").click();
+      assert.equal(el("retestStatus").dataset.result,"waiting");
+      await el("reviewFiles").onchange({target:{files:retestFiles}});
+      assert.equal(el("retestStatus").dataset.result,report.selfCheck.matchesCurrent?"partial":"filesOnly");
+      assert.ok(el("retestDetails").textContent.includes("3 / 3 条重载，3 份字节一致"));
+      if (report.selfCheck.matchesCurrent) {
+        await el("selfCheck").click();
+        assert.equal(el("retestStatus").dataset.result,"passed");
+        el("closeCheck").click();
+      }
+      assert.equal(el("retestChanges").children.length,0);
+      assert.deepEqual(draw(),expected,"retest changed the displayed replay");
     }
     el("closeAnalysis").click();
     assert.equal(panel.hidden,true);
@@ -204,17 +216,16 @@ module.exports=function imports({el,change,snapshot,data,page}) {
       await open("external","incomplete");
       assert.equal(jump.hidden,true);
       assert.ok(findings.children.every((_,i)=>!locate(i)));
+      await require("./retest_cases.js")({el,change,open,content,exportFiles,file,shown,setFault});
     }
     if (page==="index") {
       change("example","wrong");
       el("play").click();
       await open("learned-error","passed");
       assert.equal(el("play").getAttribute("aria-label"),"暂停");
+      const files=await exportFiles("short");
       const before=snapshot();
-      const sample=data.cases.find(c=>c.id==="wrong");
       let complete;
-      const files=[sample.trace,...data.selfCheck.wrong].map((tr,i)=>
-        file(JSON.stringify(tr,null,2)+"\n","trace-short-"+["original","suffix","plan"][i]+".json"));
       const original=files[0].text.bind(files[0]);
       files[0].text=()=>new Promise(resolve=>{complete=()=>resolve(original());});
       const reviewing=el("reviewFiles").onchange({target:{files}});
@@ -225,7 +236,7 @@ module.exports=function imports({el,change,snapshot,data,page}) {
       files[0].text=original;
       complete();
       await reviewing;
-      assert.match(el("reviewStatus").textContent,/3 \/ 3 条重新载入一致/);
+      assert.match(el("reviewStatus").textContent,/3 \/ 3 条重新载入一致 .* 3 \/ 3 份字节一致/);
       let finish;
       const old=el("file").onchange({target:{files:[{size:1,text:()=>new Promise(resolve=>{finish=resolve;})}]}});
       jump.click();

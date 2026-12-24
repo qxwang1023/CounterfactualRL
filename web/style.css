@@ -77,6 +77,16 @@ nav a[aria-current]::after { content: ""; height: 3px; background: var(--slate);
 #tracks[data-reference="original"] .original, #tracks[data-reference="suffix"] .suffix,
 #tracks[data-reference="plan"] .plan { box-shadow: inset 0 0 0 2px var(--teal); border-radius: 10px }
 #analysisPanel h3 { font-size: 15px; margin-bottom: 3px }
+#retestPanel { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--line);
+  background: var(--sky); border-radius: 8px }
+.retest-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px }
+#retestStatus { font-weight: 650 }
+#retestDetails { line-height: 1.65 }
+#retestChanges { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,360px),1fr));
+  gap: 6px; padding: 0; margin: 8px 0; list-style: none }
+#retestChanges li { background: white; border-left: 3px solid currentColor;
+  border-radius: 5px; padding: 7px 10px; font-size: 13px }
+#retestPanel .check-note { margin-top: 4px }
 #analysisPanel ol { list-style: none; margin-top: 8px; padding: 0 }
 #analysisPanel li span { color: var(--muted); font-size: 13px }
 #analysisAdvice { margin-top: 16px }

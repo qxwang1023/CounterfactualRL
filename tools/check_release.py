@@ -63,8 +63,11 @@ def check_page(name):
             <= set(markup.ids) and "hidden" in markup.elements["reportJump"][1]
             and "hidden" in markup.elements["reportContext"][1],
             f"{name}: incomplete diagnostic navigation or visible before import")
+    require({"retestPanel", "retestStatus", "retestDetails", "retestChanges"} <= set(markup.ids)
+            and "hidden" in markup.elements["retestPanel"][1],
+            f"{name}: missing or prematurely visible retest panel")
     for asset in ("style.css", "engine.js", "app.js", "study.js", "art.js", "selfcheck.js", "review.js",
-                  "acceptance.js", "report-analysis.js", "report-import.js"):
+                  "acceptance.js", "report-analysis.js", "report-retest.js", "report-import.js"):
         require((ROOT / "web" / asset).read_text(encoding="utf-8") in html,
                 f"{name}: stale embedded {asset}")
     data = payload(path)

@@ -10,6 +10,7 @@ const LabFileReview = require("../web/review.js");
 const LabAcceptance = require("../web/acceptance.js");
 const LabReportImport = require("../web/report-import.js");
 const LabReportAnalysis = require("../web/report-analysis.js");
+const LabReportRetest = require("../web/report-retest.js");
 const reviewCases = require("./review_cases.js");
 const acceptanceCases = require("./acceptance_cases.js");
 const importCases = require("./import_cases.js");
@@ -143,7 +144,7 @@ el("payload").textContent=JSON.stringify(state); el("speed").value="700";
 const location={hash:"#lab"};
 let active=null, interval=null, saved=null, savedName=null, pendingDownload=null, downloads=0, blockDownload=false;
 const env={KeyWorld:W,LabArt:art,LabStudy,LabSelfCheck,LabFileReview,LabAcceptance,LabReportAnalysis,LabReportImport,
-  document:fakeDocument,window:fakeWindow,location,Option,Blob,
+  LabReportRetest,document:fakeDocument,window:fakeWindow,location,Option,Blob,
   URL:{createObjectURL:blob=>{pendingDownload=blob; return "test";},revokeObjectURL(){pendingDownload=null;}},
   setInterval:(callback,ms)=>{active=callback; interval=ms; return 1;},
   clearInterval:()=>{active=null;},setTimeout:callback=>callback()};
@@ -327,7 +328,8 @@ async function checkSelfCheck(directory) {
     fakeWindow.navigator=acceptanceCases.edge();
     install({...env,LabSelfCheck:withFaults});
     const review=reviewCases({el,change,click,captureTrace,snapshot,data,directory,page});
-    const importer=importCases({el,change,snapshot,data,page});
+    const importer=importCases({el,change,snapshot,data,page,exportFiles:review.exportFiles,
+      setFault:value=>{fault=value;}});
     const reports=acceptanceCases.create({el,change,click,captureTrace,data,directory,page,importer,
       run,setFault:value=>{fault=value;},failDownload:()=>{
         const before=snapshot();

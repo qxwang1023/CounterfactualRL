@@ -20,7 +20,7 @@ const LabReportImport = (() => {
     }
     return report;
   }
-  function setup(document,data,W,analysis,locate) {
+  function setup(document,data,W,analysis,locate,retest) {
     const $=id=>document.getElementById(id);
     const button=$("importAcceptance"),picker=$("acceptanceFile"),panel=$("analysisPanel");
     const status=$("analysisStatus"),meta=$("analysisMeta"),summary=$("analysisSummary");
@@ -64,6 +64,7 @@ const LabReportImport = (() => {
       };
     }
     function reset() {
+      retest.clear();
       leave();
       jump.onclick=null;
       jump.hidden=$("reportActions").hidden=true;
@@ -110,6 +111,7 @@ const LabReportImport = (() => {
       if (result.position) {
         jump.hidden=$("reportActions").hidden=false;
         connect(jump,result.position,"导出时的分叉");
+        retest.start(report);
       }
       for (const issue of findings) {
         const row=entry(issues,issue.level,[

@@ -18,6 +18,7 @@ const LabReportAnalysis = (() => {
   const has=(object,name)=>Object.prototype.hasOwnProperty.call(object,name);
   const describe=s=>s.caseName+" · 第 "+s.step+" 步"+actions[s.action]+" · 种子 "+s.seed;
   const contextKeys=["caseId","caseName","layout","seed","step","action"];
+  const sameSelection=(a,b)=>Boolean(a && b && contextKeys.every(k=>a[k]===b[k]));
   const requireField=(ok,key)=>{
     if (!ok) throw Error("报告字段 "+key+" 缺失或格式错误。请重新导出完整的验收报告。");
   };
@@ -73,7 +74,7 @@ const LabReportAnalysis = (() => {
 
   function analyze(report,data,W) {
     validateHeader(report,W);
-    const knownText=["011","012","013"].includes(report.appVersion);
+    const knownText=["011","012","013","014"].includes(report.appVersion);
     const findings=[], failures=[], warnings=[];
     let references=0;
     const add=(level,title,detail,advice,position=null)=>findings.push({level,title,detail,advice,position});
@@ -209,7 +210,7 @@ const LabReportAnalysis = (() => {
         (running?part.finishedAt===null:date(part.finishedAt) && text(part.summary)),key+" 时间或汇总");
       check(part.startedAt<=(part.finishedAt ?? report.exportedAt) && (!part.finishedAt ||
         part.finishedAt<=report.exportedAt),label+"时间顺序异常","开始、完成与导出时间先后不符，请检查本机时钟。");
-      const equal=contextKeys.every(k=>s[k]===report.selection[k]);
+      const equal=sameSelection(s,report.selection);
       // Two different imported files can have indistinguishable public metadata.
       if (!equal || s.caseId!=="import") compare(part.matchesCurrent,equal,label+"分叉标记不符");
       result.match=equal && part.matchesCurrent;
@@ -369,6 +370,6 @@ const LabReportAnalysis = (() => {
     if (!position) for (const issue of findings) issue.position=null;
     return {status,derived,self,review,references,findings,position};
   }
-  return {analyze,describe,states};
+  return {analyze,describe,states,sameSelection};
 })();
 if (typeof module!=="undefined" && module.exports) module.exports=LabReportAnalysis;

@@ -96,9 +96,10 @@ module.exports=function reviewCases({el,change,click,captureTrace,snapshot,data,
         for (const file of files) contents.push(await file.text());
         if (new Set(contents).size<3) equal++;
         const size=contents.reduce((n,text)=>n+JSON.parse(text).states.length,0);
-        const message=await check([files[1],files[2],files[0]]);
+        const selected=[files[1],files[2],files[0]];
+        const message=await check(selected);
         assert.ok(message.includes(size+" 个快照"),page+" "+sample.id+" "+t+" "+action);
-        await checkExport(sample,t,action,size);
+        await checkExport(sample,t,action,size,selected);
         snapshots+=size;
         sets++;
       }
@@ -213,5 +214,5 @@ module.exports=function reviewCases({el,change,click,captureTrace,snapshot,data,
     el("closeReview").click();
     process.stdout.write("picker controls OK: all orders, names, identity, invalid sets, snapshot errors, reload mismatch, stale reads, custom fork and import\n");
   }
-  return {checkExample,checkFailures,checkForks};
+  return {checkExample,checkFailures,checkForks,exportFiles};
 };

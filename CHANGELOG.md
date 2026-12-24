@@ -1,5 +1,11 @@
 # Changes
 
+## 014
+
+- Added **本页复测** for comparing a saved report with checks started after import. It shows changed outcomes and remaining failures without changing the original report or its export format.
+- Matched file reviews by unique trajectory role. A different intervention, an interrupted read or a preset self-check on a custom intervention cannot produce a full retest pass.
+- Extended verification to repeat each three-file check after a report jump, rerun the preset self-checks and check recovery from failed or late reads.
+
 ## 013
 
 - Added explicit jumps from imported reports to the exported intervention or a failure's local replay frame. The return button restores focus to the diagnostic. Passive import preserves playback. An active three-file review blocks jumps until it finishes.

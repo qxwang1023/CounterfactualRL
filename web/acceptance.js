@@ -54,7 +54,7 @@ const LabAcceptance = (() => {
     const notice=$("acceptanceNotice");
     const runs={};
     const nav=optional(()=>window.navigator,null);
-    let current, browser=browserInfo(nav);
+    let current, browser=browserInfo(nav),refresh=null;
     // Keep the user's click synchronous even if the browser only exposes a reduced version.
     async function refineVersion() {
       try {
@@ -71,26 +71,29 @@ const LabAcceptance = (() => {
     function select(target) {
       current=target;
       resetNotice();
+      refresh?.();
     }
     function begin(key,target,fields) {
       resetNotice();
       const result={status:"running",startedAt:stamp(),finishedAt:null,selection:selection(target),...fields};
       runs[key]={target,result};
+      refresh?.();
       return result;
     }
     function finish(result,status,summary) {
       Object.assign(result,{status,summary,finishedAt:stamp()});
+      refresh?.();
     }
-    function latest(key) {
+    function latest(key,prior) {
       const attempt=runs[key];
-      if (!attempt) return {status:"not_run",matchesCurrent:null};
+      if (!attempt || prior?.has(attempt.result)) return {status:"not_run",matchesCurrent:null};
       const {target,result}=attempt;
       // Separate external imports can share the same display id, seed and decision.
       const matchesCurrent=target.example===current.example && target.t===current.t && target.alt===current.alt;
       return {...result,matchesCurrent};
     }
-    function build() {
-      const selfCheck=latest("selfCheck"), fileReview=latest("fileReview");
+    function build(prior) {
+      const selfCheck=latest("selfCheck",prior), fileReview=latest("fileReview",prior);
       const failures=[], warnings=[];
       for (const item of selfCheck.items || []) {
         if (item.status==="failed") failures.push({source:"selfCheck",...item});
@@ -106,12 +109,21 @@ const LabAcceptance = (() => {
       const status=failures.length?"failed":!complete?"incomplete":warnings.length?"warning":"passed";
       const location=document.location;
       const page=/(?:^|\/)(index|manual|branch|drift)\.html$/i.exec(location?.pathname || "");
-      return {schema:"counterfactualrl.acceptance/1",appVersion:"013",exportedAt:stamp(),
+      return {schema:"counterfactualrl.acceptance/1",appVersion:"014",exportedAt:stamp(),
         environment:KeyWorld.version,page:page?page[1].toLowerCase()+".html":"standalone",
         protocol:location?.protocol || "unknown",browser,selection:selection(current),status,
         selfCheck,fileReview,failures,warnings};
     }
 
+    // A check started before import stays excluded even when it finishes later.
+    // Object identity also handles two attempts in the same clock tick.
+    function watchNew(observer) {
+      const prior=new WeakSet(Object.values(runs).map(run=>run.result));
+      const update=()=>observer(build(prior));
+      refresh=update;
+      update();
+      return ()=>{if (refresh===update) refresh=null;};
+    }
     $("exportAcceptance").onclick=()=>{
       try {
         const report=build(), {selfCheck,fileReview,status}=report;
@@ -127,7 +139,7 @@ const LabAcceptance = (() => {
         notice.textContent="无法导出验收报告。请检查浏览器的下载权限后重试，检查结果已保留。";
       }
     };
-    return {select,begin,finish,detail};
+    return {select,begin,finish,detail,watchNew};
   }
   return {setup,browserInfo};
 })();

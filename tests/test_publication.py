@@ -154,6 +154,17 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(parser.elements["reportJumpNotice"][1]["role"], "status")
         self.assertEqual(parser.elements["returnToReport"][1]["aria-describedby"], "reportFocus")
 
+    def test_retest_summary_is_separate_from_the_imported_verdict(self):
+        parser = OfflineMarkup()
+        html = page(make_manual())
+        parser.feed(html)
+        self.assertIn("hidden", parser.elements["retestPanel"][1])
+        self.assertEqual(parser.elements["retestStatus"][1]["role"], "status")
+        self.assertEqual(parser.elements["retestChanges"][0], "ul")
+        self.assertIn("本页复测", html)
+        self.assertIn((ROOT / "web/report-retest.js").read_text(encoding="utf-8"), html)
+        self.assertEqual(parser.policy["connect-src"], ["'none'"])
+
     def test_embedded_offline_check_includes_independent_fork_snapshots(self):
         data = make_manual()
         data["cases"][0]["trace"]["seed"] = 71

@@ -19,7 +19,40 @@ async function restrictedBrowser(nav,expected) {
   assert.doesNotMatch(JSON.stringify(report),/private|my-name/);
 }
 
+function afterImport() {
+  const button={},notice={};
+  const document={location:{protocol:"file:",pathname:"index.html"},
+    getElementById:id=>({exportAcceptance:button,acceptanceNotice:notice})[id]};
+  const downloads=[],observed=[];
+  const session=setup({document,window:{},KeyWorld:{version:"keys/1"}},(_,r)=>downloads.push(r));
+  const target={example:{id:"wrong",name:"x",layout:"short",trace:{seed:0}},t:2,alt:"N"};
+  session.select(target);
+  const prior=session.begin("selfCheck",target,{items:[]});
+  session.finish(prior,"passed","done");
+  const pending=session.begin("fileReview",target,{files:[]});
+  const stop=session.watchNew(report=>observed.push(structuredClone(report)));
+  session.finish(pending,"failed","bad download");
+  assert.equal(observed.at(-1).selfCheck.status,"not_run");
+  assert.equal(observed.at(-1).fileReview.status,"not_run");
+  const fresh=session.begin("selfCheck",target,{items:[]});
+  assert.equal(observed.at(-1).selfCheck.status,"running");
+  session.finish(fresh,"passed","done");
+  assert.equal(observed.at(-1).selfCheck.status,"passed");
+  session.select({...target,t:1});
+  assert.equal(observed.at(-1).selfCheck.matchesCurrent,false);
+  assert.equal(observed.at(-1).fileReview.status,"not_run");
+  assert.equal(downloads.length,0,"observation must be local and passive");
+  button.onclick();
+  assert.equal(downloads[0].fileReview.status,"failed","normal export retains the real last attempt");
+  const count=observed.length;
+  stop();
+  session.select(target);
+  assert.equal(observed.length,count);
+  process.stdout.write("retest boundary OK: previous, in progress, retry, change of fork, normal export, release\n");
+}
+
 async function check() {
+  afterImport();
   const nav=edge();
   const fallback={name:"Microsoft Edge",version:"121.0.0.0",source:"userAgent"};
   assert.deepEqual(browserInfo(nav),fallback);
