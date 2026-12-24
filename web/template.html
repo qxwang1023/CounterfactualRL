@@ -41,6 +41,12 @@
         <span data-icon="report"></span>导出验收报告
       </button>
       <span class="sr" id="acceptanceHelp">下载本页最近一次自检与文件复核结果，含浏览器版本和失败详情。未运行的检查会单独标明。</span>
+      <button id="importAcceptance" type="button" aria-controls="analysisPanel" aria-expanded="false"
+              aria-describedby="analysisHelp" title="选择一份 acceptance-*.json，在本机核对明细并查看修复建议">
+        <span data-icon="inspect"></span>导入验收报告
+      </button>
+      <span class="sr" id="analysisHelp">选择验收报告后自动分析，显示核对结果和修复建议。不会替换当前回放或验收记录。</span>
+      <input id="acceptanceFile" type="file" accept=".json,application/json" hidden aria-label="选择单份验收报告 JSON">
       <button id="load" type="button"><span data-icon="upload"></span>载入轨迹</button>
       <input id="file" type="file" accept=".json,application/json" hidden>
       <button id="save" type="button"><span data-icon="download"></span>导出原轨迹</button>
@@ -49,6 +55,34 @@
 </header>
 <main id="main" class="wrap">
   <p id="acceptanceNotice" role="status" aria-live="polite" aria-atomic="true"></p>
+  <section id="analysisPanel" class="check-panel" aria-labelledby="analysisTitle" hidden>
+    <div class="check-heading">
+      <h2 id="analysisTitle">导入报告分析</h2>
+      <span id="analysisStatus" role="status" aria-live="polite" aria-atomic="true"></span>
+      <button id="closeAnalysis" class="check-close" type="button" aria-label="收起验收报告分析">收起<span data-icon="close"></span></button>
+    </div>
+    <p id="analysisMeta" class="check-note"></p>
+    <p id="analysisSummary"></p>
+    <div id="analysisResults" hidden>
+      <div id="analysisAdvice" hidden>
+        <h3 id="adviceTitle">问题定位与修复建议</h3>
+        <ol id="analysisFindings" aria-labelledby="adviceTitle"></ol>
+      </div>
+      <div class="analysis-columns">
+        <div>
+          <h3 id="analysisCheckTitle">自检</h3>
+          <p id="analysisCheckCase" class="check-note"></p>
+          <ol id="analysisChecks" aria-labelledby="analysisCheckTitle"></ol>
+        </div>
+        <div>
+          <h3 id="analysisFileTitle">文件复核</h3>
+          <p id="analysisFileCase" class="check-note"></p>
+          <ol id="analysisFiles" aria-labelledby="analysisFileTitle"></ol>
+        </div>
+      </div>
+      <p class="check-note">此处核对报告记录与可用的内置基准。要再次验证磁盘文件，请用“复核下载文件”选取三份原件。导入不会改动本页回放或验收记录。</p>
+    </div>
+  </section>
   <section id="reviewPanel" class="check-panel" aria-labelledby="reviewTitle" hidden>
     <div class="check-heading">
       <h2 id="reviewTitle">下载文件复核</h2>
@@ -222,6 +256,7 @@
         <p>曲线面积按梯形积分并除以预算上限。固定评估随机带用于配对对照。95% 区间按训练种子重采样 5,000 次。区间跨零意味着尚不能区分。地图间没有共享表示，结果不能说明未见地图上的表现。确定性分支只描述模拟器内的干预效果，不支持现实因果推断。</p>
       </section>
       <section><h2>本地文件</h2>
+        <p>点击“导入验收报告”选择一份 acceptance-*.json，页面自动核对自检、文件复核、分叉和汇总结论。遇到问题时，请按“问题定位与修复建议”逐项处理。导入只供查看，不会写入本页的验收记录。原轨迹文件请使用“载入轨迹”或“复核下载文件”。</p>
         <p>完成自检和三份下载文件复核后，点击“导出验收报告”保存一份 JSON。报告记录浏览器版本、两项检查各自最近一次的案例、分叉和失败详情。收起面板不会丢失已完成的结果。未运行、仍在运行或分叉不同都会标出。刷新或关闭页面前请先导出。</p>
         <p>报告保留标准轨迹文件名，自定义文件名按选择序号替代。不会写入本机路径、原始文件内容或完整浏览器标识。页面不会上传报告。</p>
         <p>要复核真实下载，请保留当前案例、分叉步和替代动作，先分别导出原轨迹、照旧回放、重新规划。点击顶部的“复核下载文件”，按住 Ctrl 一次选中三个 JSON，顺序不限。页面会在本机逐步重放并重新载入每个文件，再比较导出的字节。复核不会改变当前回放。</p>

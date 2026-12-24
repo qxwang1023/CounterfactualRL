@@ -56,8 +56,11 @@ def check_page(name):
             f"{name}: incomplete download review or single-file picker")
     require({"exportAcceptance", "acceptanceNotice", "acceptanceHelp"} <= set(markup.ids),
             f"{name}: missing acceptance report export")
+    require({"importAcceptance", "analysisPanel", "analysisStatus", "analysisFindings", "acceptanceFile"}
+            <= set(markup.ids) and "multiple" not in markup.elements["acceptanceFile"][1],
+            f"{name}: missing acceptance analysis or wrong picker")
     for asset in ("style.css", "engine.js", "app.js", "study.js", "art.js", "selfcheck.js", "review.js",
-                  "acceptance.js"):
+                  "acceptance.js", "report-analysis.js", "report-import.js"):
         require((ROOT / "web" / asset).read_text(encoding="utf-8") in html,
                 f"{name}: stale embedded {asset}")
     data = payload(path)

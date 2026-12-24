@@ -1,5 +1,11 @@
 # Changes
 
+## 012
+
+- Added **导入验收报告** to analyze a single saved acceptance report offline. The viewer checks the six self-test items, the three download records and their intervention settings against local replay references. It flags conflicting summaries, missing checks and unavailable references.
+- Added repair suggestions with the affected file, step, frame and expected snapshot values when known. Imported data is displayed as text and kept separate from the current replay and export session.
+- Tested version 011 and 012 reports, malformed files, contradictory records, cancelled reads and repeat selection. Study results and the acceptance JSON schema are unchanged.
+
 ## 011
 
 - Added **导出验收报告** to the standalone pages. A single click downloads a JSON report with browser version, the latest self-check and three-file review, the selected intervention, timestamps, failures and byte warnings.

@@ -11,6 +11,7 @@ const LabArt = (() => {
     verify:"M12 2 4 5v6c0 5 3 8 8 11 5-3 8-6 8-11V5zM8 12l3 3 5-6",
     files:"M6 17H4V3h11v2M8 7h8l4 4v10H8zM16 7v4h4M11 15l2 2 4-4",
     report:"M14 3H5v18h14V8l-5-5v5h5M8 12h8M8 16h5",
+    inspect:"M18 9V7l-4-4H5v18h6M13 3v5h5M8 8h2M8 12h2M18 18l4 4M19 15a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
     prev:"M5 5v14M19 5l-10 7 10 7z", next:"M19 5v14M5 5l10 7-10 7z",
     reset:"M3 10a9 9 0 1 1 1 7M3 4v6h6",
     play:"M6 4l13 8-13 8z", pause:"M7 5v14m10-14v14", close:"M6 6l12 12M6 18 18 6"

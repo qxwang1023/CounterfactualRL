@@ -13,7 +13,7 @@ const edge=()=>({
   }}
 });
 
-function create({el,change,click,captureTrace,data,directory,page,run,setFault,download,failDownload}) {
+function create({el,change,click,captureTrace,data,directory,page,run,setFault,download,failDownload,importer}) {
   const picker=el("reviewFiles");
   const select=files=>picker.onchange({target:{files}});
   const asFile=(name,bytes)=>new File([bytes],name,{type:"application/json"});
@@ -32,13 +32,16 @@ function create({el,change,click,captureTrace,data,directory,page,run,setFault,d
     assert.equal(report.page,page+".html");
     assert.equal(report.protocol,"file:");
     assert.equal(new Date(report.exportedAt).toISOString(),report.exportedAt);
+    let bytes=blob;
     if (directory && label) {
       const dir=path.join(directory,"simulated-acceptance");
       fs.mkdirSync(dir,{recursive:true});
       const target=path.join(dir,label+".json");
       fs.writeFileSync(target,Buffer.from(await blob.arrayBuffer()),{flag:"wx"});
-      assert.deepEqual(JSON.parse(fs.readFileSync(target,"utf8")),report);
+      bytes=fs.readFileSync(target);
+      assert.deepEqual(JSON.parse(bytes.toString("utf8")),report);
     }
+    await importer.roundTrip(report,asFile(name,bytes),label);
     return report;
   };
   async function initial() {
@@ -49,6 +52,15 @@ function create({el,change,click,captureTrace,data,directory,page,run,setFault,d
     assert.deepEqual(report.failures,[]);
     assert.equal(report.selection.caseId,data.initial);
     assert.match(el("acceptanceNotice").textContent,/未运行/);
+    if (page==="index") {
+      await importer.archived();
+      const after=await read();
+      assert.deepEqual(after.selfCheck,report.selfCheck);
+      assert.deepEqual(after.fileReview,report.fileReview);
+      assert.deepEqual(after.selection,report.selection);
+      assert.deepEqual(after.failures,[]);
+      assert.deepEqual(after.warnings,[]);
+    }
     if (page==="manual") {
       const job=el("selfCheck").click();
       const running=await read("running");

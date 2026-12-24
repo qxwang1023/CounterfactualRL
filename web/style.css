@@ -42,8 +42,8 @@ nav a[aria-current]::after { content: ""; height: 3px; background: var(--slate);
 .tools button, .subtle { font-size: 14px; color: var(--slate) }
 .tools button { font-size: 13px; padding-inline: 9px }
 #selfCheck, #reviewDownloads { color: var(--teal) }
-#exportAcceptance { color: var(--teal); background: #eef8f5; border-color: #b3d7cb }
-#exportAcceptance:hover { background: #def1eb; border-color: var(--teal) }
+#exportAcceptance, #importAcceptance { color: var(--teal); background: #eef8f5; border-color: #b3d7cb }
+#exportAcceptance:hover, #importAcceptance:hover { background: #def1eb; border-color: var(--teal) }
 #acceptanceNotice:not(:empty) { margin-top: 12px; padding: 10px 14px; font-size: 14px;
   background: var(--paper); border-left: 3px solid currentColor; border-radius: 6px; overflow-wrap: anywhere }
 #selfCheck[aria-disabled="true"] { cursor: progress }
@@ -51,7 +51,7 @@ nav a[aria-current]::after { content: ""; height: 3px; background: var(--slate);
   border-radius: 12px; background: var(--paper); font-size: 14px; overflow-wrap: anywhere }
 .check-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px }
 .check-heading h2 { font-size: 17px }
-#checkStatus, #reviewStatus { font-weight: 650 }
+#checkStatus, #reviewStatus, #analysisStatus { font-weight: 650 }
 .check-close { margin-left: auto; min-height: 32px; padding: 4px 8px; color: var(--slate); font-size: 13px }
 .check-case { margin-top: 4px }
 .check-rows { list-style: none; padding: 0; margin: 12px 0 8px; border-bottom: 1px solid var(--line) }
@@ -59,9 +59,25 @@ nav a[aria-current]::after { content: ""; height: 3px; background: var(--slate);
   column-gap: 8px; border-top: 1px solid var(--line); padding: 7px 0 }
 .check-rows b, .check-rows strong { font-weight: 650 }
 .check-rows span, .check-note { color: var(--muted); font-size: 13px }
-.check-rows .bad { background: #fff4f1 }
-.check-rows .warn { background: #fff8e7 }
+.check-rows .bad, #analysisPanel li.bad { background: #fff4f1 }
+.check-rows .warn, #analysisPanel li.warn { background: #fff8e7 }
 .warn { color: #825109 }
+#analysisMeta:not(:empty) { margin-top: 6px }
+#analysisSummary { color: var(--ink); margin-top: 4px }
+#analysisPanel h3 { font-size: 15px; margin-bottom: 3px }
+#analysisPanel ol { list-style: none; margin-top: 8px; padding: 0 }
+#analysisPanel li span { color: var(--muted); font-size: 13px }
+#analysisAdvice { margin-top: 16px }
+#analysisFindings { display: grid; gap: 8px }
+#analysisFindings li { display: grid; gap: 2px; border-left: 3px solid currentColor;
+  border-radius: 5px; padding: 8px 12px }
+#analysisFindings li span:last-child { color: var(--ink) }
+.analysis-columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 28px;
+  margin: 16px 0 10px; padding-top: 12px; border-top: 1px solid var(--line) }
+.analysis-columns li { display: grid; grid-template-columns: 4em minmax(0,1fr); gap: 1px 7px;
+  padding: 6px; border-top: 1px solid var(--line); font-size: 13px }
+.analysis-columns li span { grid-column: 2 }
+.analysis-columns li strong { color: var(--ink) }
 #save { background: var(--slate); border-color: var(--slate); color: white }
 #save:hover, .play:hover:not(:disabled) { background: #315c86 }
 #notice, noscript { margin-top: 16px; padding: 11px 15px; background: #e3f3ed; border-radius: 6px; color: #095347 }
@@ -222,15 +238,19 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   .decision { gap: 16px }
   .guide { gap: 24px; padding: 22px }
 }
-@media (max-width: 1220px) {
+@media (min-width: 1261px) {
+  .tools button:not(#importAcceptance,#exportAcceptance) [data-icon] { display: none }
+}
+@media (max-width: 1260px) {
   .head { flex-wrap: wrap; gap: 0; padding-top: 10px }
   nav { order: 3; width: 100%; height: 46px; gap: 24px }
   nav a { font-size: 14px }
 }
-@media (max-width: 870px) {
+@media (max-width: 1000px) {
   .tools [data-icon] { display: none }
 }
 @media (max-width: 860px) {
+  .analysis-columns { grid-template-columns: minmax(0,1fr) }
   .intro { flex-wrap: wrap; gap: 10px; padding-block: 22px 16px }
   .selector { display: flex; align-items: center; gap: 10px; white-space: nowrap }
   #example { margin: 0; min-height: 37px; font-size: 14px }
@@ -254,7 +274,7 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   .tools button { font-size: 12px; gap: 4px; padding: 4px 7px; min-height: 34px }
   .check-panel { padding: 12px; margin-top: 12px }
   .check-heading { gap: 5px 10px }
-  #checkStatus, #reviewStatus { order: 3; width: 100% }
+  #checkStatus, #reviewStatus, #analysisStatus { order: 3; width: 100% }
   .check-rows li { grid-template-columns: 2.5em minmax(0,1fr); row-gap: 3px }
   .check-rows span { grid-column: 2 }
   .meta { gap: 6px; font-size: 12px }
@@ -318,14 +338,13 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   footer { flex-wrap: wrap; gap: 4px; margin-top: 26px; font-size: 12px }
   #failure:not(:empty) { padding: 16px }
 }
-@media (max-width: 740px) {
+@media (max-width: 860px) {
   .tools { flex-basis: 100%; margin-top: 8px }
   .tools button { flex-grow: 1 }
 }
-@media (max-width: 505px) {
-  .tools { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)) }
-  .tools button { grid-column: span 2; padding-inline: 4px }
-  #load, #save { grid-column: span 3 }
+@media (max-width: 550px) {
+  .tools { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) }
+  .tools button { padding-inline: 4px }
 }
 @media (max-width: 410px) {
   /* Keep the scrubber still when an earlier track stops and its caption wraps. */
@@ -333,6 +352,7 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
     text-wrap: balance }
 }
 @media (max-width: 365px) {
+  .tools { grid-template-columns: repeat(2,minmax(0,1fr)) }
   .head { gap: 5px }
   .brand { font-size: 15px }
   .brand svg { display: none }

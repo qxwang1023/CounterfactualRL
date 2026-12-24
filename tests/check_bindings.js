@@ -8,8 +8,11 @@ const art = require("../web/art.js");
 const LabSelfCheck = require("../web/selfcheck.js");
 const LabFileReview = require("../web/review.js");
 const LabAcceptance = require("../web/acceptance.js");
+const LabReportImport = require("../web/report-import.js");
+const LabReportAnalysis = require("../web/report-analysis.js");
 const reviewCases = require("./review_cases.js");
 const acceptanceCases = require("./acceptance_cases.js");
+const importCases = require("./import_cases.js");
 const install = require("../web/app.js");
 if (!global.File) global.File=require("node:buffer").File;
 const template = fs.readFileSync("web/template.html","utf8");
@@ -138,7 +141,7 @@ const state={maps,cases:examples,policies:{test:{label:"test",epsilon:1,data:{cl
 el("payload").textContent=JSON.stringify(state); el("speed").value="700";
 const location={hash:"#lab"};
 let active=null, interval=null, saved=null, savedName=null, pendingDownload=null, downloads=0, blockDownload=false;
-const env={KeyWorld:W,LabArt:art,LabStudy,LabSelfCheck,LabFileReview,LabAcceptance,
+const env={KeyWorld:W,LabArt:art,LabStudy,LabSelfCheck,LabFileReview,LabAcceptance,LabReportAnalysis,LabReportImport,
   document:fakeDocument,window:fakeWindow,location,Option,Blob,
   URL:{createObjectURL:blob=>{pendingDownload=blob; return "test";},revokeObjectURL(){pendingDownload=null;}},
   setInterval:(callback,ms)=>{active=callback; interval=ms; return 1;},
@@ -323,7 +326,8 @@ async function checkSelfCheck(directory) {
     fakeWindow.navigator=acceptanceCases.edge();
     install({...env,LabSelfCheck:withFaults});
     const review=reviewCases({el,change,click,captureTrace,snapshot,data,directory,page});
-    const reports=acceptanceCases.create({el,change,click,captureTrace,data,directory,page,
+    const importer=importCases({el,snapshot,data,page});
+    const reports=acceptanceCases.create({el,change,click,captureTrace,data,directory,page,importer,
       run,setFault:value=>{fault=value;},failDownload:()=>{
         const before=snapshot();
         blockDownload=true;

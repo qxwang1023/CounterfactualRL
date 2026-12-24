@@ -320,6 +320,7 @@ function installLab(env) {
     }
   });
   const acceptance=LabAcceptance.setup(env,download);
+  env.LabReportImport.setup(document,data,W,env.LabReportAnalysis);
   LabSelfCheck.setup(document,data,W,mount,acceptance);
   const review=LabFileReview.setup(document,data,W,
     layout=>LabSelfCheck.isolate(document,data,W,mount,layout),acceptance);
@@ -362,6 +363,7 @@ function installLab(env) {
   navigate();
 }
 if (typeof module !== "undefined" && module.exports) module.exports=installLab;
-else installLab({KeyWorld,LabArt,LabStudy,LabSelfCheck,LabFileReview,LabAcceptance,document,window,location,Option,URL,Blob,
+else installLab({KeyWorld,LabArt,LabStudy,LabSelfCheck,LabFileReview,LabAcceptance,LabReportAnalysis,LabReportImport,
+                 document,window,location,Option,URL,Blob,
                  setInterval:window.setInterval.bind(window),clearInterval:window.clearInterval.bind(window),
                  setTimeout:window.setTimeout.bind(window)});

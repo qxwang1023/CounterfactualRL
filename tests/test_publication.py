@@ -122,6 +122,27 @@ class PublicationTests(unittest.TestCase):
         self.assertIn((ROOT / "web/acceptance.js").read_text(encoding="utf-8"), html)
         self.assertEqual(parser.policy["connect-src"], ["'none'"])
 
+    def test_acceptance_import_has_an_isolated_picker_and_analysis_panel(self):
+        parser = OfflineMarkup()
+        html = page(make_manual())
+        parser.feed(html)
+        self.assertIn("importAcceptance", parser.ids)
+        tag, button = parser.elements["importAcceptance"]
+        self.assertEqual((tag, button["type"], button["aria-controls"]), ("button", "button", "analysisPanel"))
+        self.assertEqual(button["aria-expanded"], "false")
+        tag, picker = parser.elements["acceptanceFile"]
+        self.assertEqual((tag, picker["type"]), ("input", "file"))
+        self.assertIn(".json", picker["accept"])
+        self.assertNotIn("multiple", picker)
+        self.assertIn("hidden", parser.elements["analysisPanel"][1])
+        self.assertEqual(parser.elements["analysisStatus"][1]["role"], "status")
+        for name in ("analysisFindings", "analysisChecks", "analysisFiles"):
+            self.assertEqual(parser.elements[name][0], "ol")
+        self.assertIn("导入验收报告", html)
+        for name in ("report-analysis.js", "report-import.js"):
+            self.assertIn((ROOT / "web" / name).read_text(encoding="utf-8"), html)
+        self.assertFalse(parser.external)
+
     def test_embedded_offline_check_includes_independent_fork_snapshots(self):
         data = make_manual()
         data["cases"][0]["trace"]["seed"] = 71
