@@ -1,5 +1,21 @@
 # 离线实验室浏览器验收
 
+## 在真实浏览器中重复检查
+
+[浏览器测试](../tests/browser.js)直接从磁盘打开四份 HTML。测试用独立的无头浏览器和临时目录，离线运行，不打开端口，也不连接已有的浏览器会话。运行实验室本身和常规测试都不需要下列开发工具。
+
+若本机已安装 Edge 或 Chrome，在项目根目录将可选的 `playwright-core` 安装到项目内。仅首次取得这个测试库需要联网。下面使用 npm，已有其他包管理器时也可以把同版本库装入相同位置。
+
+```sh
+npm install --prefix .local/lab-browser --ignore-scripts --no-audit --no-fund playwright-core@1.60.0
+node --single-threaded tests/browser.js msedge
+node --single-threaded tests/browser.js chrome
+```
+
+选用本机已有的浏览器，逐条运行。每次在 `.local/` 下单独保存下载的 JSON、复测报告、截图与 `checks.json`。检查时间轴、实际动作替换、文件选择事件、乱序多选、三份文件逐一重载与再次下载、摘要、报告导入和前后复测。默认短图应有 29 个快照，中图第 7 步应有 62 个。两个案例分别与页面内的 Python 基准核对。还可按下方说明使用 Python 独立重放。
+
+自动化通过浏览器选择文件，覆盖页面收到的真实文件与下载字节。操作系统弹窗的显示、鼠标选取、用户配置的下载权限及读屏软件仍需在目标设备上检查。
+
 ## 016 · 根据原报告核对三份轨迹
 
 1. 在 Edge 直接打开 [report/index.html](../report/index.html)，运行 **一键离线自检**，从三张地图分别导出轨迹。保持分叉不变，点顶部 **复核下载文件**，按住 Ctrl 同时选中这三份。核对结束后点击 **导出验收报告**。
