@@ -5,7 +5,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const {verify,checkCorruption}=require("./check_report_analysis.js");
 const {states}=require("../web/report-analysis.js");
-module.exports=function imports({el,change,snapshot,data,page,exportFiles,setFault}) {
+module.exports=function imports({el,change,snapshot,data,page,directory,exportFiles,setFault}) {
   const examples=new Map();
   const button=el("importAcceptance"),picker=el("acceptanceFile"),panel=el("analysisPanel");
   const status=el("analysisStatus"),findings=el("analysisFindings");
@@ -32,6 +32,30 @@ module.exports=function imports({el,change,snapshot,data,page,exportFiles,setFau
     assert.equal(panel.hidden,false);
     assert.equal(status.dataset.result,expected,shown());
     return shown();
+  }
+  async function saveRetest(expected,label) {
+    const before=snapshot(), notice=el("acceptanceNotice").textContent;
+    const control=el("exportRetest");
+    assert.equal(control.disabled,false,"expected an available retest");
+    control.click();
+    const after=snapshot(),[name,blob,count]=after.slice(-3);
+    assert.equal(count,before.at(-1)+1);
+    assert.deepEqual(after.slice(0,-3),before.slice(0,-3));
+    assert.equal(el("acceptanceNotice").textContent,notice);
+    assert.match(name,/^acceptance-retest-\d{8}-\d{6}-\d{3}\.json$/);
+    assert.ok(el("retestReceipt").textContent.includes(name));
+    const raw=await blob.text(), report=JSON.parse(raw);
+    assert.doesNotMatch(raw,/private|secret|file:\/\/|Mozilla|"(board|states|actions|policies|draws|stack)"\s*:/i);
+    assert.equal(report.status,expected);
+    assert.equal(verify(report,data).status,expected);
+    if (directory && label) {
+      const dir=path.join(directory,"simulated-retests");
+      fs.mkdirSync(dir,{recursive:true});
+      const target=path.join(dir,label+".json");
+      fs.writeFileSync(target,raw,{flag:"wx"});
+      assert.deepEqual(JSON.parse(fs.readFileSync(target,"utf8")),report);
+    }
+    return report;
   }
   async function roundTrip(report,input,label,retestFiles) {
     if (label) examples.set(label,input);
@@ -76,6 +100,10 @@ module.exports=function imports({el,change,snapshot,data,page,exportFiles,setFau
         el("closeCheck").click();
       }
       assert.equal(el("retestChanges").children.length,0);
+      const saved=await saveRetest(report.selfCheck.matchesCurrent?"passed":"incomplete");
+      assert.deepEqual(saved.selection,report.selection);
+      assert.equal(saved.selfCheck.status,report.selfCheck.matchesCurrent?"passed":"not_run");
+      assert.equal(saved.fileReview.status,"passed");
       assert.deepEqual(draw(),expected,"retest changed the displayed replay");
     }
     el("closeAnalysis").click();
@@ -216,7 +244,7 @@ module.exports=function imports({el,change,snapshot,data,page,exportFiles,setFau
       await open("external","incomplete");
       assert.equal(jump.hidden,true);
       assert.ok(findings.children.every((_,i)=>!locate(i)));
-      await require("./retest_cases.js")({el,change,open,content,exportFiles,file,shown,setFault});
+      await require("./retest_cases.js")({el,change,open,content,exportFiles,file,shown,setFault,saveRetest,load});
     }
     if (page==="index") {
       change("example","wrong");

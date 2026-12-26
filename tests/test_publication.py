@@ -154,6 +154,16 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(parser.elements["reportJumpNotice"][1]["role"], "status")
         self.assertEqual(parser.elements["returnToReport"][1]["aria-describedby"], "reportFocus")
 
+    def test_retest_download_is_initially_disabled_and_has_its_own_receipt(self):
+        parser = OfflineMarkup()
+        parser.feed(page(make_manual()))
+        self.assertIn("exportRetest", parser.ids)
+        tag, attrs = parser.elements["exportRetest"]
+        self.assertEqual((tag, attrs["type"]), ("button", "button"))
+        self.assertIn("disabled", attrs)
+        self.assertEqual(attrs["aria-describedby"], "retestHelp")
+        self.assertEqual(parser.elements["retestReceipt"][1]["role"], "status")
+
     def test_retest_summary_is_separate_from_the_imported_verdict(self):
         parser = OfflineMarkup()
         html = page(make_manual())

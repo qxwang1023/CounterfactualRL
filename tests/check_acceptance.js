@@ -19,6 +19,62 @@ async function restrictedBrowser(nav,expected) {
   assert.doesNotMatch(JSON.stringify(report),/private|my-name/);
 }
 
+function saveRetestOnly() {
+  const button={},notice={},receipt={};
+  const document={location:{protocol:"file:",pathname:"index.html"},
+    getElementById:id=>({exportAcceptance:button,acceptanceNotice:notice})[id]};
+  const downloads=[];
+  let blocked=false,save;
+  const session=setup({document,window:{},KeyWorld:{version:"keys/1"}},(name,report)=>{
+    if (blocked) throw Error("private");
+    downloads.push({name,report});
+  });
+  const target={example:{id:"wrong",name:"x",layout:"short",trace:{seed:0}},t:2,alt:"N"};
+  const self=()=>session.begin("selfCheck",target,{items:[]});
+  session.select(target);
+  const old=session.begin("fileReview",target,{files:[]});
+  const stop=session.watchNew((_,download)=>{save=download;});
+  session.finish(old,"passed","before import");
+  const first=self();
+  assert.ok(!save);
+  session.finish(first,"passed","fresh");
+  button.onclick();
+  assert.equal(downloads[0].report.status,"passed","ordinary export still keeps the latest of each");
+  assert.match(notice.textContent,/导入前.*导出本次复测/);
+  assert.equal(typeof save,"function","fresh checks must be downloadable on their own");
+  blocked=true;
+  save(receipt);
+  assert.match(receipt.textContent,/下载权限/);
+  assert.doesNotMatch(receipt.textContent,/private/);
+  blocked=false;
+  save(receipt);
+  const {name,report}=downloads[1];
+  assert.match(name,/^acceptance-retest-\d{8}-\d{6}-\d{3}\.json$/);
+  assert.ok(receipt.textContent.includes(name));
+  assert.equal(report.status,"incomplete");
+  assert.equal(report.selfCheck.summary,"fresh");
+  assert.deepEqual(report.fileReview,{status:"not_run",matchesCurrent:null});
+  const outdated=save;
+  const retry=self();
+  assert.ok(!save);
+  outdated(receipt);
+  assert.equal(downloads.length,2,"superseded downloads must not run");
+  session.finish(retry,"passed","second");
+  const other={...target,t:1};
+  session.finish(session.begin("fileReview",other,{files:[],error:{message:"unrelated"}}),"failed","other");
+  save(receipt);
+  assert.deepEqual(downloads[2].report.failures,[]);
+  assert.deepEqual(downloads[2].report.fileReview,{status:"not_run",matchesCurrent:null});
+  button.onclick();
+  assert.equal(downloads[3].report.status,"failed");
+  assert.doesNotMatch(notice.textContent,/导入前/);
+  const last=save;
+  stop();
+  last(receipt);
+  assert.equal(downloads.length,4,"closing a report expires its export control");
+  process.stdout.write("retest export OK: no carryover, unmatched fork, cancelled link, failed download and retry\n");
+}
+
 function afterImport() {
   const button={},notice={};
   const document={location:{protocol:"file:",pathname:"index.html"},
@@ -53,6 +109,7 @@ function afterImport() {
 
 async function check() {
   afterImport();
+  saveRetestOnly();
   const nav=edge();
   const fallback={name:"Microsoft Edge",version:"121.0.0.0",source:"userAgent"};
   assert.deepEqual(browserInfo(nav),fallback);

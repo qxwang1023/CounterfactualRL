@@ -328,7 +328,7 @@ async function checkSelfCheck(directory) {
     fakeWindow.navigator=acceptanceCases.edge();
     install({...env,LabSelfCheck:withFaults});
     const review=reviewCases({el,change,click,captureTrace,snapshot,data,directory,page});
-    const importer=importCases({el,change,snapshot,data,page,exportFiles:review.exportFiles,
+    const importer=importCases({el,change,snapshot,data,page,directory,exportFiles:review.exportFiles,
       setFault:value=>{fault=value;}});
     const reports=acceptanceCases.create({el,change,click,captureTrace,data,directory,page,importer,
       run,setFault:value=>{fault=value;},failDownload:()=>{

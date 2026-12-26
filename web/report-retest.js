@@ -65,14 +65,22 @@ const LabReportRetest = (() => {
   function setup(document,data,W,analysis,watchNew) {
     const $=id=>document.getElementById(id);
     const panel=$("retestPanel"),status=$("retestStatus"),details=$("retestDetails"),list=$("retestChanges");
+    const download=$("exportRetest"),receipt=$("retestReceipt");
     const titles={waiting:"等待复测",different:"当前分叉不同",partial:"复测未完成",running:"复测中",
       filesOnly:"自选分叉 · 仅文件复测通过",
       passed:"本次两项均通过",warning:"存在字节差异",failed:"本次有失败项",inconsistent:"本次记录需核实"};
     const color=value=>value==="passed"?"ok":value==="failed" || value==="inconsistent"?"bad":"warn";
     let stop;
+    function setDownload(save) {
+      receipt.textContent="";
+      receipt.className="";
+      download.disabled=!save;
+      download.onclick=save?()=>save(receipt):null;
+    }
     function clear() {
       stop?.();
       stop=null;
+      setDownload(null);
       panel.hidden=true;
       list.replaceChildren();
       status.textContent=details.textContent="";
@@ -101,11 +109,12 @@ const LabReportRetest = (() => {
     function start(baseline) {
       clear();
       panel.hidden=false;
-      stop=watchNew(current=>{
+      stop=watchNew((current,save)=>{
         // A comparison must never interrupt the live check or turn an error into a pass.
         let result;
         try { result=compare(baseline,current,data,W,analysis); }
         catch { result={status:"inconsistent",details:[],changes:[]}; }
+        setDownload(["different","waiting","inconsistent"].includes(result.status)?null:save);
         render(result);
       });
     }

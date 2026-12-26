@@ -67,7 +67,7 @@ nav a[aria-current]::after { content: ""; height: 3px; background: var(--slate);
 #reportActions, #reportContext { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px }
 #reportActions { margin-top: 10px }
 #reportJumpNotice:not(:empty) { margin-top: 8px }
-#reportJump, #analysisFindings button, #returnToReport { justify-self: start; color: var(--teal);
+#reportJump, #analysisFindings button, #returnToReport, #exportRetest { justify-self: start; color: var(--teal);
   min-height: 36px; font-size: 13px; padding: 6px 12px; border-color: #b3d7cb; scroll-margin: 16px }
 #reportJump { color: white; background: var(--teal); border-color: var(--teal) }
 #reportJump:hover { background: #09594d }
@@ -86,7 +86,9 @@ nav a[aria-current]::after { content: ""; height: 3px; background: var(--slate);
   gap: 6px; padding: 0; margin: 8px 0; list-style: none }
 #retestChanges li { background: white; border-left: 3px solid currentColor;
   border-radius: 5px; padding: 7px 10px; font-size: 13px }
-#retestPanel .check-note { margin-top: 4px }
+.retest-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 9px }
+.retest-actions .check-note { flex: 1 1 285px; margin: 0 }
+#retestReceipt:not(:empty) { margin-top: 6px; font-size: 13px; overflow-wrap: anywhere }
 #analysisPanel ol { list-style: none; margin-top: 8px; padding: 0 }
 #analysisPanel li span { color: var(--muted); font-size: 13px }
 #analysisAdvice { margin-top: 16px }
