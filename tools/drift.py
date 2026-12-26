@@ -206,13 +206,18 @@ def standalone(evidence, policies):
     return page(data, panel=panel)
 
 
-if __name__ == "__main__":
+def main(target=ROOT / "report"):
     evidence, policies = inspect()
     html = standalone(evidence, policies)
-    write(ROOT / "report/drift.json", evidence, pretty=True)
+    write(target / "drift.json", evidence, pretty=True)
     for zh, suffix in ((True, ""), (False, ".en")):
-        atomic(ROOT / f"report/drift{suffix}.svg", drift(evidence, zh))
-    atomic(ROOT / "report/drift.html", html)
+        atomic(target / f"drift{suffix}.svg", drift(evidence, zh))
+    atomic(target / "drift.html", html)
+    return evidence
+
+
+if __name__ == "__main__":
+    evidence = main()
     for row in evidence["checkpoints"]:
         print(row["real"], row["sampled"]["wins"], row["probability"], row["action"],
               "critical", row["critical"], row["q_row"])

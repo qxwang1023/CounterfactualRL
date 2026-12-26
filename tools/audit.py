@@ -162,7 +162,7 @@ def audit_profile(folder: Path, deadline: float, baseline: dict, probabilities: 
                     mean_absolute_error=fsum(errors)/len(errors), max_absolute_error=max(errors)))
 
 
-def main():
+def main(target=ROOT / "report"):
     limit = perf_counter() + min(165, remaining(ROOT, 3))
     baseline = {}
     results = []
@@ -177,8 +177,8 @@ def main():
         result = audit_profile(folder,limit,baseline,probabilities)
         results.append(result)
         print(canonical(result),flush=True)
-    save_table(ROOT/"report/endpoint-probabilities.csv", probabilities)
-    write(ROOT/"report/audit.json",dict(profiles=results),pretty=True)
+    save_table(target / "endpoint-probabilities.csv", probabilities)
+    write(target / "audit.json",dict(profiles=results),pretty=True)
     print("verified",len(results),"profiles, peak MiB",peak_mib())
 
 

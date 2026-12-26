@@ -3,6 +3,16 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
+const pages = ["manual","branch","drift","index"];
+const options = process.argv.slice(2);
+const selected = options.filter(value=>value.startsWith("--review-page="));
+const reviewPage = selected[0]?.slice("--review-page=".length);
+const reviewAll = options.includes("--review-all");
+if (selected.length>1 || (selected.length && (reviewAll || !pages.includes(reviewPage))) ||
+    options.some(value=>!["--review-all","--save-traces"].includes(value) &&
+      !value.startsWith("--review-page=") && !/^--import-reports=.+/.test(value))) {
+  throw Error("Expected --review-all or --review-page=manual|branch|drift|index, with optional --save-traces and --import-reports=DIR");
+}
 const W = require("../web/engine.js");
 const art = require("../web/art.js");
 const LabSelfCheck = require("../web/selfcheck.js");
@@ -317,8 +327,9 @@ async function checkSelfCheck(directory) {
     }
   };
   let count=0;
-  for (const page of ["manual","branch","drift","index"]) {
+  for (const page of pages) {
     const file="report/"+page+".html";
+    if (reviewAll || reviewPage===page) assert.ok(fs.existsSync(file),"Missing "+file);
     if (!fs.existsSync(file)) continue;
     const json=payload(file);
     const data=JSON.parse(json);
@@ -348,6 +359,7 @@ async function checkSelfCheck(directory) {
         return {name:savedName,blob:saved};
       }});
     await reports.initial();
+    let reviewed=0;
     for (const sample of data.cases) {
       change("example",sample.id);
       el("play").click();
@@ -375,7 +387,11 @@ async function checkSelfCheck(directory) {
       assert.equal(el("checkPanel").hidden,true);
       assert.equal(button.getAttribute("aria-expanded"),"false");
       await reports.passed(sample,snapshots,downloaded);
-      await review.checkForks(sample,reports.fork);
+      if (reviewAll || reviewPage===page) reviewed+=await review.checkForks(sample,reports.fork);
+    }
+    if (reviewAll || reviewPage===page) {
+      const expected=data.cases.reduce((n,c)=>n+c.trace.actions.length,0)*W.actions.length;
+      assert.ok(expected>0 && reviewed===expected,"Incomplete fork review for "+page);
     }
     if (page==="manual") {
       await reports.failures();

@@ -10,7 +10,7 @@ from lab.world import ROOT
 from lab.storage import write
 
 
-def demo():
+def demo(target=ROOT / "report"):
     from lab.oracle import Oracle
     from lab.publication import make_manual, page
     from lab.replay import branch, cases, critical
@@ -23,10 +23,9 @@ def demo():
         print(f"manual {example['id']:<7} t={t} {trace.actions[t-1]} -> {alt}  "
               f"original={trace.outcome} suffix={same.outcome} plan={plan.outcome} "
               f"critical={critical(trace, oracle)}")
-    out = ROOT / "report" / "demo.json"
-    write(out, cases()[0]["trace"].export(), pretty=True)
-    atomic(ROOT / "report" / "manual.html", page(make_manual()))
-    print("saved report/demo.json and report/manual.html")
+    write(target / "demo.json", cases()[0]["trace"].export(), pretty=True)
+    atomic(target / "manual.html", page(make_manual()))
+    print(f"saved {target.name}/demo.json and {target.name}/manual.html")
 
 
 def main():

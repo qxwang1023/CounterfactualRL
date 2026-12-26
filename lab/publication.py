@@ -236,8 +236,9 @@ def save_table(path: Path, rows):
     atomic(path, buffer.getvalue())
 
 
-def build(root: Path = ROOT):
-    target = root / "report"
+def build(root: Path = ROOT, *, target: Path | None = None):
+    if target is None:
+        target = root / "report"
     folder = locate("study", root)
     if folder is None:
         if not (target / "index.html").exists():
@@ -274,5 +275,5 @@ def build(root: Path = ROOT):
           seed=TAPE_SEED, samples=len(payload["draws"])), pretty=True)
     atomic(target / "branch.html", page(single))
     atomic(target / "index.html", page(payload))
-    print(f"runs/{folder.name} -> report/index.html | {len(study['observations'])} curves | "
+    print(f"runs/{folder.name} -> {target.name}/index.html | {len(study['observations'])} curves | "
           f"{len(payload['cases'])} cases | checks={len(study['checks'])}")

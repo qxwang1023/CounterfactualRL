@@ -86,7 +86,6 @@ module.exports=function reviewCases({el,change,click,captureTrace,snapshot,data,
   }
 
   async function checkForks(sample,checkExport) {
-    if (!process.argv.includes("--review-all")) return;
     let sets=0, snapshots=0, equal=0;
     for (let t=1;t<=sample.trace.actions.length;t++) {
       if (fs.existsSync("STOP_REQUESTED")) throw Error("download review tests stopped");
@@ -109,6 +108,7 @@ module.exports=function reviewCases({el,change,click,captureTrace,snapshot,data,
     process.stdout.write("forks "+page+" "+sample.id+": "+sets+" sets, "+snapshots+
       " snapshots, "+equal+" sets with coincident tracks\n");
     el("closeReview").click();
+    return sets;
   }
 
   async function checkFailures(setFault) {
