@@ -241,9 +241,12 @@ def build(root: Path = ROOT, *, target: Path | None = None):
         target = root / "report"
     folder = locate("study", root)
     if folder is None:
-        if not (target / "index.html").exists():
-            atomic(target / "index.html", page(make_manual()))
-        print("No complete locked study. Manual mode only. Run experiment --minutes 20 --resume.")
+        index = target / "index.html"
+        if index.exists():
+            print("No complete locked study. Kept the existing index.html without rebuilding it.")
+        else:
+            atomic(index, page(make_manual()))
+            print("No complete locked study. Generated index.html with three manual examples.")
         return
     payload = assemble(folder, root)
     study = payload["study"]

@@ -126,6 +126,8 @@ def check_distribution():
                 f"machine-specific path in {p.name}")
     print(f"{len(paths)} source files, {links} relative links, {len(plots)} SVGs")
     main = check_page("index")
+    require(main.get("study") is not None and "learned-error" in {case["id"] for case in main["cases"]},
+            "The distribution needs a complete study index. For a manual build run tools/verify.py --demo.")
     isolated = check_page("branch")
     manual = check_page("manual")
     drift = check_page("drift")

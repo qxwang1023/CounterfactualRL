@@ -9,6 +9,7 @@
 |目的|命令|行为|
 |---|---|---|
 |快速体验|`python run.py demo`|生成手工页和短图样本|
+|验证纯源码|`python tools/verify.py --demo`|在临时目录中不带训练记录生成手工页和首页，核对动作、轨迹及可恢复绕路的报告跳转|
 |检查已保存的数据|`python tools/verify.py --python-only`|校验研究配置、单测、冒烟、断点、数据、表格和四页内容|
 |加入交互检查|`python tools/verify.py`|另用 Node.js 核对 Python 与 JavaScript 的实现、控件、真实磁盘样本和模拟验收报告|
 |逐文件重建|`python tools/check_rebuild.py`|在临时目录重建 25 个报告文件，要求文件名与内容逐字节一致|
@@ -82,7 +83,7 @@ python run.py report
 
 - `demo` 输出三个手工样例，生成 [manual.html](../report/manual.html) 与 [demo.json](../report/demo.json)。这个独立小页面的策略是均匀随机策略。
 - `smoke` 用种子 11、23 在短图训练只用真实步的基线，检查数值结果。
-- `report` 校验已存数据，重算统计、CSV、图表和单条轨迹。新目录缺少完整锁定实验时只生成手工页面。此命令不训练。
+- `report` 校验已存数据，重算统计、CSV、图表和单条轨迹。缺少完整锁定实验时，若目录中没有首页则生成手工首页，已有首页会原样保留并给出提示。此命令不训练。
 
 核心只用 Python 标准库，在 CPU 上串行运行。可选的 JavaScript 测试使用本机 Node.js。
 

@@ -1,5 +1,11 @@
 # Changes
 
+## 018
+
+- Verify a clean source-only startup with `python tools/verify.py --demo`. Both normal and full verification include this check.
+- Exercise report navigation on the hand-authored detour when no training data is present. The complete distribution still requires the learned failure at step 7. With incomplete data, the report command now says whether it created a page or kept an existing one.
+- Clarify the preselected action in the opening example. Training data, result values and the lab's app version are unchanged.
+
 ## 017
 
 - Put a documented learned failure and the paired budget comparison on both project home pages. Generate the two route diagrams from the selected trace. Use explicit SVG backgrounds for viewers that handle percentage sizes differently.

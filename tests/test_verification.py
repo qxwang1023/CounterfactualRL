@@ -4,6 +4,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+from lab.publication import make_manual, page
 from lab.world import ROOT
 from tools import verify
 from tools.check_rebuild import compare_reports, require_interpreter
@@ -66,10 +67,43 @@ class DistributionChecks(unittest.TestCase):
         self.assertTrue((self.base / "STOP_REQUESTED").exists())
 
     def test_python_only_skips_node_and_regular_check_skips_full_rebuild(self):
-        with patch.object(verify, "run", return_value="") as run:
+        with patch.object(verify, "run", return_value="") as run, patch.object(verify, "demo") as demo:
             verify.check(python_only=True, full=False)
+        demo.assert_called_once_with(python_only=True)
         calls = [x.args for x in run.call_args_list]
         self.assertIn(("python", "tools/check_release.py"), calls)
         self.assertIn(("python", "-m", "unittest", "discover"), calls)
         self.assertFalse(any("node" in x or "tools/check_engine.py" in x
                              or "tools/check_rebuild.py" in x for x in calls))
+
+    def test_demo_verification_needs_a_real_hand_authored_index(self):
+        folder = self.base / "report"
+        folder.mkdir()
+        manual = page(make_manual()).encode()
+        for name in ("manual.html", "index.html"):
+            (folder / name).write_bytes(manual)
+        verify.check_manual_pages(self.base)
+        (folder / "index.html").write_bytes(b"unrelated")
+        with self.assertRaisesRegex(ValueError, "index"):
+            verify.check_manual_pages(self.base)
+        incomplete = make_manual()
+        incomplete["cases"].pop()
+        for name in ("manual.html", "index.html"):
+            (folder / name).write_bytes(page(incomplete).encode())
+        with self.assertRaisesRegex(ValueError, "examples"):
+            verify.check_manual_pages(self.base)
+
+    def test_source_check_isolated_even_after_a_failed_command(self):
+        calls = []
+        def fail(*args, cwd):
+            self.assertNotEqual(cwd, ROOT)
+            self.assertEqual(cwd.resolve().parent, ROOT / ".local")
+            self.assertTrue((cwd / "run.py").is_file())
+            for name in ("runs", "report", ".git", "STATE.json", ".local"):
+                self.assertFalse((cwd / name).exists())
+            calls.append(cwd)
+            raise SystemExit("injected failure")
+        with patch.object(verify, "run", side_effect=fail):
+            with self.assertRaisesRegex(SystemExit, "injected failure"):
+                verify.demo(python_only=False)
+        self.assertFalse(calls[0].exists())

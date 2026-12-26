@@ -231,7 +231,10 @@ module.exports=function imports({el,change,snapshot,data,page,directory,exportFi
   }
   async function navigate() {
     const jump=el("reportJump"),back=el("returnToReport"),context=el("reportContext");
-    const open=(label,status)=>load(examples.get(label),status);
+    const open=(label,status)=>{
+      assert.ok(examples.has(label),page+" did not export the expected report: "+label);
+      return load(examples.get(label),status);
+    };
     function at(id,step,action,frame,role="") {
       assert.equal(el("lab").hidden,false);
       assert.equal(el("example").value,id);
@@ -290,9 +293,12 @@ module.exports=function imports({el,change,snapshot,data,page,directory,exportFi
       await originals.cases({load,open,saved});
     }
     if (page==="index") {
+      // A generated index without run data has the three hand-authored cases.
+      // Exercise the same cross-case jump, including late reads, on both builds.
+      const [target,step,action]=data.study===null ? ["detour",6,"E"] : ["learned-error",7,"S"];
       change("example","wrong");
       el("play").click();
-      await open("learned-error","passed");
+      await open(target,"passed");
       assert.equal(el("play").getAttribute("aria-label"),"暂停");
       const files=await exportFiles("short");
       const before=snapshot();
@@ -313,7 +319,8 @@ module.exports=function imports({el,change,snapshot,data,page,directory,exportFi
       jump.click();
       finish(JSON.stringify(data.cases[0].trace));
       await old;
-      at("learned-error",7,"S",7);
+      at(target,step,action,step);
+      process.stdout.write("index report navigation: "+target+" step "+step+" "+action+" OK\n");
       assert.equal(el("reportJumpNotice").textContent,"");
       back.click();
       assert.ok(jump.focused);

@@ -11,7 +11,7 @@ In this [recorded evaluation](report/learned-error.json) on the medium map, seed
 ## Try it offline
 
 1. On GitHub, choose **Code → Download ZIP**, extract the folder and open [report/index.html](report/index.html) locally. The page includes its data and scripts. No installation or server is needed.
-2. Start with the hand-authored example. Change step 2 from down to up. Select a numbered action to move the fork, or drag the timeline to inspect the state at another time.
+2. In the opening hand-authored example, select **向下** at step 2 to restore the original move. Select **向上** to enter the other room. Pick a numbered action to move the fork, or drag the timeline to inspect another moment.
 3. Open [report/branch.html](report/branch.html) for step 7 above. Click **重置** to rewind and **播放** to play. **一键离线自检** tests the timeline, replacements and three in-memory file round trips. The [English guide](docs/replay.md) maps the Chinese controls.
 
 ## Does branching help learning?
@@ -87,7 +87,7 @@ From the project root, use Python 3.14 and Node.js 24. No third-party packages a
 python tools/verify.py
 ```
 
-Add `--python-only` to skip Node.js. Add `--full` to rebuild the reports in scratch space and check every fork across all four pages. The interaction tests use control doubles. The [replay guide](docs/replay.md) covers native downloads and file pickers.
+Use `--python-only` to skip Node.js. Choose `--demo` for a quick check without training records or `--full` to rebuild the reports and check every fork across all four pages. The interaction tests use control doubles. The [replay guide](docs/replay.md) covers native downloads and file pickers.
 
 All data come from synthetic maps and local experiments. Branching assumes an accurate simulator. These results describe the tested layouts and budgets. They do not establish transfer to new maps or real-world causality.
 

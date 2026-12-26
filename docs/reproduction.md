@@ -9,6 +9,7 @@ Start in the project root. Use Python 3.14 and Node.js 24 for the complete check
 |Goal|Command|What it does|
 |---|---|---|
 |Start small|`python run.py demo`|Write a hand-authored page and an example trace.|
+|Test a source-only copy|`python tools/verify.py --demo`|Build two manual pages in a temporary folder without any saved runs. Test their controls, including navigation to the recoverable detour.|
 |Check saved data|`python tools/verify.py --python-only`|Check the study lock, unit tests, smoke run, recovery, data, tables and four pages.|
 |Check interactions too|`python tools/verify.py`|Also compare Python and JavaScript and test controls, on-disk traces and simulated reports using Node.js.|
 |Regenerate all outputs|`python tools/check_rebuild.py`|Regenerate the 25 report files in scratch space and compare names and every byte.|
@@ -82,7 +83,7 @@ python run.py report
 
 - `demo` prints three hand-authored examples and writes [manual.html](../report/manual.html) and [demo.json](../report/demo.json). Its standalone policy is uniform.
 - `smoke` trains the real-only baseline on the short map with seeds 11 and 23 and checks numerical outcomes.
-- `report` reduces verified records and rebuilds the study, CSV files, static figures and individual replays. Without a complete locked study, a fresh checkout gets a manual-only page. The command never starts training.
+- `report` reduces verified records and rebuilds the study, CSV files, static figures and individual replays. Without a complete locked study, a new directory gets a manual index. If an index already exists, the command leaves it in place and reports that it was preserved. The command never starts training.
 
 The core is standard-library Python. The optional JavaScript checks use a local Node.js installation. All training and diagnostic code runs sequentially on the CPU.
 

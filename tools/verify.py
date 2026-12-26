@@ -8,17 +8,19 @@ import re
 import shutil
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from time import perf_counter
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from tools.check_rebuild import preflight
+from tools.milestone import listed
 
 PAGES = ("manual", "branch", "drift", "index")
 
 
-def run(program, *args, capture=False):
+def run(program, *args, capture=False, cwd=None):
     if (ROOT / "STOP_REQUESTED").exists():
         raise SystemExit("Verification stopped by STOP_REQUESTED before the next command.")
     if program == "python":
@@ -30,7 +32,7 @@ def run(program, *args, capture=False):
         command = [node, "--single-threaded"]
     print("\n>", program, *args, flush=True)
     started = perf_counter()
-    result = subprocess.run([*command, *args], cwd=ROOT, stdout=subprocess.PIPE if capture else None,
+    result = subprocess.run([*command, *args], cwd=cwd or ROOT, stdout=subprocess.PIPE if capture else None,
                             text=True, encoding="utf-8", check=False)
     if capture:
         print(result.stdout, end="", flush=True)
@@ -38,6 +40,42 @@ def run(program, *args, capture=False):
         raise SystemExit(f"Failed with exit code {result.returncode}: {program} {' '.join(args)}")
     print(f"OK in {perf_counter() - started:.2f}s", flush=True)
     return result.stdout
+
+
+def check_manual_pages(root):
+    from tools.check_engine import payload
+    page = root / "report/index.html"
+    if (root / "runs").exists() or page.read_bytes() != (root / "report/manual.html").read_bytes():
+        raise ValueError("Expected a fresh manual index without training records.")
+    data = payload(page)
+    if data["study"] is not None or [c["id"] for c in data["cases"]] != ["wrong", "detour", "equal"]:
+        raise ValueError("Expected exactly three hand-authored examples.")
+
+
+def demo(*, python_only):
+    """Exercise the first launch without inheriting the supplied reports or runs."""
+    scratch = ROOT / ".local"
+    scratch.mkdir(exist_ok=True)
+    if scratch.resolve() != scratch:
+        raise ValueError("Expected a scratch directory inside the project.")
+    with TemporaryDirectory(dir=scratch, prefix="source-demo-") as tmp:
+        folder = Path(tmp).resolve()
+        if folder.parent != scratch:
+            raise ValueError("Unexpected temporary source directory.")
+        for source in listed():
+            relative = source.relative_to(ROOT)
+            if relative.parts[0] not in {"config", "lab", "tests", "tools", "web", "run.py"}:
+                continue
+            path = folder / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, path)
+        run("python", "run.py", "demo", cwd=folder)
+        run("python", "run.py", "report", cwd=folder)
+        check_manual_pages(folder)
+        if not python_only:
+            run("python", "tools/check_engine.py", cwd=folder)
+            run("node", "tests/check_bindings.js", cwd=folder)
+    print("Source-only startup passed, with three manual cases and no training data.")
 
 
 def fixture_directory(root: Path, output: str) -> Path:
@@ -76,6 +114,7 @@ def check(*, python_only: bool, full: bool):
         run("node", "--version")
     run("python", "tools/verify_lock.py")
     run("python", "-m", "unittest", "discover")
+    demo(python_only=python_only)
     run("python", "run.py", "smoke")
     run("python", "tools/recovery_check.py")
     run("python", "tools/check_release.py")
@@ -88,21 +127,31 @@ def check(*, python_only: bool, full: bool):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--python-only", action="store_true", help="omit Node.js and the JS mirror checks")
-    parser.add_argument("--full", action="store_true",
-                        help="also regenerate all reports with the study Python version and review every fork")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--demo", action="store_true", help="only check a clean startup without saved records")
+    mode.add_argument("--full", action="store_true",
+                      help="also regenerate all reports with the study Python version and review every fork")
     args = parser.parse_args()
     for variable in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS",
                      "NUMEXPR_NUM_THREADS", "UV_THREADPOOL_SIZE"):
         os.environ[variable] = "1"
     os.environ["PYTHONUTF8"] = "1"
     os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
+    if (ROOT / "STOP_REQUESTED").exists():
+        raise SystemExit("Verification stopped by STOP_REQUESTED.")
+    if not args.demo and not (ROOT / "runs/008/parameters.json").is_file():
+        parser.error("Study records missing. Use --demo for a source-only check or extract the full project ZIP.")
     started = perf_counter()
-    print(f"Python {sys.version.split()[0]} | local records | one CPU thread", flush=True)
+    source = "source only" if args.demo else "local records"
+    print(f"Python {sys.version.split()[0]} | {source} | one CPU thread", flush=True)
     try:
-        check(python_only=args.python_only, full=args.full)
+        if args.demo:
+            demo(python_only=args.python_only)
+        else:
+            check(python_only=args.python_only, full=args.full)
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
-    label = "Full" if args.full else "Standard"
+    label = "Demo" if args.demo else "Full" if args.full else "Standard"
     scope = "Python only" if args.python_only else "Python + Node.js"
     print(f"\n{label} verification passed ({scope}) in {perf_counter() - started:.2f}s.")
 

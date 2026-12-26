@@ -271,3 +271,15 @@ class PublicationTests(unittest.TestCase):
             pagefile = root / "report/index.html"
             self.assertIn("均匀策略",pagefile.read_text(encoding="utf-8"))
             self.assertFalse((root / "runs").exists())
+
+    def test_missing_study_preserves_a_previous_index_and_announces_it(self):
+        with TemporaryDirectory(dir=ROOT, prefix=".test-") as tmp:
+            root = Path(tmp).resolve()
+            self.assertEqual(root.parent, ROOT)
+            index = root / "report/index.html"
+            index.parent.mkdir()
+            index.write_bytes(b"previous report")
+            with patch("builtins.print") as notice:
+                build(root)
+            self.assertEqual(index.read_bytes(), b"previous report")
+            self.assertIn("without rebuilding", notice.call_args.args[0])
