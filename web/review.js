@@ -15,7 +15,7 @@ const LabFileReview = (() => {
 
   function reference(W,data,{example,t,alt}) {
     const original=W.restore(example.trace,data.maps);
-    const {suffix,replan}=W.branch(original,t,alt,new W.Graph(original.board));
+    const {suffix,replan}=W.branch(original,t,alt,W.graphFor(original.board));
     const branches=[W.exportTrace(suffix),W.exportTrace(replan)];
     if (t===example.t && alt===example.alt && !W.same(branches,data.selfCheck?.[example.id]))
       throw Error("重算分支与内置 Python 基准不符");

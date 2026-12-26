@@ -112,6 +112,29 @@ const KeyWorld = (() => {
     }
   }
 
+  // Cache only the static topology of an immutable page map. Time, inventory,
+  // trajectories and policy evaluation remain inputs to each individual call.
+  const pageGraphs=new WeakMap();
+  function freezeMaps(maps) {
+    for (const board of Object.values(maps)) {
+      Object.freeze(board.grid);
+      Object.freeze(board);
+    }
+  }
+  function graphFor(board) {
+    if (!pageGraphs.has(board)) {
+      if (!Object.isFrozen(board) || !Object.isFrozen(board.grid) ||
+          !board.grid.every(row=>typeof row==="string")) return new Graph(board);
+      const graph=new Graph(board);
+      for (const allowed of graph.valid.values()) Object.freeze(allowed);
+      // The Maps stay private. plan() always creates a new array.
+      pageGraphs.set(board,Object.freeze({board,expanded:graph.expanded,
+        legal:graph.legal.bind(graph),distance:graph.distance.bind(graph),
+        feasible:graph.feasible.bind(graph),plan:graph.plan.bind(graph)}));
+    }
+    return pageGraphs.get(board);
+  }
+
   function append(board, seed, states, used, events, rest) {
     for (const action of rest) {
       const before = states[states.length-1];
@@ -292,7 +315,7 @@ const KeyWorld = (() => {
     }
     return {decision:diagnose(tr,graph)[t-1], candidates};
   }
-  return {actions, version, initial, step, Graph, play, exportTrace, parseFileJSON, readFile, restore, diagnose,
+  return {actions, version, initial, step, Graph, graphFor, freezeMaps, play, exportTrace, parseFileJSON, readFile, restore, diagnose,
           branch, policy, continuation, compare, same, differingFields, stateKey};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = KeyWorld;

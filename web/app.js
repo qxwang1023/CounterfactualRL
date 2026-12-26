@@ -211,7 +211,7 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
     $("example").value=example.id;
     optionCache.clear();
     original=W.restore(example.trace,data.maps);
-    graph=new W.Graph(original.board);
+    graph=W.graphFor(original.board);
     frozen=W.policy(data.policies[example.policy].data);
     probability=W.continuation(graph,frozen,data.policies[example.policy].epsilon);
     decisions=W.diagnose(original,graph);
@@ -312,6 +312,7 @@ function installLab(env) {
     document,window,location,URL,Blob,setTimeout}=env;
   const $ = id => document.getElementById(id);
   const data = JSON.parse($("payload").textContent);
+  W.freezeMaps(data.maps);
   const writeJSON = save => (name,obj) => save(name,new Blob([JSON.stringify(obj,null,2)+"\n"],
     {type:"application/json;charset=utf-8"}));
   const mount=(root,clock,receive)=>installReplay({...env,document:root,...clock},data,writeJSON(receive),()=>{});
@@ -359,7 +360,7 @@ function installLab(env) {
   document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML=LabArt.icon(el.dataset.icon); });
   $("atlas").innerHTML=LabArt.atlas();
   $("mapGuide").textContent=Object.entries(data.maps).map(([k,b]) =>
-    levelNames[k]+"最少 "+new W.Graph(b).distance(W.initial(b))+" 步，限 "+b.limit+" 步").join("。")+"。";
+    levelNames[k]+"最少 "+W.graphFor(b).distance(W.initial(b))+" 步，限 "+b.limit+" 步").join("。")+"。";
   document.addEventListener("keydown",e => {
     if ($("lab").hidden || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey ||
         e.target.closest("button,select,input,a,summary,textarea,[contenteditable]")) return;

@@ -75,7 +75,7 @@ const LabSelfCheck = (() => {
         message || "载入后缺少核验提示");
       // Single-file imports reopen a known preset, or locate the last critical decision.
       const match=data.cases.find(c=>W.same(c.trace,tr));
-      const expectedStep=match?.t ?? W.diagnose(tr,new W.Graph(tr.board))
+      const expectedStep=match?.t ?? W.diagnose(tr,W.graphFor(tr.board))
         .reduce((last,row)=>row.kind==="critical"?row.t:last,1);
       requireCheck($("example").value===(match?.id ?? "import"),"载入后未切换到预期案例");
       const loaded=Number($("scrub").value);

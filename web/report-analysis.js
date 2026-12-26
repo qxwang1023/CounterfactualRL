@@ -185,7 +185,7 @@ const LabReportAnalysis = (() => {
       if (self) check(preset,"自检分叉不符","预设为第 "+sample.t+" 步"+actions[sample.alt]+"。");
       if (s.step>sample.trace.actions.length || s.layout!==sample.layout) return null;
       const original=W.restore(sample.trace,data.maps);
-      const fork=W.branch(original,s.step,s.action,new W.Graph(original.board));
+      const fork=W.branch(original,s.step,s.action,W.graphFor(original.board));
       const traces=[original,fork.suffix,fork.replan];
       if (preset) check(W.same(traces.slice(1).map(W.exportTrace),data.selfCheck?.[sample.id]),
         "本页预设与重算结果不一致","建议使用同一版本的完整报告页面。");
