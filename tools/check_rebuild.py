@@ -1,6 +1,7 @@
 """Regenerate every distributed report in scratch space and compare exact bytes."""
 from __future__ import annotations
 
+import argparse
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -45,7 +46,7 @@ def compare_reports(supplied: Path, rebuilt: Path) -> int:
     return len(expected)
 
 
-def main():
+def main(*, resume=False):
     preflight()
     from run import demo
     from lab.publication import build
@@ -63,13 +64,19 @@ def main():
             if (ROOT / "STOP_REQUESTED").exists():
                 raise SystemExit("Rebuild interrupted by STOP_REQUESTED.")
             print(f"Rebuilding with {task.__module__}.{task.__name__}", flush=True)
-            task(target=destination)
+            if task is audit.main:
+                task(target=destination, resume=resume)
+            else:
+                task(target=destination)
         count = compare_reports(ROOT / "report", destination)
     print(f"Rebuilt {count} files, byte-for-byte match. Supplied files left in place.")
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--resume", action="store_true",
+                        help="reuse local endpoint work from an interrupted rebuild")
     try:
-        main()
+        main(resume=parser.parse_args().resume)
     except (OSError, ValueError, RuntimeError) as exc:
         sys.exit(str(exc))

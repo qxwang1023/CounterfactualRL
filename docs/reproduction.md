@@ -17,6 +17,17 @@ Start in the project root. Use Python 3.14 and Node.js 24 for the complete check
 
 Rebuilding the diagnostics requires the original Python minor version, 3.14. The verification commands leave the supplied reports and training records intact. Combine `--full` with `--python-only` to omit Node.js. The page tests print a new fixture directory. For native browser checks, use the [replay guide](replay.md). See [contributing](../CONTRIBUTING.md) before intentionally changing published outputs.
 
+### If the endpoint audit stops
+
+The audit saves progress locally every 100 records. Each batch has up to 165 seconds, subject to the remaining session time. A timeout, Ctrl+C or `STOP_REQUESTED` during replay also saves the finished endpoints. The reports stay in place. After a stop request, remove the flag when you want to continue.
+
+| What was interrupted | How to continue |
+|---|---|
+| Temporary rebuild, including the audit stage of `verify.py --full` | `python tools/check_rebuild.py --resume` rebuilds all 25 files in a new temporary directory and compares them. |
+| Direct regeneration with `tools/audit.py` | `python tools/audit.py --resume` writes the audit JSON and CSV after all profiles pass. |
+
+The two commands keep separate checkpoints in `.local/audit/`. Only resume your own local work. Both recheck every record, timing and curve. Reuse requires the same program, interpreter, configuration, record checksum and budget axis. A damaged checkpoint can be bypassed by omitting `--resume`. A successful audit clears its saved endpoints. The regular `verify.py --full` command always starts fresh and also exercises the page controls.
+
 ## Reproduce a single failure
 
 ```sh

@@ -1,5 +1,11 @@
 # Changes
 
+## 019
+
+- Check saved endpoints in batches of at most 100 records. Each batch has a 165-second limit and respects any earlier session deadline. A stop leaves the published reports in place.
+- Resume an interrupted rebuild with `python tools/check_rebuild.py --resume`. A direct `python tools/audit.py --resume` uses a separate checkpoint. Both reread the inputs. Regular verification and CI always replay the endpoints from scratch.
+- Exercise interrupted, expired, corrupted and stale checkpoints with four small cells generated in a temporary directory. All published data, reports and offline pages are unchanged.
+
 ## 018
 
 - Verify a clean source-only startup with `python tools/verify.py --demo`. Both normal and full verification include this check.

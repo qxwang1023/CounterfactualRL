@@ -5,12 +5,12 @@ import os
 for var in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
     os.environ[var] = "1"
 
+import argparse
 from collections import Counter
 import hashlib
 from math import fsum, isclose
 from pathlib import Path
 import sys
-from time import perf_counter
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -22,9 +22,10 @@ from lab.oracle import Oracle
 from lab.probability import terminal_mass
 from lab.publication import locate, save_table
 from lab.resources import peak_mib
-from lab.runner import job_path, jobs, remaining, verify_record
+from lab.runner import job_path, jobs, one_writer, verify_record
 from lab.storage import canonical, digest, read, write
 from lab.world import JAM, WON, Board, initial, legal, step
+from tools.audit_batches import ReplayBatches
 
 
 def check_endpoint(board, graph, record, cfg, axis, draws):
@@ -83,7 +84,7 @@ def checked_area(record, axis, cfg, summary):
             require(p["branch_starts"] == p["simulated"], "one-step branch count")
 
 
-def audit_profile(folder: Path, deadline: float, baseline: dict, probabilities: list):
+def audit_profile(folder: Path, batches: ReplayBatches, baseline: dict, probabilities: list):
     info = parameters(folder)
     cfg = info["config"]
     maps = {k: Board.from_dict(v) for k,v in info["maps"].items()}
@@ -98,8 +99,7 @@ def audit_profile(folder: Path, deadline: float, baseline: dict, probabilities: 
     require({p.name for p in (folder/"cells").glob("*.json")} ==
             {job_path(folder,j).name for j in allowed_jobs}, "extra or missing record")
     for j in allowed_jobs:
-        if (ROOT / "STOP_REQUESTED").exists() or perf_counter() >= deadline:
-            raise SystemExit("audit stopped between records; no partial audit published")
+        batches.guard()
         name, seed = j["map"], j["seed"]
         board = maps[name]
         raw = read(job_path(folder,j))
@@ -140,8 +140,15 @@ def audit_profile(folder: Path, deadline: float, baseline: dict, probabilities: 
             checked.add(cost)
             tally["endpoints"] += 1
             tally["episodes_replayed"] += cfg["episodes"]
-            tally["steps_replayed"] += check_endpoint(board,graph,r,cfg,axis,draws)
-            masses = terminal_mass(initial(board), policy_at(r, axis), cfg["eval_epsilon"])
+
+            def replay():
+                steps = check_endpoint(board, graph, r, cfg, axis, draws)
+                return steps, terminal_mass(initial(board), policy_at(r, axis), cfg["eval_epsilon"])
+
+            point = r["points"][r["views"][axis][-1]]
+            steps, masses = batches.endpoint(info["signature"], raw["checksum"], axis,
+                                            point["evaluation_steps"], replay)
+            tally["steps_replayed"] += steps
             probability = masses[WON]
             observed = row["rate"]
             hit, over = observed >= cfg["threshold"], probability >= cfg["threshold"]
@@ -155,6 +162,7 @@ def audit_profile(folder: Path, deadline: float, baseline: dict, probabilities: 
                 raw_method=r["method"], axes="+".join(sorted(axes)), real=cost, sim=row["sim"],
                 sampled=observed, **masses))
         costs.append(durations["training"][-1])
+        batches.finish_cell()
     return dict(profile=cfg["name"], run=folder.name, signature=info["signature"],
                 scientific_digest=working.hexdigest(), counts=dict(tally),
                 cell_s=round(fsum(times),6), max_cell_s=round(max(times),6), train_s=round(fsum(costs),6),
@@ -162,25 +170,46 @@ def audit_profile(folder: Path, deadline: float, baseline: dict, probabilities: 
                     mean_absolute_error=fsum(errors)/len(errors), max_absolute_error=max(errors)))
 
 
-def main(target=ROOT / "report"):
-    limit = perf_counter() + min(165, remaining(ROOT, 3))
+def collect(batches):
     baseline = {}
     results = []
     probabilities = []
     for profile in ("study","logged","clockcheck"):
+        batches.guard()
         folder = locate(profile)
         if folder is None:
             if profile == "study":
                 raise SystemExit("no complete study")
             print(profile,"not present")
             continue
-        result = audit_profile(folder,limit,baseline,probabilities)
+        result = audit_profile(folder, batches, baseline, probabilities)
         results.append(result)
         print(canonical(result),flush=True)
-    save_table(target / "endpoint-probabilities.csv", probabilities)
-    write(target / "audit.json",dict(profiles=results),pretty=True)
-    print("verified",len(results),"profiles, peak MiB",peak_mib())
+    return results, probabilities
+
+
+def main(target=ROOT / "report", *, resume=False):
+    batches = ReplayBatches(ROOT, rebuild=target != ROOT / "report", resume=resume)
+    batches.guard()
+    with one_writer(batches.path.parent):
+        try:
+            results, probabilities = collect(batches)
+            batches.guard()
+        except (KeyboardInterrupt, SystemExit):
+            batches.save()
+            raise
+        save_table(target / "endpoint-probabilities.csv", probabilities)
+        write(target / "audit.json", dict(profiles=results), pretty=True)
+        batches.save(finished=True)
+    print("verified", len(results), "profiles, peak MiB", peak_mib(),
+          f"endpoints reused={batches.reused} recomputed={batches.computed}")
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--resume", action="store_true",
+                        help="reuse verified local endpoint work from an interrupted audit")
+    try:
+        main(resume=parser.parse_args().resume)
+    except (OSError, ValueError, RuntimeError) as exc:
+        sys.exit(str(exc))
