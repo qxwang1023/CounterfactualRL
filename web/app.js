@@ -335,10 +335,11 @@ function installLab(env) {
   const replay=installReplay(env,data,download,()=>{ location.hash="lab"; navigate(); },target=>{
     reports.leave();
     acceptance.select(target);
-    review(target);
+    review.select(target);
   });
   const retest=env.LabReportRetest.setup(document,data,W,env.LabReportAnalysis,acceptance.watchNew);
-  const reports=env.LabReportImport.setup(document,data,W,env.LabReportAnalysis,replay.locate,retest,hash);
+  const originals=env.LabReportOriginals.setup(document,data,env.LabReportAnalysis,review.verify);
+  const reports=env.LabReportImport.setup(document,data,W,env.LabReportAnalysis,replay.locate,retest,hash,originals);
   function navigate() {
     const hash = location.hash.slice(1);
     const page = hash==="rules" || (hash==="study" && data.study) ? hash : "lab";
@@ -374,7 +375,7 @@ function installLab(env) {
   navigate();
 }
 if (typeof module !== "undefined" && module.exports) module.exports=installLab;
-else installLab({KeyWorld,LabArt,LabStudy,LabSelfCheck,LabFileReview,LabAcceptance,LabReportAnalysis,LabReportImport,LabReportRetest,
+else installLab({KeyWorld,LabArt,LabStudy,LabSelfCheck,LabFileReview,LabAcceptance,LabReportAnalysis,LabReportImport,LabReportRetest,LabReportOriginals,
                  document,window,location,Option,URL,Blob,
                  setInterval:window.setInterval.bind(window),clearInterval:window.clearInterval.bind(window),
                  setTimeout:window.setTimeout.bind(window)});

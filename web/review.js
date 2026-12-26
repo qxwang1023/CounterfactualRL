@@ -86,6 +86,40 @@ const LabFileReview = (() => {
     const list=$("reviewRows"), status=$("reviewStatus"), note=$("reviewNote");
     let generation=0, selection, pending;
 
+    // The live file picker and a report's independent picker use identical replay checks.
+    // Each caller owns cancellation and decides where to publish the results.
+    async function verify(files,target,active,publish) {
+      const {example}=target;
+      const rows=files.map((file,i)=>({file,selectionIndex:i+1}));
+      const expected=reference(W,data,target);
+      for (const row of rows) {
+        try { await inspect(row,expected,example.layout,data,W); }
+        catch (error) { row.error=acceptance.detail(error); }
+        if (!active()) return;
+      }
+      assignRoles(rows);
+      let box;
+      for (const row of rows) {
+        if (!row.error) {
+          row.stage="reload";
+          try {
+            if (!box) {
+              box=createReplay(example.layout);
+              box.replay.chooseCase(data.initial);
+            }
+            const trace=expected[row.role];
+            const result=await box.verifyReload(row.file,trace,hash);
+            Object.assign(row,result,{snapshots:trace.states.length});
+          } catch (error) {
+            row.error=acceptance.detail(error);
+            row.error.message="重新载入复核失败 · "+row.error.message;
+          }
+        }
+        if (!active()) return;
+        publish(row,fileRecord(row),expected[row.role]);
+      }
+      return rows;
+    }
     function clear() {
       generation++;
       if (pending?.status==="running") acceptance.finish(pending,"cancelled","复核完成前已收起面板或切换分叉");
@@ -135,7 +169,7 @@ const LabFileReview = (() => {
       if (!chosen?.length) return;
       const count=chosen.length;
       // FileList is live. Retain the File objects before clearing for a same-file retry.
-      const rows=count===3?Array.from(chosen,(file,i)=>({file,selectionIndex:i+1})):[];
+      const files=count===3?Array.from(chosen):[];
       picker.value="";
       const ticket=++generation;
       const target=selection;
@@ -153,39 +187,16 @@ const LabFileReview = (() => {
         const {example,t,action}=target;
         $("reviewCase").textContent=example.name+" · 第 "+t+" 步 · "+action+" · 种子 "+example.trace.seed;
         if (count!==3) throw Error("选中了 "+count+" 个文件，需要恰好 3 个 JSON 文件");
-        const expected=reference(W,data,target);
-        for (const row of rows) {
-          try { await inspect(row,expected,example.layout,data,W); }
-          catch (error) { row.error=acceptance.detail(error); }
-          if (ticket!==generation) return;
-        }
-        assignRoles(rows);
-        let box;
-        for (const row of rows) {
-          if (!row.error) {
-            row.stage="reload";
-            try {
-              if (!box) {
-                box=createReplay(example.layout);
-                box.replay.chooseCase(data.initial);
-              }
-              const trace=expected[row.role];
-              const result=await box.verifyReload(row.file,trace,hash);
-              Object.assign(row,result,{snapshots:trace.states.length});
-            } catch (error) {
-              row.error=acceptance.detail(error);
-              row.error.message="重新载入复核失败 · "+row.error.message;
-            }
-          }
-          if (ticket!==generation) return;
-          attempt.files.push(fileRecord(row));
+        const rows=await verify(files,target,()=>ticket===generation,(row,record)=>{
+          attempt.files.push(record);
           if (!row.error) {
             attempt.reloaded++;
             attempt.snapshots+=row.snapshots;
             if (row.exact) attempt.byteMatches++;
           }
           show(row);
-        }
+        });
+        if (ticket!==generation) return;
         summarize(rows);
       } catch (error) {
         if (ticket!==generation) return;
@@ -202,11 +213,12 @@ const LabFileReview = (() => {
         }
       }
     };
-    return target=>{
+    function select(target) {
       if (selection?.example===target.example && selection.t===target.t && selection.alt===target.alt) return;
       clear();
       selection=target;
-    };
+    }
+    return {select,verify};
   }
   return {setup,fingerprint};
 })();

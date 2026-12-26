@@ -15,7 +15,7 @@ const LabReportImport = (() => {
     return fileName+" · "+name+" "+(browser.version || "")+" · "+source[browser.source]+
       " · 版本 "+appVersion+" · "+page+" · "+protocol+" · "+exportedAt.replace("T"," ").replace("Z"," UTC");
   }
-  function setup(document,data,W,analysis,locate,retest,hash) {
+  function setup(document,data,W,analysis,locate,retest,hash,originals) {
     const $=id=>document.getElementById(id);
     const button=$("importAcceptance"),picker=$("acceptanceFile"),panel=$("analysisPanel");
     const status=$("analysisStatus"),meta=$("analysisMeta"),summary=$("analysisSummary");
@@ -104,6 +104,7 @@ const LabReportImport = (() => {
     function reset() {
       baseline=null;
       clearPair();
+      originals.clear();
       compare.hidden=true;
       retest.clear();
       leave();
@@ -156,6 +157,7 @@ const LabReportImport = (() => {
         baseline=report;
         compare.hidden=jump.hidden=$("reportActions").hidden=false;
         connect(jump,result.position,"导出时的分叉");
+        originals.start(report);
         retest.start(report);
       }
       for (const issue of findings) {

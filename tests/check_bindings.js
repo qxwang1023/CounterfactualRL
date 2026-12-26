@@ -11,6 +11,7 @@ const LabAcceptance = require("../web/acceptance.js");
 const LabReportImport = require("../web/report-import.js");
 const LabReportAnalysis = require("../web/report-analysis.js");
 const LabReportRetest = require("../web/report-retest.js");
+const LabReportOriginals = require("../web/report-originals.js");
 const reviewCases = require("./review_cases.js");
 const acceptanceCases = require("./acceptance_cases.js");
 const importCases = require("./import_cases.js");
@@ -144,7 +145,7 @@ el("payload").textContent=JSON.stringify(state); el("speed").value="700";
 const location={hash:"#lab"};
 let active=null, interval=null, saved=null, savedName=null, pendingDownload=null, downloads=0, blockDownload=false;
 const env={KeyWorld:W,LabArt:art,LabStudy,LabSelfCheck,LabFileReview,LabAcceptance,LabReportAnalysis,LabReportImport,
-  LabReportRetest,document:fakeDocument,window:fakeWindow,location,Option,Blob,
+  LabReportRetest,LabReportOriginals,document:fakeDocument,window:fakeWindow,location,Option,Blob,
   URL:{createObjectURL:blob=>{pendingDownload=blob; return "test";},revokeObjectURL(){pendingDownload=null;}},
   setInterval:(callback,ms)=>{active=callback; interval=ms; return 1;},
   clearInterval:()=>{active=null;},setTimeout:callback=>callback()};

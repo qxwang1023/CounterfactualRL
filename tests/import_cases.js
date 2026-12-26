@@ -14,6 +14,7 @@ module.exports=function imports({el,change,snapshot,data,page,directory,exportFi
   const content=node=>[node.textContent,...node.children.map(content)].join(" ");
   const shown=()=>["analysisSummary","analysisMeta","analysisFindings","analysisChecks","analysisFiles"]
     .map(id=>content(el(id))).join("\n");
+  const originals=require("./original_cases.js")({el,change,content,snapshot,shown,exportFiles,file,setFault,directory});
   function select(input) {
     picker.files=input?[input]:[];
     picker.value=input?"selection":"";
@@ -65,6 +66,11 @@ module.exports=function imports({el,change,snapshot,data,page,directory,exportFi
     assert.equal(el("retestPanel").hidden,!result.position);
     assert.equal(el("pairPanel").hidden,true);
     assert.equal(el("compareAcceptance").hidden,!result.position);
+    assert.equal(el("originalsPanel").hidden,true);
+    const review=report.fileReview;
+    const canCheck=result.position && review.matchesCurrent && review.files?.length===3 &&
+      ["passed","failed","warning"].includes(review.status);
+    assert.equal(el("verifyOriginals").hidden,!canCheck);
     assert.ok(status.textContent.includes(states[result.status]));
     assert.ok(el("analysisMeta").textContent.includes(input.name),"identify the selected report");
     assert.ok(displayed.includes(report.browser.name) && displayed.includes(report.selection.caseName));
@@ -102,6 +108,10 @@ module.exports=function imports({el,change,snapshot,data,page,directory,exportFi
       el("tape").querySelector('[data-t="'+(step===1?2:1)+'"]').click();
       el("reset").click();
       assert.notDeepEqual(draw(),expected);
+      const checked=await originals.verify(retestFiles,"matched");
+      assert.ok(checked.includes(report.fileReview.snapshots+" 个快照"));
+      assert.equal(el("originalsRows").children.length,3);
+      el("closeOriginals").click();
       el("reportJump").click();
       assert.equal(el("scrub").value,String(step));
       assert.equal(el("choices").querySelector('[aria-pressed="true"]').dataset.a,action);
@@ -277,6 +287,7 @@ module.exports=function imports({el,change,snapshot,data,page,directory,exportFi
       const inputs={el,change,open,content,exportFiles,file,shown,setFault,saveRetest,load};
       const saved=await require("./retest_cases.js")(inputs);
       await require("./saved_cases.js")({...inputs,saved,snapshot,examples});
+      await originals.cases({load,open,saved});
     }
     if (page==="index") {
       change("example","wrong");

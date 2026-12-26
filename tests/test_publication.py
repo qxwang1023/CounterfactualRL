@@ -160,6 +160,35 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(parser.elements["closePair"][0], "button")
         self.assertEqual(parser.policy["connect-src"], ["'none'"])
 
+    def test_report_panels_do_not_inherit_the_study_comparison_grid(self):
+        parser = OfflineMarkup()
+        parser.feed(page(make_manual()))
+        study = set(parser.elements["comparison"][1]["class"].split())
+        for name in ("pairPanel", "retestPanel", "originalsPanel"):
+            classes = set(parser.elements[name][1]["class"].split())
+            self.assertFalse(classes & study, name)
+            self.assertIn("report-comparison", classes)
+
+    def test_report_originals_are_an_explicit_independent_three_file_check(self):
+        parser = OfflineMarkup()
+        html = page(make_manual())
+        parser.feed(html)
+        self.assertIn("verifyOriginals", parser.ids)
+        tag, attrs = parser.elements["verifyOriginals"]
+        self.assertEqual((tag, attrs["type"], attrs["aria-controls"]), ("button", "button", "originalsPanel"))
+        self.assertEqual(attrs["aria-expanded"], "false")
+        self.assertIn("hidden", attrs)
+        self.assertEqual(attrs["aria-describedby"], "originalsHelp")
+        tag, attrs = parser.elements["originalsFiles"]
+        self.assertEqual((tag, attrs["type"]), ("input", "file"))
+        self.assertIn("multiple", attrs)
+        self.assertIn(".json", attrs["accept"])
+        self.assertIn("hidden", parser.elements["originalsPanel"][1])
+        self.assertEqual(parser.elements["originalsStatus"][1]["role"], "status")
+        self.assertEqual(parser.elements["originalsRows"][0], "ol")
+        self.assertIn((ROOT / "web/report-originals.js").read_text(encoding="utf-8"), html)
+        self.assertEqual(parser.policy["connect-src"], ["'none'"])
+
     def test_diagnostic_jumps_are_explicit_and_have_a_return_path(self):
         parser = OfflineMarkup()
         parser.feed(page(make_manual()))

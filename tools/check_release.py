@@ -73,8 +73,16 @@ def check_page(name):
             and "hidden" in markup.elements["pairPanel"][1]
             and "multiple" not in markup.elements["comparisonFile"][1],
             f"{name}: missing or invalid saved comparison controls")
+    require({"verifyOriginals", "originalsFiles", "originalsPanel", "originalsCase", "originalsStatus",
+             "originalsRows", "originalsNote", "closeOriginals"} <= set(markup.ids)
+            and "hidden" in markup.elements["originalsPanel"][1]
+            and "multiple" in markup.elements["originalsFiles"][1],
+            f"{name}: missing independent three-file verification")
+    for panel in ("originalsPanel", "pairPanel", "retestPanel"):
+        require(markup.elements[panel][1].get("class") == "report-comparison",
+                f"{name}: {panel} shares the study layout")
     for asset in ("style.css", "engine.js", "app.js", "study.js", "art.js", "selfcheck.js", "review.js",
-                  "acceptance.js", "report-analysis.js", "report-retest.js", "report-import.js"):
+                  "acceptance.js", "report-analysis.js", "report-retest.js", "report-originals.js", "report-import.js"):
         require((ROOT / "web" / asset).read_text(encoding="utf-8") in html,
                 f"{name}: stale embedded {asset}")
     data = payload(path)

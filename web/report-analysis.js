@@ -402,6 +402,9 @@ const LabReportAnalysis = (() => {
     }
     return digests.size?analyze(report,data,W,file=>digests.get(file)):result;
   }
-  return {analyze,audit,describe,states,sameSelection};
+  function explainFile(file,reference,selection) {
+    return locationInfo(file.error,reference)+"　建议　"+fileAdvice(file.stage,file.error,selection);
+  }
+  return {analyze,audit,describe,states,sameSelection,explainFile};
 })();
 if (typeof module!=="undefined" && module.exports) module.exports=LabReportAnalysis;

@@ -67,7 +67,7 @@ nav a[aria-current]::after { content: ""; height: 3px; background: var(--slate);
 #reportActions, #reportContext { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px }
 #reportActions { margin-top: 10px }
 #reportJumpNotice:not(:empty) { margin-top: 8px }
-#reportJump, #analysisFindings button, #returnToReport, #exportRetest, #compareAcceptance {
+#reportJump, #analysisFindings button, #returnToReport, #exportRetest, #compareAcceptance, #verifyOriginals {
   justify-self: start; color: var(--teal);
   min-height: 36px; font-size: 13px; padding: 6px 12px; border-color: #b3d7cb; scroll-margin: 16px }
 #reportJump { color: white; background: var(--teal); border-color: var(--teal) }
@@ -78,16 +78,17 @@ nav a[aria-current]::after { content: ""; height: 3px; background: var(--slate);
 #tracks[data-reference="original"] .original, #tracks[data-reference="suffix"] .suffix,
 #tracks[data-reference="plan"] .plan { box-shadow: inset 0 0 0 2px var(--teal); border-radius: 10px }
 #analysisPanel h3 { font-size: 15px; margin-bottom: 3px }
-.comparison { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--line);
+.report-comparison { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--line);
   background: var(--sky); border-radius: 8px }
-#pairPanel { background: #f1f8f6; border-color: #bddbd1 }
-#pairPanel .check-note:not(:empty) { margin-block: 5px }
+#pairPanel, #originalsPanel { background: #f1f8f6; border-color: #bddbd1 }
+#pairPanel .check-note:not(:empty), #originalsPanel .check-note:not(:empty) { margin-block: 5px }
+#originalsRows:empty { display: none }
 .retest-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px }
-#retestStatus, #pairStatus { font-weight: 650 }
+#retestStatus, #pairStatus, #originalsStatus { font-weight: 650 }
 #retestDetails, #pairDetails { line-height: 1.65 }
-.comparison ul { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,360px),1fr));
+.report-comparison ul { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,360px),1fr));
   gap: 6px; padding: 0; margin: 8px 0; list-style: none }
-.comparison li { background: white; border-left: 3px solid currentColor;
+.report-comparison ul li { background: white; border-left: 3px solid currentColor;
   border-radius: 5px; padding: 7px 10px; font-size: 13px }
 .retest-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 9px }
 .retest-actions .check-note { flex: 1 1 285px; margin: 0 }
@@ -302,7 +303,7 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   .tools button { font-size: 12px; gap: 4px; padding: 4px 7px; min-height: 34px }
   .check-panel { padding: 12px; margin-top: 12px }
   .check-heading { gap: 5px 10px }
-  #checkStatus, #reviewStatus, #analysisStatus, #pairStatus { order: 3; width: 100% }
+  #checkStatus, #reviewStatus, #analysisStatus, #pairStatus, #originalsStatus { order: 3; width: 100% }
   .check-rows li { grid-template-columns: 2.5em minmax(0,1fr); row-gap: 3px }
   .check-rows span { grid-column: 2 }
   .meta { gap: 6px; font-size: 12px }
