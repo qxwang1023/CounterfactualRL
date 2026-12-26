@@ -1,0 +1,42 @@
+{
+  "001": {
+    "files": 3,
+    "sha256": "62d3b93f204e4f935387439bf19a45b8c969c02cd029c47e2f06320e6005db72"
+  },
+  "002": {
+    "files": 196,
+    "sha256": "1f5c47944455e1f752731e36a9a6586b34b7b172439e71db8e10daaec2429049"
+  },
+  "003": {
+    "files": 31,
+    "sha256": "b1a201f21e2bddbddfb68bb8a3fb6b69be6e9f16f07897dd4b6925806226f585"
+  },
+  "004": {
+    "files": 31,
+    "sha256": "b7333b4ab24dece7b8563e9db1b211579c2263afc014daf69dbf4fe7f2ee8a09"
+  },
+  "005": {
+    "files": 151,
+    "sha256": "effbe65a3b240e70fb77ca5d9063c1c6c0f5c97b9c59997939011717cdcd302d"
+  },
+  "006": {
+    "files": 91,
+    "sha256": "0ea8601f629d0fbd5a0b9611bd9738c3114cacd75dcea0554056f0690e884472"
+  },
+  "007": {
+    "files": 151,
+    "sha256": "7e6cc42db2cfeed5c6f328d597228da7f05bd426c9e2c7d9d439497c7765349b"
+  },
+  "008": {
+    "files": 901,
+    "sha256": "f68b015e966d59dfe8081affa39b879707dff7d40bd77e6ef4358f3351165a38"
+  },
+  "009": {
+    "files": 421,
+    "sha256": "da1c4126dd5356d7b7127f872a51ae59330830103f29d138828f62d36070a773"
+  },
+  "010": {
+    "files": 301,
+    "sha256": "acc8e5102da8988451d659db51dca775d2c628e478ace953ef4106111530779a"
+  }
+}

@@ -2,8 +2,11 @@
 from __future__ import annotations
 
 import csv
+from hashlib import sha256
+import json
 from math import isclose
 from pathlib import Path
+import posixpath
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -19,18 +22,23 @@ from lab.runner import job_path, jobs, verify_record
 from lab.storage import read
 from tests.test_publication import OfflineMarkup
 from tools.check_engine import payload
+from tools.distribution import FIGURES, PROFILES, REPORTS, check_group, public_names
 from tools.history import sources
 from tools.milestone import listed
 from tools.tables import verify
 
 
-def check_links(path):
+def check_links(path, published=None):
     hrefs = re.findall(r"\[[^\]\n]*\]\(([^)\n]+)\)", path.read_text(encoding="utf-8"))
     for href in hrefs:
         name = href.partition("#")[0]
         target = (path.parent / name).resolve()
-        require(not Path(name).is_absolute() and ":" not in name and
+        require(not Path(name).is_absolute() and ":" not in name and "\\" not in name and
                 target.is_relative_to(ROOT) and target.exists(), (path.name, href))
+        if published is not None:
+            # Windows may resolve a misspelled case or an ignored local file.
+            key = posixpath.normpath(posixpath.join(path.parent.relative_to(ROOT).as_posix(), name))
+            require(key in published, f"{path.name} links outside the public tree: {href}")
     return len(hrefs)
 
 
@@ -99,16 +107,17 @@ def check_page(name):
 
 def check_distribution():
     paths = listed()
-    links = sum(check_links(p) for p in paths if p.suffix == ".md")
-    plots = list(REPORT.glob("*.svg"))
-    expected_plots = {base + suffix for base in ("fork", "decision", "curves", "effects", "drift")
-                      for suffix in (".svg", ".en.svg")}
-    require(expected_plots <= {p.name for p in plots}, "missing bilingual plots")
+    names = public_names()
+    missing = [n for n in sorted(names) if not n.startswith("runs/") and not (ROOT/n).is_file()]
+    require(not missing, f"missing public files: {missing}")
+    published = names | {d.as_posix() for n in names for d in Path(n).parents}
+    links = sum(check_links(p, published) for p in paths if p.suffix == ".md")
+    plots = [REPORT / name for name in sorted(FIGURES)]
     for p in plots:
         svg = ET.parse(p).getroot()
         require(svg.tag.endswith("}svg") and svg.get("viewBox") and
                 svg.findtext("{*}title") and svg.findtext("{*}desc"), f"incomplete {p.name}")
-    for p in paths + list(REPORT.iterdir()):
+    for p in paths + [REPORT / name for name in REPORTS]:
         if not p.is_file():
             continue
         data = p.read_text(encoding="utf-8")
@@ -168,11 +177,15 @@ def check_records():
     counts, rates = {}, {}
     profiles = read(REPORT / "audit.json")["profiles"]
     runs = {p["run"]: p for p in profiles}
-    for number in sorted({f"{n:03d}" for n in range(1, 11)} | set(runs)):
+    registered = read(ROOT / "config/records.json")
+    require(set(registered) == {f"{i:03d}" for i in range(1, len(PROFILES)+1)},
+            "missing or unexpected published run identifiers")
+    for number in sorted(set(registered) | set(runs)):
         if (ROOT / "STOP_REQUESTED").exists():
             raise SystemExit("release check stopped")
         folder = ROOT / "runs" / number
         info = parameters(folder)
+        hashes = {f"runs/{number}/parameters.json": sha256((folder / "parameters.json").read_bytes()).hexdigest()}
         sources(folder)
         schedule = list(jobs(info))
         require({job_path(folder, j) for j in schedule} == set((folder/"cells").glob("*.json")),
@@ -181,7 +194,10 @@ def check_records():
         if number in runs:
             require(info["signature"] == runs[number]["signature"], "audit signature mismatch")
         for j in schedule:
-            record = read(job_path(folder, j))
+            cell = job_path(folder, j)
+            raw = cell.read_bytes()
+            hashes[cell.relative_to(ROOT).as_posix()] = sha256(raw).hexdigest()
+            record = json.loads(raw)
             verify_record(record, j)
             if number not in runs:
                 continue
@@ -190,6 +206,8 @@ def check_records():
                 p = result["points"][indices[-1]]
                 k = number, j["map"], j["seed"], j["method"], p["real"]
                 rates[k] = p["wins"] / p["episodes"]
+        if number in registered:
+            check_group(number, hashes, registered[number])
     n = len(rates)
     with (REPORT / "endpoint-probabilities.csv").open(encoding="utf-8", newline="") as file:
         for row in csv.DictReader(file):

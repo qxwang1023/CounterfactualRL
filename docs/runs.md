@@ -4,6 +4,10 @@
 
 Each numbered folder contains one parameter record with a checksum and one JSON file per layout, training seed and raw method. The signatures are content hashes for detecting changes. They do not authenticate an author. The table counts physical training cells. Training and scoring share checkpoints across the two views when possible.
 
+[Published record digests](../config/records.json) cover all 2,277 files in the ten supplied runs. Each numeric entry counts the files and stores the SHA-256 of a JSON object mapping project-relative POSIX paths to lowercase SHA-256 hashes of file bytes. Keys are sorted, with compact separators, UTF-8 and no trailing newline. Run `python tools/check_release.py` to verify the recorded inputs. Additional local runs are outside that inventory.
+
+[原始记录摘要](../config/records.json)按运行编号核对随附的 2,277 份文件，包含参数、训练结果和耗时。请保留 LF 换行。新编号的本机实验默认不随仓库提交。
+
 |Run|Profile|Purpose|Seeds|Cells|Cell seconds|Signature prefix|
 |---|---|---|---:|---:|---:|---|
 |[001](../runs/001/parameters.json)|[smoke](../config/smoke.json)|Short baseline|2|2|0.168|f92c24845bd8|

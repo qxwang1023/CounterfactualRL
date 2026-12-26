@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Please cite this software and include the commit or archive digest used for your analysis."
+title: CounterfactualRL
+type: software
+authors:
+  - name: CounterfactualRL contributors
+abstract: >-
+  An offline laboratory for replaying decisions in deterministic grid worlds.
+  Includes a tabular Q-learning comparison of uniform replay and simulated
+  actions under two different transition budgets.
+keywords:
+  - reinforcement learning
+  - counterfactual replay
+  - Q-learning
+  - reproducible research
+license: MIT

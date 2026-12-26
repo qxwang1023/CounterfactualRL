@@ -8,6 +8,18 @@ __pycache__/
 *.log
 *.lock
 .local/
+.test-*/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+.DS_Store
+Thumbs.db
+desktop.ini
+acceptance-*.json
+trace-*.json
 [0-9][0-9]_*.md
 NIGHT.md
 MORNING.md
@@ -15,5 +27,9 @@ QUEUE.md
 STATE.json
 STOP_REQUESTED
 versions/
+# Keep new experiments local until explicitly reviewed for distribution.
+/runs/[0-9]*/
+!/runs/00[1-9]/
+!/runs/010/
 runs/*/checkpoints/
 runs/*/scratch/

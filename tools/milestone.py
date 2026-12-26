@@ -15,7 +15,9 @@ from lab.storage import atomic, read, write  # noqa: E402
 
 SOURCE_DIRS = ("lab", "tests", "tools", "config", "web", "docs")
 TOP_FILES = ("run.py", "README.md", "README.zh-CN.md", "CHANGELOG.md", "LICENSE",
-             ".gitattributes", ".gitignore")
+             "CITATION.cff", "CONTRIBUTING.md", ".gitattributes", ".gitignore",
+             ".github/ISSUE_TEMPLATE/bug_report.md", ".github/pull_request_template.md",
+             ".github/workflows/verify.yml")
 SUFFIXES = {".py", ".json", ".css", ".js", ".html", ".md", ".svg", ".mjs"}
 
 

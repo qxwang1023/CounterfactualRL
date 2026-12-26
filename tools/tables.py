@@ -21,6 +21,23 @@ def area(r):
     return f"{r['auc']:.3f} ± {r['auc_sd']:.3f}"
 
 
+def headline(study, zh):
+    """Summarize the primary contrast from the same paired estimates as the full table."""
+    budget = study["config"]["budget"]
+    lines = [("|预算|C1 减 B1 的面积差|95% 配对区间|C1 更高 / 持平 / B1 更高|" if zh else
+              "|Budget|Area difference, C1 − B1|Paired 95% interval|C1 higher / tied / B1 higher|"),
+             "|---|---:|---:|---:|"]
+    labels = (("个真实步", "次真实与模拟转移") if zh else
+              ("real steps", "real + simulated transitions"))
+    for axis, label in zip(("real", "total"), labels):
+        effect = study["views"][axis]["all"]["pairs"]["C1-B1"]
+        delta, interval = fmt_effect(effect).split(" ", 1)
+        positive, negative = effect["positive"], effect["negative"]
+        tied = effect["n"] - positive - negative
+        lines.append(f"|{budget:,} {label}|**{delta}**|{interval}|{positive} / {tied} / {negative}|")
+    return "\n".join(lines)
+
+
 def block(study, zh):
     left, right = (study["views"][axis]["all"] for axis in ("real","total"))
     caption = ("每格为 20 个种子的均值。面积另列种子间样本标准差。先在同一种子内平均三图。"
@@ -68,7 +85,8 @@ def verify(update: bool):
     for filename, zh in [("README.md",False),("README.zh-CN.md",True)]:
         path = ROOT/filename
         contents = path.read_text(encoding="utf-8")
-        for begin, end, body in ((BEGIN, END, block(study, zh)),
+        for begin, end, body in (("<!-- headline:begin -->", "<!-- headline:end -->", headline(study, zh)),
+                                 (BEGIN, END, block(study, zh)),
                                  ("<!-- audit:begin -->", "<!-- audit:end -->", diagnostic(drift, zh))):
             if contents.count(begin) != 1 or contents.count(end) != 1:
                 raise SystemExit("result markers missing in "+filename)

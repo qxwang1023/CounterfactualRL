@@ -1,5 +1,12 @@
 # Changes
 
+## 017
+
+- Put a documented learned failure and the paired budget comparison on both project home pages. Generate the two route diagrams from the selected trace. Use explicit SVG backgrounds for viewers that handle percentage sizes differently.
+- Add a single offline verification command, a byte-for-byte rebuild in a temporary directory, individual page checks and per-run digests for the published records. Reject invalid review options and links that rely on local files or different capitalization.
+- Add a read-only GitHub Actions workflow, software citation metadata, contribution and replay guides, bilingual issue and pull request templates, and local ZIP packaging from a checked commit.
+- The replay and report format remain at app version 016. The experimental design, seeds and raw measurements are unchanged.
+
 ## 016
 
 - Added **核对三份原件** for a three-file check against the imported report's own intervention, independent of the visible replay and live retest. The viewer reports snapshot failures, file changes and missing evidence by trajectory role.
