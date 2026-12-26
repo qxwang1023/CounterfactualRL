@@ -1,5 +1,12 @@
 # Changes
 
+## 020 · v0.2.0
+
+- Jump to the last shared frame, the action's successor or the end. Three aligned strips show exactly where each trajectory first loses a feasible route. The decision evidence includes the recorded frame margins.
+- Compare two budgets for each training seed, inspect individual maps and export the paired data. Recompute all contrasts from integer win counts with [the CSV checker](tools/check_pairs.py). Two new [English](report/seeds.en.svg) and [Chinese](report/seeds.svg) plots use the same saved study.
+- Keep all three download buttons together on small screens. Add an optional [offline browser test](tests/browser.js) for actual downloads, input events, file digests, error locations, keyboard controls, paired exports and report comparisons.
+- The acceptance viewer identifies itself as 020 and reads 011 through 016 reports. The trace and acceptance schemas stay unchanged. The study data and training code are unchanged.
+
 ## 019
 
 - Check saved endpoints in batches of at most 100 records. Each batch has a 165-second limit and respects any earlier session deadline. A stop leaves the published reports in place.

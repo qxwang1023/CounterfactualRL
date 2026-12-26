@@ -38,6 +38,23 @@ def headline(study, zh):
     return "\n".join(lines)
 
 
+def budget_shift(study, zh):
+    """Show both sides of the change in the primary contrast."""
+    real, total = [study["views"][axis]["all"]["rows"] for axis in ("real", "total")]
+    c = real["C1"]["auc"] - total["C1"]["auc"]
+    b = real["B1"]["auc"] - total["B1"]["auc"]
+    if not (c > b > 0):
+        raise ValueError("Review the direction of the primary contrast before updating the caption.")
+    steps = f"{total['C1']['real']:,.0f}"
+    replay = f"{total['B1']['replay']:,.0f}"
+    if zh:
+        return (f"换成总转移预算后，C1 只走 {steps} 个真实步，平均面积下降 {c:.4f}。"
+                f"B1 的回放也减至 {replay} 次，平均面积下降 {b:.4f}。C1 减 B1 的面积差共下降 {c-b:.4f}。")
+    return (f"Under the total budget, C1 takes {steps} real steps and its mean area falls by {c:.4f}. "
+            f"B1 also cuts replay to {replay} updates and loses {b:.4f}. "
+            f"The gap shifts by {c-b:.4f} toward B1.")
+
+
 def block(study, zh):
     left, right = (study["views"][axis]["all"] for axis in ("real","total"))
     caption = ("每格为 20 个种子的均值。面积另列种子间样本标准差。先在同一种子内平均三图。"
@@ -86,6 +103,7 @@ def verify(update: bool):
         path = ROOT/filename
         contents = path.read_text(encoding="utf-8")
         for begin, end, body in (("<!-- headline:begin -->", "<!-- headline:end -->", headline(study, zh)),
+                                 ("<!-- shift:begin -->", "<!-- shift:end -->", budget_shift(study, zh)),
                                  (BEGIN, END, block(study, zh)),
                                  ("<!-- audit:begin -->", "<!-- audit:end -->", diagnostic(drift, zh))):
             if contents.count(begin) != 1 or contents.count(end) != 1:

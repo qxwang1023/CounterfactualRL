@@ -43,6 +43,15 @@ class Stub {
   getAttribute(key){return this.attributes[key] ?? null;}
   removeAttribute(key){delete this.attributes[key];}
   contains(){return false;}
+  querySelectorAll(selector) {
+    assert.equal(this.id,"seedChart");
+    assert.equal(selector,"button");
+    return Array.from(this.innerHTML.matchAll(/data-seed="(\d+)"/g),m=>{
+      const child=new Stub(this.scope);
+      child.dataset.seed=m[1];
+      return child;
+    });
+  }
   querySelector(selector) {
     if (selector==="svg") {
       const label=this.markup?.match(/<svg [^>]*aria-label="([^"]*)"/);
@@ -123,6 +132,7 @@ const fakeWindow = {crypto:require("node:crypto").webcrypto,addEventListener(typ
 global.document=fakeDocument; global.window=fakeWindow;
 global.Option=class { constructor(name,value){ this.name=name; this.value=value; } };
 const LabStudy=require("../web/study.js");
+const LabPairs=require("../web/pairs.js");
 const payload=file=>fs.readFileSync(file,"utf8").split('id="payload">')[1].split("</script>")[0];
 const configMaps=JSON.parse(fs.readFileSync("config/maps.json","utf8"));
 // Preserve the key order actually used by the report for byte-level download checks.
@@ -147,14 +157,14 @@ if (fs.existsSync("report/intervention.json")) {
     examples.push(fixture);
   }
 }
-const study=fs.existsSync("report/summary.json") ? JSON.parse(fs.readFileSync("report/summary.json","utf8")) : null;
+const study=firstPage ? JSON.parse(payload(firstPage)).study : null;
 const state={maps,cases:examples,policies:{test:{label:"test",epsilon:1,data:{clock:"exact",rows:[]}}},
   draws:[Array.from({length:25},()=>[0.4,0.3])],tapeSeed:1,study,
   initial:"wrong",references:{short:"test",medium:"test",long:"test"}};
 el("payload").textContent=JSON.stringify(state); el("speed").value="700";
 const location={hash:"#lab"};
 let active=null, interval=null, saved=null, savedName=null, pendingDownload=null, downloads=0, blockDownload=false;
-const env={KeyWorld:W,LabArt:art,LabStudy,LabSelfCheck,LabFileReview,LabAcceptance,LabReportAnalysis,LabReportImport,
+const env={KeyWorld:W,LabArt:art,LabStudy,LabPairs,LabSelfCheck,LabFileReview,LabAcceptance,LabReportAnalysis,LabReportImport,
   LabReportRetest,LabReportOriginals,document:fakeDocument,window:fakeWindow,location,Option,Blob,
   URL:{createObjectURL:blob=>{pendingDownload=blob; return "test";},revokeObjectURL(){pendingDownload=null;}},
   setInterval:(callback,ms)=>{active=callback; interval=ms; return 1;},
@@ -550,8 +560,22 @@ async function check(){
     location.hash="#study"; events.hashchange();
     const first=el("chart").innerHTML;
     assert.match(first,/真实环境步数/);
+    assert.equal(el("pairSelect").value,"C1-B1");
+    assert.equal(el("seedChart").querySelectorAll("button").length,20);
+    assert.match(el("pairCounts").innerHTML,/\+0\.0279.*−0\.1186/);
+    click("seedChart","seed","111");
+    assert.match(el("seedTitle").textContent,/种子 111/);
+    assert.match(el("seedNote").innerHTML,/−0\.4141/);
+    el("allSeeds").click();
+    assert.match(el("seedNote").innerHTML,/−0\.1228 至 −0\.1146/);
     click("budget","axis","total"); assert.match(el("chart").innerHTML,/真实与模拟转移总数/);
     change("count","4"); assert.match(el("series").innerHTML,/R4/);
+    el("pairSelect").value="R4-B4";
+    el("pairSelect").onchange();
+    assert.match(el("pairCounts").innerHTML,/\+0\.1529.*−0\.0765/);
+    el("savePair").click();
+    assert.equal(savedName,"pairs-008-all-R4-B4.json");
+    assert.equal(JSON.parse(await saved.text()).costs.total.B4.raw,"B4T");
     change("layout","long"); assert.match(el("chartTitle").textContent,/长延迟/);
     change("count","2");
     const b2=study.views.total.long.rows.B2;

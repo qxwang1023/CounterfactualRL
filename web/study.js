@@ -12,7 +12,7 @@ const LabStudy = (() => {
   const dot = k => '<i class="swatch" style="--line-color:'+colors[k[0]]+'"></i>';
   const shortName = m => m+" "+label[m[0]];
   const number = (v,sd,format) => format(v)+(sd === null ? "" : '<small>± '+format(sd)+'</small>');
-  function setup(study,download,goTo) {
+  function setup(study,download,goTo,seedView) {
     const cfg=study.config;
     let axis="real", level="all", k=1, probe=cfg.intervals;
     const hidden=new Set();
@@ -58,6 +58,7 @@ const LabStudy = (() => {
         return '<div><strong>'+name.replace("-"," 减 ")+'　面积差 '+sign(delta.mean)+'</strong><p>'+
           "95% 区间 ["+sign(delta.low)+", "+sign(delta.high)+"]"+(uncertain?"，尚不能区分。":"。")+"</p></div>";
       }).join("");
+      seedView.render(axis,level,k,active);
       chart();
     }
     function chart() {

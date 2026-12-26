@@ -8,7 +8,7 @@ from tools.milestone import ROOT, TOP_FILES, listed
 
 PROFILES = ("smoke", "validation", "depth", "order", "pooling", "tail", "shared",
             "study", "logged", "clockcheck")
-FIGURES = {key + ext for key in ("fork", "decision", "curves", "effects", "drift")
+FIGURES = {key + ext for key in ("fork", "decision", "curves", "effects", "drift", "seeds")
            for ext in (".svg", ".en.svg")}
 PAGES = ("index.html", "manual.html", "branch.html", "drift.html")
 REPORTS = set(PAGES) | FIGURES | {

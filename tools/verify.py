@@ -118,6 +118,7 @@ def check(*, python_only: bool, full: bool):
     run("python", "run.py", "smoke")
     run("python", "tools/recovery_check.py")
     run("python", "tools/check_release.py")
+    run("python", "tools/check_pairs.py", *([] if python_only else ["--with-node"]))
     if full:
         run("python", "tools/check_rebuild.py")
     if not python_only:

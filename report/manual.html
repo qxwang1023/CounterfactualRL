@@ -285,6 +285,68 @@ footer { border-top: 1px solid var(--line); display: flex; gap: 10px; align-item
 .comparison > div { border-left: 3px solid #9db3c9; padding: 2px 0 2px 13px }
 .comparison p { font-size: 14px; margin-top: 3px }
 .comparison strong { color: var(--ink) }
+.pair-view { background: var(--paper); padding: 22px 26px; border: 1px solid var(--line);
+  border-radius: 16px; margin: 24px 0 }
+.pair-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px }
+.pair-heading h2 { margin-right: auto }
+#pairSelect { font-size: 14px }
+#pairCounts { display: flex; align-items: flex-start; gap: 10px 34px; flex-wrap: wrap; margin: 18px 0 8px }
+.seed-count { display: flex; flex-wrap: wrap; gap: 3px 12px; align-items: baseline }
+.seed-count strong { display: inline-flex; align-items: center; gap: 8px; font-size: 15px }
+.seed-count strong::before { content: ""; width: 10px; height: 10px; background: currentColor }
+.seed-count.real strong { color: #2b55bd }
+.seed-count.real strong::before { border-radius: 50% }
+.seed-count.total strong { color: #00715a }
+.seed-count.total strong::before { transform: rotate(45deg); border-radius: 1px }
+.seed-count span, #seedGuide, .pair-reading p { color: var(--muted); font-size: 13px }
+.pair-plot { display: flex; margin-block: 14px 18px }
+#seedScale { font-size: 12px; color: var(--muted); text-align: right; white-space: pre; line-height: 58px;
+  margin: -19px 10px 0 0 }
+#seedChart { flex: 1; display: grid; grid-template-columns: repeat(20,minmax(0,1fr)); gap: 10px 0 }
+#seedChart button { display: flex; flex-direction: column; position: relative; gap: 0; background: var(--sky);
+  border: none; padding: 0 0 5px; border-radius: 0; font-size: 13px; color: var(--muted) }
+#seedChart button::before { content: ""; position: absolute; height: 1px; top: 68px; inset-inline: 0;
+  border-top: 1px dashed #9ab0c7 }
+#seedChart button svg { position: relative }
+#seedChart button:focus-visible { z-index: 1; outline-offset: 0 }
+#seedChart button:hover { background: #e4eef7 }
+#seedChart [aria-pressed="true"] { background: #d6e7f7; color: var(--ink); box-shadow: inset 0 -3px var(--slate) }
+.pair-bottom { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,.92fr);
+  align-items: center; gap: 20px 34px; border-top: 1px solid var(--line); padding-top: 14px }
+#allSeeds { color: var(--slate); padding: 4px 8px; font-size: 13px; min-height: 32px }
+#allSeeds:disabled { visibility: hidden }
+#seedTable { margin-top: 9px }
+#seedTable td, #seedTable th { position: static; padding: 7px 9px; font-size: 13px }
+#seedTable tbody th { background: white; border-top: 1px solid var(--line) }
+#seedTable tbody tr:last-child td { color: var(--slate); font-weight: 700 }
+.pair-reading p { line-height: 1.85; overflow-wrap: anywhere }
+#seedNote { font-size: 14px; color: var(--ink) }
+.pair-reading span { display: block }
+#seedNote .active { font-weight: 600 }
+#pairCosts { margin-top: 9px }
+@media (max-width: 940px) {
+  .pair-view { padding: 16px }
+  .pair-bottom { grid-template-columns: minmax(0,1fr); gap: 12px }
+}
+@media (max-width: 780px) {
+  #seedScale { display: none }
+  #seedChart { grid-template-columns: repeat(10,minmax(0,1fr)) }
+  #pairCounts { display: grid }
+  .pair-heading h2 { flex: 1 0 100% }
+}
+@media (max-width: 550px) {
+  .pair-view { padding: 15px 11px }
+  .pair-heading { gap: 9px 5px }
+  #pairSelect { flex: 1; min-width: 0; padding-inline: 4px; font-size: 13px }
+  #savePair { padding-inline: 7px; font-size: 12px }
+  #savePair [data-icon] { display: none }
+  .seed-count { gap: 3px 9px }
+  .seed-count span { font-size: 12px }
+  #seedTable td, #seedTable th { padding-inline: 3px; font-size: 12px }
+  #seedChart button { font-size: 11.5px }
+  #seedTitle { font-size: 14px }
+  #allSeeds { padding-inline: 4px; font-size: 12px }
+}
 details { margin-top: 24px }
 summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointer }
 #failure, #sensitivity { margin-top: 26px }
@@ -760,6 +822,35 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
       </div>
     </div>
     <div class="comparison" id="comparison"></div>
+    <section class="pair-view" aria-labelledby="seedsHeading">
+      <div class="pair-heading">
+        <h2 id="seedsHeading">逐个种子看两种预算</h2>
+        <select id="pairSelect" aria-label="选择面积差的两个方法"></select>
+        <button type="button" id="savePair" class="subtle"><span data-icon="download"></span>导出配对明细</button>
+      </div>
+      <div id="pairCounts"></div>
+      <p id="seedGuide"></p>
+      <div class="pair-plot">
+        <span id="seedScale" aria-hidden="true"></span>
+        <div id="seedChart" role="group" aria-label="按训练种子选择对照" aria-describedby="seedGuide"></div>
+      </div>
+      <div class="pair-bottom">
+        <div class="pair-detail">
+          <div class="rowline">
+            <h3 id="seedTitle" aria-live="polite"></h3>
+            <button type="button" id="allSeeds" disabled>看全部均值</button>
+          </div>
+          <table id="seedTable" aria-labelledby="seedTitle">
+            <thead><tr><th>方法</th><th>真实步</th><th>总转移</th><th title="总转移下的面积减去真实步下的面积">变化</th></tr></thead>
+            <tbody id="seedRows"></tbody>
+          </table>
+        </div>
+        <div class="pair-reading">
+          <p id="seedNote"></p>
+          <p id="pairCosts"></p>
+        </div>
+      </div>
+    </section>
     <div class="lower-heading"><div><h2>同一预算下的结果</h2><p id="metricNote"></p></div></div>
     <div class="tablebox"><table id="performance">
       <caption class="sr">末端成功率、归一化面积、首次达标和失误率</caption>
@@ -1278,6 +1369,186 @@ const LabArt = (() => {
 })();
 if (typeof module !== "undefined" && module.exports) module.exports=LabArt;
 
+/* Saved evaluation counts only. AUC numerators stay integral through all map and seed sums. */
+"use strict";
+const LabPairs = (() => {
+  const axes=["real","total"];
+  const levels={all:"三图平均",short:"短延迟",medium:"中延迟",long:"长延迟"};
+  const format=n=>n.toLocaleString("zh-CN");
+  const signed=x=>(x<0?"−":x>0?"+":"")+Math.abs(x).toFixed(4);
+  const names={A:"真实",B:"回放",C:"分支",D:"误差优先",M:"多步",R:"逆序"};
+  const method=m=>m+" "+names[m[0]];
+  function requirePair(valid,message) {
+    if (!valid) throw Error("配对数据不完整 · "+message);
+  }
+  function create(study) {
+    const {seeds,maps,episodes,intervals,budget}=study.config;
+    const index=new Map();
+    const key=(axis,method,map,seed)=>[axis,method,map,seed].join("/");
+    requirePair(seeds.length>1 && new Set(seeds).size===seeds.length &&
+      maps.length && new Set(maps).size===maps.length,"地图和种子");
+    for (const r of study.observations) {
+      const id=key(r.axis,r.method,r.map,r.seed);
+      requirePair(!index.has(id) && r.curve.length===intervals+1,id);
+      let score=0;
+      for (const [i,rate] of r.curve.entries()) {
+        const wins=rate*episodes;
+        requirePair(Number.isInteger(wins) && wins>=0 && wins<=episodes,id);
+        score+=wins*(i===0 || i===intervals?1:2);
+      }
+      requirePair(Math.abs(r.auc-score/(2*intervals*episodes))<1e-12,id);
+      index.set(id,{score,raw:r.raw_method,real:r.real,sim:r.sim,replay:r.replay,updates:r.updates});
+    }
+    return function compare(pair,level) {
+      const [a,b]=pair.split("-");
+      const layouts=level==="all"?maps:[level], unit=2*intervals*episodes;
+      requirePair(layouts.every(m=>maps.includes(m)),level);
+      const denominator=unit*layouts.length, costs={}, summary={};
+      const points=seeds.map(seed=>({seed}));
+      for (const axis of axes) {
+        costs[axis]={};
+        const saved=study.views[axis][level].pairs[pair];
+        requirePair(saved && saved.n===seeds.length,pair);
+        function cell(m,map,seed) {
+          const id=key(axis,m,map,seed), row=index.get(id);
+          requirePair(row,id);
+          const {score,...counts}=row;
+          const cost=costs[axis][m] ??= counts;
+          requirePair(Object.keys(cost).every(k=>cost[k]===counts[k]),id);
+          return score;
+        }
+        let left=0,right=0,positive=0,negative=0;
+        const gaps=[];
+        for (const p of points) {
+          const byMap=layouts.map(map=>({map,left:cell(a,map,p.seed),right:cell(b,map,p.seed)}));
+          const x=byMap.reduce((sum,r)=>sum+r.left,0),y=byMap.reduce((sum,r)=>sum+r.right,0);
+          gaps.push(x-y);
+          left+=x; right+=y; positive+=x>y; negative+=x<y;
+          p[axis]={left:x/denominator,right:y/denominator,gap:(x-y)/denominator,byMap};
+        }
+        const total=left-right,n=points.length;
+        const leaveOut=gap=>(total-gap)/(denominator*(n-1));
+        const gap=total/(denominator*n);
+        requirePair(Math.abs(gap-saved.mean)<1e-12 && positive===saved.positive &&
+          negative===saved.negative,axis+" "+pair);
+        summary[axis]={left:left/(denominator*n),right:right/(denominator*n),gap,
+          positive,tied:n-positive-negative,negative,interval95:[saved.low,saved.high],
+          leaveOneOut:[leaveOut(Math.max(...gaps)),leaveOut(Math.min(...gaps))]};
+      }
+      return {schema:"counterfactualrl.pairs/1",run:study.run,signature:study.signature,
+        level,maps:layouts,left:a,right:b,budget,episodes,intervals,unitsPerMap:unit,
+        byMapUnit:"sum of endpoint wins plus twice each interior win count divided by unitsPerMap gives normalized area",
+        costs,summary,points};
+    };
+  }
+  function setup(document,study,download) {
+    const $=id=>document.getElementById(id);
+    const compare=create(study);
+    const select=$("pairSelect"),chart=$("seedChart"),reset=$("allSeeds");
+    let current,selected=null,level,axis;
+    function detail() {
+      const {left,right,points,summary}=current;
+      const item=points.find(p=>p.seed===selected);
+      const {real,total}=item || summary;
+      const row=(label,k)=>{
+        const show=k==="gap"?signed:v=>v.toFixed(4);
+        return "<tr><th scope=\"row\">"+label+"</th><td>"+show(real[k])+"</td><td>"+
+          show(total[k])+"</td><td>"+signed(total[k]-real[k])+"</td></tr>";
+      };
+      $("seedTitle").textContent=item?"种子 "+item.seed+" · "+levels[level]:points.length+" 个种子的均值 · "+levels[level];
+      $("seedRows").innerHTML=row(left,"left")+row(right,"right")+row(left+" − "+right,"gap");
+      $("seedNote").innerHTML=item?
+        '<b>各图面积差 · 真实步 → 总转移</b>'+real.byMap.map((r,i)=>{
+          const t=total.byMap[i];
+          return "<span>"+levels[r.map]+"　"+signed((r.left-r.right)/current.unitsPerMap)+" → "+
+            signed((t.left-t.right)/current.unitsPerMap)+"</span>";
+        }).join(""):
+        "每次去掉一个种子，观察平均面积差的变动范围。"+
+        axes.map(key=>'<span class="'+(key===axis?"active":"")+'">'+(key==="real"?"真实步":"总转移")+
+          "　"+summary[key].leaveOneOut.map(signed).join(" 至 ")+"</span>").join("");
+      reset.disabled=!item;
+      for (const button of chart.querySelectorAll("button")) {
+        button.setAttribute("aria-pressed",String(Number(button.dataset.seed)===selected));
+        button.tabIndex=Number(button.dataset.seed)===(selected ?? points[0].seed)?0:-1;
+      }
+    }
+    function seedButton(p,max) {
+      const y=v=>(68-58*v/max).toFixed(2);
+      const x=y(p.real.gap),z=y(p.total.gap);
+      const label="种子 "+p.seed+"，固定真实步 "+signed(p.real.gap)+"，固定总转移 "+signed(p.total.gap);
+      return '<button type="button" data-seed="'+p.seed+'" title="'+label+'" aria-label="'+label+
+        '"><svg viewBox="0 0 22 136" width="22" height="136" aria-hidden="true">'+
+        '<path d="M7 '+x+' L15 '+z+'" stroke="#91a6b8" stroke-width="1.6"/>'+
+        '<circle cx="7" cy="'+x+'" r="4" fill="#2b55bd"/>'+
+        '<path transform="translate(15 '+z+')" d="M0 -5 5 0 0 5 -5 0Z" fill="#00715a"/>'+
+        '</svg>'+p.seed+'</button>';
+    }
+    function draw() {
+      current=compare(select.value,level);
+      const {left,right,costs,summary,points}=current;
+      const max=Math.max(.01,Math.ceil(100*Math.max(...points.flatMap(p=>
+        [Math.abs(p.real.gap),Math.abs(p.total.gap)])))/100);
+      const result=(key,label)=>{
+        const s=summary[key];
+        return '<div class="seed-count '+key+'"><strong>'+label+'　'+signed(s.gap)+'</strong><span>'+
+          left+' 更高 '+s.positive+'　持平 '+s.tied+'　'+right+' 更高 '+s.negative+'</span></div>';
+      };
+      $("pairCounts").innerHTML=result("real","固定真实步")+result("total","固定总转移");
+      $("seedGuide").textContent=levels[level]+" · "+left+" 减 "+right+" 的归一化面积差。中线是 0，纵轴上下限为 ±"+
+        max.toFixed(2)+"。点击种子或聚焦后用左右键切换，查看两种计费下的变化。";
+      $("seedScale").textContent="+"+max.toFixed(2)+"\n0\n−"+max.toFixed(2);
+      chart.innerHTML=points.map(p=>seedButton(p,max)).join("");
+      const schedule=m=>{
+        const a=costs.real[m],b=costs.total[m];
+        const ticks=k=>a[k]===b[k]?format(a[k]):format(a[k])+" → "+format(b[k]);
+        return m+" 真实步 "+ticks("real")+"，"+(a.sim?"模拟 "+ticks("sim"):"回放 "+ticks("replay"))+
+          "，Q 更新 "+ticks("updates")+"。";
+      };
+      $("pairCosts").innerHTML="<span>"+schedule(left)+"</span><span>"+schedule(right)+"</span>";
+      detail();
+    }
+    function render(view,map,k,active) {
+      axis=view;
+      level=map;
+      const names=["C"+k+"-B"+k,"D"+k+"-C"+k,"R4-B4","M4-C4","R4-M4","C"+k+"-A","B1-A"]
+        .filter(key=>key.split("-").every(m=>active.includes(m)) && study.views[axis][level].pairs[key]);
+      const old=select.value;
+      select.innerHTML=names.map(key=>'<option value="'+key+'">'+key.split("-").map(method).join(" − ")+'</option>').join("");
+      select.value=names.includes(old)?old:names[0];
+      draw();
+    }
+    select.onchange=draw;
+    chart.onclick=e=>{
+      const btn=e.target.closest("[data-seed]");
+      if (!btn) return;
+      const seed=Number(btn.dataset.seed);
+      selected=seed===selected?null:seed;
+      detail();
+    };
+    chart.onkeydown=e=>{
+      const target=e.target.closest("[data-seed]");
+      if (!target || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+      const buttons=[...chart.querySelectorAll("button")],i=buttons.indexOf(target);
+      const to={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:buttons.length-1}[e.key];
+      if (!Number.isInteger(to)) return;
+      e.preventDefault();
+      const next=buttons[Math.max(0,Math.min(to,buttons.length-1))];
+      selected=Number(next.dataset.seed);
+      detail();
+      next.focus();
+    };
+    reset.onclick=()=>{
+      selected=null;
+      detail();
+      select.focus({preventScroll:true});
+    };
+    $("savePair").onclick=()=>download(["pairs",current.run,level,current.left,current.right].join("-")+".json",current);
+    return {render};
+  }
+  return {create,setup};
+})();
+if (typeof module!=="undefined" && module.exports) module.exports=LabPairs;
+
 "use strict";
 const LabStudy = (() => {
   const $ = id => document.getElementById(id);
@@ -1292,7 +1563,7 @@ const LabStudy = (() => {
   const dot = k => '<i class="swatch" style="--line-color:'+colors[k[0]]+'"></i>';
   const shortName = m => m+" "+label[m[0]];
   const number = (v,sd,format) => format(v)+(sd === null ? "" : '<small>± '+format(sd)+'</small>');
-  function setup(study,download,goTo) {
+  function setup(study,download,goTo,seedView) {
     const cfg=study.config;
     let axis="real", level="all", k=1, probe=cfg.intervals;
     const hidden=new Set();
@@ -1338,6 +1609,7 @@ const LabStudy = (() => {
         return '<div><strong>'+name.replace("-"," 减 ")+'　面积差 '+sign(delta.mean)+'</strong><p>'+
           "95% 区间 ["+sign(delta.low)+", "+sign(delta.high)+"]"+(uncertain?"，尚不能区分。":"。")+"</p></div>";
       }).join("");
+      seedView.render(axis,level,k,active);
       chart();
     }
     function chart() {
@@ -3452,7 +3724,10 @@ function installLab(env) {
     if (commands[e.key]) { e.preventDefault(); $(commands[e.key]).click(); }
   });
   $("studyLink").hidden=!data.study;
-  if (data.study) chart=LabStudy.setup(data.study,download,replay.goTo);
+  if (data.study) {
+    const pairs=env.LabPairs.setup(document,data.study,download);
+    chart=LabStudy.setup(data.study,download,replay.goTo,pairs);
+  }
   $("provenance").textContent=data.note;
   window.addEventListener("hashchange",navigate);
   window.addEventListener("resize",replay.revealDecision);
@@ -3460,7 +3735,7 @@ function installLab(env) {
   navigate();
 }
 if (typeof module !== "undefined" && module.exports) module.exports=installLab;
-else installLab({KeyWorld,LabArt,LabStudy,LabSelfCheck,LabFileReview,LabAcceptance,LabReportAnalysis,LabReportImport,LabReportRetest,LabReportOriginals,
+else installLab({KeyWorld,LabArt,LabStudy,LabPairs,LabSelfCheck,LabFileReview,LabAcceptance,LabReportAnalysis,LabReportImport,LabReportRetest,LabReportOriginals,
                  document,window,location,Option,URL,Blob,
                  setInterval:window.setInterval.bind(window),clearInterval:window.clearInterval.bind(window),
                  setTimeout:window.setTimeout.bind(window)});

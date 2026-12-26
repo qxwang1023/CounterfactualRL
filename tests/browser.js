@@ -161,6 +161,37 @@ async function run() {
       assert.equal(suffix.frames[9].margin,-1);
       assert.equal(plan.frames.at(-1).status,"won");
     }
+    async function studyChecks() {
+      await click("#studyLink");
+      await find("#seedChart button").first().waitFor();
+      assert.equal(await find("#seedChart button").count(),20);
+      assert.match(await text("#pairCounts"),/18.*持平 1.*0.*持平 0.*20/);
+      await click('[data-seed="114"]');
+      await page.keyboard.press("ArrowRight");
+      assert.match(await text("#seedTitle"),/种子 115/);
+      assert.equal(await find("#seedChart button:focus").getAttribute("data-seed"),"115");
+      await click('[data-seed="117"]');
+      assert.equal(await text("#seedRows tr:last-child td:first-of-type"),"0.0000");
+      await click("#allSeeds");
+      assert.match(await text("#seedNote"),/\+0\.0246 至 \+0\.0301/);
+      await page.setViewportSize({width:1366,height:800});
+      await find(".pair-view").screenshot({path:path.join(work,"seeds.png")});
+      const first=await save("#savePair",work,/^pairs-008-all-C1-B1\.json$/);
+      assert.equal(json(first).summary.total.negative,20);
+      await click('[data-axis="total"]');
+      await find("#layout").selectOption("medium");
+      await click('[data-seed="111"]');
+      assert.equal(await text("#seedRows tr:last-child td:nth-of-type(2)"),"−0.4141");
+      await find("#count").selectOption("4");
+      await find("#pairSelect").selectOption("R4-B4");
+      await page.setViewportSize({width:320,height:800});
+      await find(".pair-view").screenshot({path:path.join(work,"seeds-phone.png")});
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),320);
+      const other=await save("#savePair",work,/^pairs-008-medium-R4-B4\.json$/);
+      assert.equal(json(other).costs.total.B4.raw,"B4T");
+      assert.equal(json(other).points.length,20);
+      evidence.pairs=[first,other].map(file=>({file:path.basename(file),sha256:sha(file)}));
+    }
     async function filesAndReports(name,layout) {
       const folder=path.join(work,name);
       fs.mkdirSync(folder);
@@ -251,6 +282,7 @@ async function run() {
       if ([320,390,1366].includes(width))
         await page.screenshot({path:path.join(work,"layout-"+width+".png")});
     }
+    await studyChecks();
     assert.deepEqual(external,[]);
     assert.deepEqual(errors,[]);
     fs.writeFileSync(path.join(work,"checks.json"),JSON.stringify(evidence,null,2)+"\n");

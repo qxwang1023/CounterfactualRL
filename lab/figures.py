@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from html import escape
-from math import ceil
+from math import ceil, floor
 
 from .storage import atomic
 
@@ -268,7 +268,60 @@ def decision(case, proof, probabilities, zh):
     return "\n".join(svg+["</g></svg>"])+"\n"
 
 
+def seeds(study, zh):
+    """Connect both budget views of the same training seed, averaging the maps first."""
+    from .analysis import seed_averages
+    cfg = study["config"]
+    order = sorted(cfg["seeds"])
+    if not order or len(set(order)) != len(order):
+        raise ValueError("need distinct training seeds")
+    values = {}
+    for axis in ("real", "total"):
+        averages = []
+        for method in ("C1", "B1"):
+            rows = [r for r in study["observations"] if r["axis"] == axis and r["method"] == method]
+            if {r["map"] for r in rows} != set(cfg["maps"]):
+                raise ValueError("paired plot missing a map")
+            scores = seed_averages(rows, "auc")
+            if sorted(scores) != order:
+                raise ValueError("paired plot missing a seed")
+            averages.append(scores)
+        a, b = averages
+        values[axis] = [a[s]-b[s] for s in order]
+
+    def diamond(x, y, color):
+        return f'<path d="M{x:.2f} {y-7:.2f}l7 7-7 7-7-7Z" fill="{color}"/>'
+
+    title = "每个种子的面积差" if zh else "Area difference by training seed"
+    desc = ("C1 减 B1，种子内三张地图等权平均。每条线连接同一种子的两种预算结果。"
+            if zh else "C1 minus B1, averaged over three maps. Each line connects the two budgets for one seed.")
+    svg = start(1120, 414, title, desc)
+    real, total = BUDGET_COLORS
+    svg += [text(34, 43, title, 26, weight=700), text(34, 75, desc, 16, MUTED),
+            dot(731, 35, 6, real), text(746, 41, "固定真实步" if zh else "Fixed real steps", 16, real, 600),
+            diamond(904, 35, total), text(919, 41, "固定总转移" if zh else "Fixed total transitions", 16, total, 600)]
+    low = min(-1, floor(min(v for row in values.values() for v in row)*20))
+    high = max(1, ceil(max(v for row in values.values() for v in row)*20))
+    y = lambda v: 110 + (high-v*20)*220/(high-low)
+    for tick in range(low, high+1):
+        py = y(tick/20)
+        svg.append(line(105, py, 1080, py, LINE if tick else "#8b9fb4", 1 if tick else 1.6,
+                        "" if tick else "5 4"))
+        svg.append(text(89, py+5, signed(tick/20, 2) if tick else "0", 15, MUTED, anchor="end"))
+    for i, seed in enumerate(order):
+        x = 105 + 975*(i+.5)/len(order)
+        a, b = values["real"][i], values["total"][i]
+        caption = (f"种子 {seed}，真实步 {signed(a,4)}，总转移 {signed(b,4)}" if zh else
+                   f"Seed {seed}, real {signed(a,4)}, total {signed(b,4)}")
+        svg.extend([f'<g data-seed="{seed}"><title>{caption}</title>',
+                    line(x-5, y(a), x+5, y(b), "#a3b6c8", 2.2),
+                    dot(x-5, y(a), 5.5, real), diamond(x+5, y(b), total),
+                    text(x, 359, seed, 15, INK, 600, "middle"), "</g>"])
+    svg.append(text(590, 392, "训练种子" if zh else "Training seed", 16, MUTED, anchor="middle"))
+    return "\n".join(svg+["</g></svg>"])+"\n"
+
+
 def save(target, study):
-    for name, fn in (("curves",curves), ("effects",effects)):
+    for name, fn in (("curves",curves), ("effects",effects), ("seeds",seeds)):
         for zh, ext in ((True,".svg"), (False,".en.svg")):
             atomic(target / (name+ext), fn(study, zh))

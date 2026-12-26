@@ -273,6 +273,35 @@
       </div>
     </div>
     <div class="comparison" id="comparison"></div>
+    <section class="pair-view" aria-labelledby="seedsHeading">
+      <div class="pair-heading">
+        <h2 id="seedsHeading">逐个种子看两种预算</h2>
+        <select id="pairSelect" aria-label="选择面积差的两个方法"></select>
+        <button type="button" id="savePair" class="subtle"><span data-icon="download"></span>导出配对明细</button>
+      </div>
+      <div id="pairCounts"></div>
+      <p id="seedGuide"></p>
+      <div class="pair-plot">
+        <span id="seedScale" aria-hidden="true"></span>
+        <div id="seedChart" role="group" aria-label="按训练种子选择对照" aria-describedby="seedGuide"></div>
+      </div>
+      <div class="pair-bottom">
+        <div class="pair-detail">
+          <div class="rowline">
+            <h3 id="seedTitle" aria-live="polite"></h3>
+            <button type="button" id="allSeeds" disabled>看全部均值</button>
+          </div>
+          <table id="seedTable" aria-labelledby="seedTitle">
+            <thead><tr><th>方法</th><th>真实步</th><th>总转移</th><th title="总转移下的面积减去真实步下的面积">变化</th></tr></thead>
+            <tbody id="seedRows"></tbody>
+          </table>
+        </div>
+        <div class="pair-reading">
+          <p id="seedNote"></p>
+          <p id="pairCosts"></p>
+        </div>
+      </div>
+    </section>
     <div class="lower-heading"><div><h2>同一预算下的结果</h2><p id="metricNote"></p></div></div>
     <div class="tablebox"><table id="performance">
       <caption class="sr">末端成功率、归一化面积、首次达标和失误率</caption>

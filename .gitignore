@@ -19,6 +19,9 @@ __pycache__/
 Thumbs.db
 desktop.ini
 acceptance-*.json
+pairs-*.json
+decision-*.json
+metrics-*.json
 trace-*.json
 [0-9][0-9]_*.md
 NIGHT.md

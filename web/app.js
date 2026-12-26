@@ -434,7 +434,10 @@ function installLab(env) {
     if (commands[e.key]) { e.preventDefault(); $(commands[e.key]).click(); }
   });
   $("studyLink").hidden=!data.study;
-  if (data.study) chart=LabStudy.setup(data.study,download,replay.goTo);
+  if (data.study) {
+    const pairs=env.LabPairs.setup(document,data.study,download);
+    chart=LabStudy.setup(data.study,download,replay.goTo,pairs);
+  }
   $("provenance").textContent=data.note;
   window.addEventListener("hashchange",navigate);
   window.addEventListener("resize",replay.revealDecision);
@@ -442,7 +445,7 @@ function installLab(env) {
   navigate();
 }
 if (typeof module !== "undefined" && module.exports) module.exports=installLab;
-else installLab({KeyWorld,LabArt,LabStudy,LabSelfCheck,LabFileReview,LabAcceptance,LabReportAnalysis,LabReportImport,LabReportRetest,LabReportOriginals,
+else installLab({KeyWorld,LabArt,LabStudy,LabPairs,LabSelfCheck,LabFileReview,LabAcceptance,LabReportAnalysis,LabReportImport,LabReportRetest,LabReportOriginals,
                  document,window,location,Option,URL,Blob,
                  setInterval:window.setInterval.bind(window),clearInterval:window.clearInterval.bind(window),
                  setTimeout:window.setTimeout.bind(window)});

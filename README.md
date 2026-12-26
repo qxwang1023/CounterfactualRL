@@ -12,7 +12,7 @@ In this [recorded evaluation](report/learned-error.json) on the medium map, seed
 
 1. On GitHub, choose **Code → Download ZIP**, extract the folder and open [report/index.html](report/index.html) locally. The page includes its data and scripts. No installation or server is needed.
 2. In the opening hand-authored example, select **向下** at step 2 to restore the original move. Select **向上** to enter the other room. Pick a numbered action to move the fork, or drag the timeline to inspect another moment.
-3. Open [report/branch.html](report/branch.html) for step 7 above. Click **重置** to rewind and **播放** to play. **一键离线自检** tests the timeline, replacements and three in-memory file round trips. The [English guide](docs/replay.md) maps the Chinese controls.
+3. Open [report/branch.html](report/branch.html) for step 7 above. Use **分叉前** and **分叉后** to inspect the decision. The three strips below the controls jump to the first infeasible frame or the end of the track. The original loses feasibility at step 7, the changed suffix at step 9. Replanning finishes at step 19. The [English guide](docs/replay.md) maps the Chinese controls.
 
 ## Does branching help learning?
 
@@ -26,6 +26,16 @@ Each of three known maps has its own tabular Q-learner. C1 simulates one alterna
 |12,000 real + simulated transitions|**−0.1186**|[−0.1355, −0.1014]|0 / 0 / 20|
 
 <!-- headline:end -->
+
+![Paired area differences for all 20 seeds. Every diamond lies below zero when simulation counts against the budget.](report/seeds.en.svg)
+
+<!-- shift:begin -->
+
+Under the total budget, C1 takes 6,000 real steps and its mean area falls by 0.2075. B1 also cuts replay to 6,000 updates and loses 0.0611. The gap shifts by 0.1465 toward B1.
+
+<!-- shift:end -->
+
+In **学习对照**, select a seed in the paired chart. Compare its map scores or export the [paired results](docs/pairs.md).
 
 Each training seed contributes one average over three maps. Paired intervals resample the 20 training seeds. See the [budget and update counts](docs/reproduction.md), [study protocol](docs/protocol.md), [cell metrics](report/metrics.csv) and [learning curves](report/curves.en.svg).
 
@@ -87,7 +97,7 @@ From the project root, use Python 3.14 and Node.js 24. No third-party packages a
 python tools/verify.py
 ```
 
-Use `--python-only` to skip Node.js. Choose `--demo` for a quick check without training records or `--full` to rebuild the reports and check every fork across all four pages. The interaction tests use control doubles. The [replay guide](docs/replay.md) covers native downloads and file pickers.
+Use `--python-only` to skip Node.js. Choose `--demo` for a quick check without training records or `--full` to rebuild the reports and check every fork across all four pages. The standard suite uses control doubles. An [optional browser test](docs/browser-acceptance.md) opens local files in Edge or Chrome and checks real downloads, reloads and saved reports.
 
 All data come from synthetic maps and local experiments. Branching assumes an accurate simulator. These results describe the tested layouts and budgets. They do not establish transfer to new maps or real-world causality.
 

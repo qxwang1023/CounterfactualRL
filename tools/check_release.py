@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "report"
 sys.path.insert(0, str(ROOT))
 from lab.analysis import parameters, require
+from lab.figures import seeds
 from lab.preview import preview
 from lab.publication import check_references
 from lab.replay import restore
@@ -92,7 +93,9 @@ def check_page(name):
     for panel in ("originalsPanel", "pairPanel", "retestPanel"):
         require(markup.elements[panel][1].get("class") == "report-comparison",
                 f"{name}: {panel} shares the study layout")
-    for asset in ("style.css", "engine.js", "app.js", "study.js", "art.js", "selfcheck.js", "review.js",
+    require({"pairSelect","pairCounts","seedChart","seedRows","pairCosts","savePair"} <= set(markup.ids),
+            f"{name}: missing paired budget comparisons")
+    for asset in ("style.css", "engine.js", "app.js", "study.js", "pairs.js", "art.js", "selfcheck.js", "review.js",
                   "acceptance.js", "report-analysis.js", "report-retest.js", "report-originals.js", "report-import.js"):
         require((ROOT / "web" / asset).read_text(encoding="utf-8") in html,
                 f"{name}: stale embedded {asset}")
@@ -153,6 +156,9 @@ def check_distribution():
 
 
 def check_tables(study):
+    for zh, filename in ((False, "seeds.en.svg"), (True, "seeds.svg")):
+        require((REPORT / filename).read_bytes() == seeds(study, zh).encode("utf-8"),
+                f"stale paired seed preview: {filename}")
     observations = study.pop("observations")
     require(study == read(REPORT / "summary.json"), "summary differs from dashboard")
     require(study["failure"] == read(REPORT / "failure.json"), "failure selection mismatch")
