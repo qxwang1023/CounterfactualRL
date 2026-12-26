@@ -140,13 +140,48 @@ const KeyWorld = (() => {
   function differingFields(expected,actual) {
     return Object.keys(expected).filter(key=>!same(expected[key],actual?.[key]));
   }
+  // Both exported file formats use plain integers. JSON.parse alone discards duplicate
+  // keys and can silently round a fractional literal to the exact value under test.
+  function parseFileJSON(raw,kind) {
+    const source=raw.replace(/^\uFEFF/,"");
+    let value;
+    try { value=JSON.parse(source); }
+    catch { throw Error(kind==="轨迹"?"请选择有效的 JSON 轨迹文件":"JSON 无法解析。请重新选择未修改的验收报告。"); }
+    const scopes=[];
+    const tokens=/[{}\[\],]|("(?:[^"\\]|\\.)*")(\s*:)?|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
+    function fail(scope,reason) {
+      const step=scope?.step;
+      if (step===undefined) throw Error(kind+reason+"。请重新选择未修改的原件。");
+      const error=Error("快照第 "+step+" 步"+reason+"。请重新导出该轨迹。");
+      error.step=step;
+      if (["x","y","key","door","latch","left","status"].includes(scope.key)) error.fields=[scope.key];
+      throw error;
+    }
+    // Scan validated JSON iteratively. Decoding each key also catches escaped spellings.
+    for (const [token,quoted,colon] of source.matchAll(tokens)) {
+      const parent=scopes.at(-1);
+      if (token==="{") scopes.push({keys:new Set(),step:parent?.index});
+      else if (token==="[") {
+        const states=kind==="轨迹" && scopes.length===1 && parent.key==="states";
+        scopes.push({index:states?0:undefined});
+      } else if (token==="}" || token==="]") scopes.pop();
+      else if (token===",") {
+        if (parent.index!==undefined) parent.index++;
+      } else if (colon) {
+        const key=JSON.parse(quoted);
+        parent.key=key;
+        if (parent.keys.has(key)) fail(parent,"含有重复字段");
+        parent.keys.add(key);
+      } else if (!quoted && /[.eE]/.test(token)) fail(parent,"的数值须使用整数写法");
+    }
+    return value;
+  }
   async function readFile(file) {
     if (file.size>131072) throw Error("文件超过 128 KiB，请选择单条轨迹");
     let text;
     try { text=await file.text(); }
     catch { throw Error("文件读取失败，请确认文件仍可访问"); }
-    try { return JSON.parse(text); }
-    catch { throw Error("请选择有效的 JSON 轨迹文件"); }
+    return parseFileJSON(text,"轨迹");
   }
   function restore(input, maps) {
     if (!input || input.environment !== version || !Number.isSafeInteger(input.seed))
@@ -257,7 +292,7 @@ const KeyWorld = (() => {
     }
     return {decision:diagnose(tr,graph)[t-1], candidates};
   }
-  return {actions, version, initial, step, Graph, play, exportTrace, readFile, restore, diagnose,
+  return {actions, version, initial, step, Graph, play, exportTrace, parseFileJSON, readFile, restore, diagnose,
           branch, policy, continuation, compare, same, differingFields, stateKey};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = KeyWorld;

@@ -206,6 +206,18 @@ function create({el,change,click,captureTrace,data,directory,page,run,setFault,d
     assert.equal(invalid.failures[0].stage,"read");
     assert.equal(invalid.failures[0].selectionIndex,3);
     assert.equal(invalid.fileReview.files[2].nameRedacted,true);
+    const raw=JSON.stringify(JSON.parse(await c.text()));
+    for (const token of ['"l\\u0065ft":14,"left":11','"left":11.00000000000000001']) {
+      await select([a,b,asFile(c.name,raw.replace('"left":11',token))]);
+      const ambiguous=await read();
+      assert.equal(ambiguous.status,"failed");
+      const problem=ambiguous.failures[0];
+      assert.equal(problem.id,"plan");
+      assert.equal(problem.stage,"read");
+      assert.equal(problem.step,5);
+      assert.deepEqual(problem.fields,["left"]);
+      assert.match(problem.message,/重复字段|整数/);
+    }
     await select([a,b,asFile("trace-short-suffix (1).json",b)]);
     const duplicate=await read();
     assert.equal(duplicate.fileReview.reloaded,1);

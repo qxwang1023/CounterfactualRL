@@ -64,6 +64,10 @@ const LabReportAnalysis = (() => {
   }
 
   function fileAdvice(stage,issue,s) {
+    if (stage==="read" && typeof issue.message==="string") {
+      if (issue.message.includes("重复字段")) return "同一对象内每个字段应只出现一次。请保留冲突文件，重新下载该轨迹，再与另两份原件一起复核。";
+      if (issue.message.includes("整数写法")) return "轨迹中的数值应使用整数。请排除自动改写为小数或指数的工具，从原分叉重新导出。";
+    }
     if (stage==="read") return "确认下载已完成，文件可读且不超过 128 KiB。请选单条轨迹 JSON，排除本步证据和验收报告。";
     if (stage==="replay") return "从“"+s.caseName+"”重新导出对应轨迹，保留原文件，按上述步号和字段核对快照。";
     if (stage==="match") return "恢复"+describe(s)+"，重新下载原轨迹、照旧回放、重新规划各一份，保留下载文件名并一起复核。";
@@ -208,8 +212,9 @@ const LabReportAnalysis = (() => {
       const running=part.status==="running", done=!running && part.status!=="cancelled";
       requireField(typeof part.matchesCurrent==="boolean" && date(part.startedAt) &&
         (running?part.finishedAt===null:date(part.finishedAt) && text(part.summary)),key+" 时间或汇总");
-      check(part.startedAt<=(part.finishedAt ?? report.exportedAt) && (!part.finishedAt ||
-        part.finishedAt<=report.exportedAt),label+"时间顺序异常","开始、完成与导出时间先后不符，请检查本机时钟。");
+      const end=Date.parse(part.finishedAt ?? report.exportedAt);
+      check(Date.parse(part.startedAt)<=end && end<=Date.parse(report.exportedAt),
+        label+"时间顺序异常","开始、完成与导出时间先后不符，请检查本机时钟。");
       const equal=sameSelection(s,report.selection);
       // Two different imported files can have indistinguishable public metadata.
       if (!equal || s.caseId!=="import") compare(part.matchesCurrent,equal,label+"分叉标记不符");

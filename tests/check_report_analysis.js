@@ -108,6 +108,8 @@ function checkCorruption(base,data) {
     r=>{r.selfCheck.selection.step=1;},
     r=>{r.selection.seed++;r.selfCheck.selection.seed++;r.fileReview.selection.seed++;},
     r=>{r.selfCheck.startedAt="2099-01-01T00:00:00.000Z";},
+    r=>{r.selfCheck.startedAt="+010000-01-01T00:00:00.000Z";},
+    r=>{r.fileReview.startedAt=r.fileReview.finishedAt="+010000-01-01T00:00:00.000Z";},
     r=>{r.warnings.push({source:"fileReview",id:"plan"});},
     r=>{r.failures.push({id:"plan",source:"selfCheck"});},
     r=>{r.fileReview.status="not_run";r.fileReview.matchesCurrent=null;},

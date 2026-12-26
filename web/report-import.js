@@ -1,32 +1,13 @@
 /* Read-only viewer. Imported reports never enter the live acceptance session. */
 "use strict";
 const LabReportImport = (() => {
-  function parseReport(raw) {
-    const source=raw.replace(/^\uFEFF/,"");
-    let report;
-    try { report=JSON.parse(source); }
-    catch { throw Error("JSON 无法解析。请重新选择未修改的验收报告。"); }
-    // JSON.parse keeps only the last duplicate key. Inspect valid JSON tokens before
-    // trusting the result, counting decoded keys separately for each object.
-    const scopes=[];
-    for (const [token,quoted,colon] of source.matchAll(/[{}]|("(?:[^"\\]|\\.)*")(\s*:)?/g)) {
-      if (token==="{") scopes.push(new Set());
-      else if (token==="}") scopes.pop();
-      else if (colon) {
-        const key=JSON.parse(quoted), keys=scopes.at(-1);
-        if (keys.has(key)) throw Error("报告含有重复字段，无法确定应使用哪个值。请重新导出原始报告。");
-        keys.add(key);
-      }
-    }
-    return report;
-  }
-  async function readReport(file) {
+  async function readReport(file,W) {
     if (!/\.json$/i.test(file.name)) throw Error("请选择 .json 格式的验收报告。");
     if (file.size>131072) throw Error("文件超过 128 KiB，请选择单份验收报告。");
     let raw;
     try { raw=await file.text(); }
     catch { throw Error("无法读取文件。请确认下载已完成且文件仍可访问。"); }
-    return parseReport(raw);
+    return W.parseFileJSON(raw,"验收报告");
   }
   function metadata(fileName,{browser,appVersion,page,protocol,exportedAt}) {
     const source={fullVersionList:"完整版本",userAgent:"浏览器标识",brands:"品牌列表",unknown:"版本未知"};
@@ -68,7 +49,7 @@ const LabReportImport = (() => {
       pair.setAttribute("aria-busy","true");
       badge.textContent="正在核对两份报告…";
       try {
-        const report=await readReport(file);
+        const report=await readReport(file,W);
         if (ticket!==comparison) return;
         retest.showSaved(baseline,report);
         pairMeta.textContent="复测报告 · "+metadata(file.name,report);
@@ -207,7 +188,7 @@ const LabReportImport = (() => {
       panel.setAttribute("aria-busy","true");
       status.textContent="正在本机核对…";
       try {
-        const report=await readReport(file);
+        const report=await readReport(file,W);
         if (ticket!==generation) return;
         show(report,analysis.analyze(report,data,W),file.name);
       } catch (error) {

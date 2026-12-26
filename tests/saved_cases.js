@@ -71,6 +71,8 @@ module.exports=async function savedCases({el,open,content,file,shown,saved,snaps
   assert.equal(meta.innerHTML,"");
   const duplicate=JSON.stringify(complete).replace('"status":"passed"','"st\\u0061tus":"failed","status":"passed"');
   assert.match(await compare(file(duplicate),"invalid"),/重复字段/);
+  const rounded=JSON.stringify(complete).replace('"step":2','"step":2.00000000000000001');
+  assert.match(await compare(file(rounded),"invalid"),/整数/);
   assert.equal(meta.textContent,"");
   assert.match(await compare(file("{"),"invalid"),/JSON/);
   assert.match(await compare(file(complete,"not-json.txt"),"invalid"),/\.json/);

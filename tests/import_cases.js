@@ -74,6 +74,17 @@ module.exports=function imports({el,change,snapshot,data,page,directory,exportFi
     for (const item of result.findings) {
       assert.ok(displayed.includes(item.detail) && displayed.includes(item.advice));
     }
+    const ambiguous=report.failures.find(f=>f.stage==="read" && f.fields?.includes("left") && f.step===5);
+    if (ambiguous && page==="manual") {
+      const row=findings.children.find(li=>content(li).includes(ambiguous.message));
+      assert.match(content(row),/left = 11/);
+      assert.match(content(row),ambiguous.message.includes("重复字段")?/建议.*只出现一次/:/建议.*小数或指数/);
+      row.children.find(node=>node.type==="button").click();
+      assert.equal(el("scrub").value,"5");
+      assert.equal(el("tracks").dataset.reference,"plan");
+      assert.match(el("state2").innerHTML,/<b>11<\/b>/);
+      el("returnToReport").click();
+    }
     if (page==="index" && label==="wrong") {
       checkCorruption(report,data);
       await boundaries(report);
@@ -137,6 +148,11 @@ module.exports=function imports({el,change,snapshot,data,page,directory,exportFi
     for (const conflict of [duplicate,escaped]) {
       assert.match(await load(file(conflict),"invalid"),/重复字段/);
       assert.equal(el("reportJump").hidden,true);
+    }
+    for (const number of ["2.00000000000000001","2e0"]) {
+      const rounded=raw.replace('"step":2','"step":'+number);
+      assert.notEqual(raw,rounded);
+      assert.match(await load(file(rounded),"invalid"),/整数/);
     }
     const quotedNote={...base,note:'{"status":"一个字符串中的 \\"status\\"","status":"包含括号 }"}'};
     await load(file("\uFEFF"+JSON.stringify(quotedNote)),"passed");

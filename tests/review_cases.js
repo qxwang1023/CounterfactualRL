@@ -155,6 +155,27 @@ module.exports=function reviewCases({el,change,click,captureTrace,snapshot,data,
     }
     const compact=JSON.stringify(JSON.parse(await c.text()));
     assert.match(await check(replace(compact),"warn"),/2 \/ 3 份字节一致.*导出字节不同/);
+    const escaped=compact.replaceAll('"left"', '"l\\u0065ft"');
+    assert.match(await check(replace("\uFEFF"+escaped),"warn"),/2 \/ 3 份字节一致/);
+    for (const [key,value,expected] of [
+      ['"left":16','"left":99,"left":16',/第 0 步.*重复字段/],
+      ['"left":11','"l\\u0065ft":11,"left":11',/第 5 步.*重复字段/],
+      ['"left":6','"left":6.00000000000000001',/第 10 步.*整数/],
+      ['"left":11','"left":11e0',/第 5 步.*整数/],
+      ['"limit":16','"limit":1,"limit":16',/重复字段/],
+      ['"states":','"states":[],"states":',/重复字段/]
+    ]) {
+      const raw=compact.replace(key,value);
+      assert.notEqual(raw,compact);
+      assert.match(await check(replace(raw),"bad"),expected);
+      assert.equal(rows().filter(row=>row[0]==="通过").length,2);
+      const before=snapshot();
+      await el("file").onchange({target:{files:[jsonFile(c.name,raw)]}});
+      assert.match(el("notice").textContent,/未载入/);
+      assert.match(el("notice").textContent,expected);
+      assert.equal(el("example").value,"wrong");
+      assert.deepEqual(snapshot().slice(7),before.slice(7),"invalid file changed a map or download");
+    }
     const literal="<b>renamed</b>.json";
     assert.ok((await check([a,b,jsonFile(literal,c)])).includes(literal));
     assert.equal(list.children[2].children[2].innerHTML,"");

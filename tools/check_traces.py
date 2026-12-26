@@ -17,12 +17,26 @@ MAX_BYTES = 128 * 1024
 ROLES = ("original", "suffix", "plan")
 
 
+def unique_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate JSON field in trace")
+        result[key] = value
+    return result
+
+
+def reject_noninteger(_token):
+    raise ValueError("trace numbers must use integer notation")
+
+
 def read_trace(path: Path):
     with path.open("rb") as file:
         raw = file.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         raise ValueError("trace exceeds 128 KiB")
-    data = json.loads(raw.decode("utf-8-sig"))
+    data = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique_fields,
+                      parse_float=reject_noninteger, parse_constant=reject_noninteger)
     if not isinstance(data, dict) or not data.get("actions"):
         raise ValueError("expected a nonempty trace")
     if data.get("board") not in [b.data() for b in boards().values()]:
