@@ -75,7 +75,8 @@ nav a[aria-current]::after { content: ""; height: 3px; background: var(--slate);
 #reportActions, #reportContext { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px }
 #reportActions { margin-top: 10px }
 #reportJumpNotice:not(:empty) { margin-top: 8px }
-#reportJump, #analysisFindings button, #returnToReport { justify-self: start; color: var(--teal);
+#reportJump, #analysisFindings button, #returnToReport, #exportRetest, #compareAcceptance {
+  justify-self: start; color: var(--teal);
   min-height: 36px; font-size: 13px; padding: 6px 12px; border-color: #b3d7cb; scroll-margin: 16px }
 #reportJump { color: white; background: var(--teal); border-color: var(--teal) }
 #reportJump:hover { background: #09594d }
@@ -85,16 +86,20 @@ nav a[aria-current]::after { content: ""; height: 3px; background: var(--slate);
 #tracks[data-reference="original"] .original, #tracks[data-reference="suffix"] .suffix,
 #tracks[data-reference="plan"] .plan { box-shadow: inset 0 0 0 2px var(--teal); border-radius: 10px }
 #analysisPanel h3 { font-size: 15px; margin-bottom: 3px }
-#retestPanel { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--line);
+.comparison { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--line);
   background: var(--sky); border-radius: 8px }
+#pairPanel { background: #f1f8f6; border-color: #bddbd1 }
+#pairPanel .check-note:not(:empty) { margin-block: 5px }
 .retest-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px }
-#retestStatus { font-weight: 650 }
-#retestDetails { line-height: 1.65 }
-#retestChanges { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,360px),1fr));
+#retestStatus, #pairStatus { font-weight: 650 }
+#retestDetails, #pairDetails { line-height: 1.65 }
+.comparison ul { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,360px),1fr));
   gap: 6px; padding: 0; margin: 8px 0; list-style: none }
-#retestChanges li { background: white; border-left: 3px solid currentColor;
+.comparison li { background: white; border-left: 3px solid currentColor;
   border-radius: 5px; padding: 7px 10px; font-size: 13px }
-#retestPanel .check-note { margin-top: 4px }
+.retest-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 9px }
+.retest-actions .check-note { flex: 1 1 285px; margin: 0 }
+#retestReceipt:not(:empty) { margin-top: 6px; font-size: 13px; overflow-wrap: anywhere }
 #analysisPanel ol { list-style: none; margin-top: 8px; padding: 0 }
 #analysisPanel li span { color: var(--muted); font-size: 13px }
 #analysisAdvice { margin-top: 16px }
@@ -305,7 +310,7 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   .tools button { font-size: 12px; gap: 4px; padding: 4px 7px; min-height: 34px }
   .check-panel { padding: 12px; margin-top: 12px }
   .check-heading { gap: 5px 10px }
-  #checkStatus, #reviewStatus, #analysisStatus { order: 3; width: 100% }
+  #checkStatus, #reviewStatus, #analysisStatus, #pairStatus { order: 3; width: 100% }
   .check-rows li { grid-template-columns: 2.5em minmax(0,1fr); row-gap: 3px }
   .check-rows span { grid-column: 2 }
   .meta { gap: 6px; font-size: 12px }
@@ -469,17 +474,38 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
     <div id="analysisResults" hidden>
       <div id="reportActions" hidden>
         <button type="button" id="reportJump" aria-controls="lab" aria-describedby="reportJumpHint" hidden>打开导出时的分叉</button>
+        <button type="button" id="compareAcceptance" aria-controls="pairPanel" aria-expanded="false"
+                aria-describedby="pairHelp" hidden>对比复测报告</button>
+        <input id="comparisonFile" type="file" accept=".json,application/json" hidden aria-label="选择较晚导出的复测报告 JSON">
+        <span class="sr" id="pairHelp">选择另一份验收报告，按分叉和检查时间对比。不会替换原报告或本页复测结果。</span>
         <span class="check-note" id="reportJumpHint">点击定位才会切换并暂停回放。返回报告后保留所选分叉。</span>
       </div>
       <p id="reportJumpNotice" class="warn" role="status"></p>
-      <section id="retestPanel" aria-labelledby="retestTitle" hidden>
+      <section id="pairPanel" class="comparison" aria-labelledby="pairTitle" hidden>
+        <div class="check-heading">
+          <h3 id="pairTitle">两份报告对照</h3>
+          <span id="pairStatus" role="status" aria-atomic="true" aria-describedby="pairDetails"></span>
+          <button type="button" id="closePair" class="check-close" aria-label="收起两份报告对照">收起对照<span data-icon="close"></span></button>
+        </div>
+        <p id="pairMeta" class="check-note"></p>
+        <p id="pairDetails"></p>
+        <ul id="pairChanges" aria-label="两份报告的变化与未通过项" hidden></ul>
+        <p class="check-note">只计入原报告导出后开始的同分叉检查。时间取自两份报告，跨设备请核对时钟。对照不会读取轨迹原件。</p>
+      </section>
+      <section id="retestPanel" class="comparison" aria-labelledby="retestTitle" hidden>
         <div class="retest-heading">
           <h3 id="retestTitle">本页复测</h3>
           <span id="retestStatus" role="status" aria-live="polite" aria-atomic="true"></span>
         </div>
         <p id="retestDetails"></p>
         <ul id="retestChanges" aria-label="复测变化与未通过项" hidden></ul>
-        <p class="check-note">只对照导入后新开始的同分叉检查。原报告保留在下方，收起分析或重新导入会结束本次对照。</p>
+        <div class="retest-actions">
+          <button id="exportRetest" type="button" aria-describedby="retestHelp" disabled>
+            <span data-icon="download"></span>导出本次复测
+          </button>
+          <p class="check-note" id="retestHelp">仅保存导入后新开始的同分叉检查。未复测项记为未运行。请在收起分析或重新导入前保存。</p>
+        </div>
+        <p id="retestReceipt" role="status" aria-atomic="true"></p>
       </section>
       <div id="analysisAdvice" hidden>
         <h3 id="adviceTitle">原报告 · 问题定位与修复建议</h3>
@@ -679,7 +705,8 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
       <section><h2>本地文件</h2>
         <p>点击“导入验收报告”选择一份 acceptance-*.json，页面自动核对自检、文件复核、分叉和汇总结论。导入不会写入本页的验收记录。遇到问题时，请按“问题定位与修复建议”逐项处理。原轨迹文件请使用“载入轨迹”或“复核下载文件”。</p>
         <p>已知案例可点击“打开导出时的分叉”。有位置的故障可直接定位到本页基准的对应帧，原来的分叉步和替代动作按该项检查的记录恢复。点击“返回报告”回到定位按钮，保留当前回放。若报告有冲突或来自外部轨迹，请先核实原件。</p>
-        <p>保持报告分析展开，再次自检、复核三份原件。查看“本页复测”对照前后结果。只比较导入后新开始、与导出分叉相同的检查。文件按轨迹角色配对，角色重复或不明确时不推断对应关系。对照不会改写原报告或另行下载文件。</p>
+        <p>保持报告分析展开，再次自检、复核三份原件。查看“本页复测”对照前后结果。文件按轨迹角色配对，角色重复或不明确时不推断对应关系。点“导出本次复测”保存导入后新开始的同分叉检查。只完成一项也能保存，另一项未运行时会标明。可再次导入这份报告。</p>
+        <p>若已有两份报告，先导入较早的一份，再点“对比复测报告”选择较晚的一份。两份都要能在本页核对。若复测报告沿用了旧检查，页面会标明未计入的部分。需要定位新的故障时，单独导入复测报告。</p>
         <p>完成自检和三份下载文件复核后，点击“导出验收报告”保存一份 JSON。报告记录浏览器版本、两项检查各自最近一次的案例、分叉和失败详情。收起面板不会丢失已完成的结果。未运行、仍在运行或分叉不同都会标出。刷新或关闭页面前请先导出。</p>
         <p>报告保留标准轨迹文件名，自定义文件名按选择序号替代。不会写入本机路径、原始文件内容或完整浏览器标识。页面不会上传报告。</p>
         <p>要复核真实下载，请保留当前案例、分叉步和替代动作，先分别导出原轨迹、照旧回放、重新规划。点击顶部的“复核下载文件”，按住 Ctrl 一次选中三个 JSON，顺序不限。页面会在本机逐步重放并重新载入每个文件，再比较导出的字节。复核不会改变当前回放。</p>
@@ -834,13 +861,48 @@ const KeyWorld = (() => {
   function differingFields(expected,actual) {
     return Object.keys(expected).filter(key=>!same(expected[key],actual?.[key]));
   }
+  // Both exported file formats use plain integers. JSON.parse alone discards duplicate
+  // keys and can silently round a fractional literal to the exact value under test.
+  function parseFileJSON(raw,kind) {
+    const source=raw.replace(/^\uFEFF/,"");
+    let value;
+    try { value=JSON.parse(source); }
+    catch { throw Error(kind==="轨迹"?"请选择有效的 JSON 轨迹文件":"JSON 无法解析。请重新选择未修改的验收报告。"); }
+    const scopes=[];
+    const tokens=/[{}\[\],]|("(?:[^"\\]|\\.)*")(\s*:)?|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
+    function fail(scope,reason) {
+      const step=scope?.step;
+      if (step===undefined) throw Error(kind+reason+"。请重新选择未修改的原件。");
+      const error=Error("快照第 "+step+" 步"+reason+"。请重新导出该轨迹。");
+      error.step=step;
+      if (["x","y","key","door","latch","left","status"].includes(scope.key)) error.fields=[scope.key];
+      throw error;
+    }
+    // Scan validated JSON iteratively. Decoding each key also catches escaped spellings.
+    for (const [token,quoted,colon] of source.matchAll(tokens)) {
+      const parent=scopes.at(-1);
+      if (token==="{") scopes.push({keys:new Set(),step:parent?.index});
+      else if (token==="[") {
+        const states=kind==="轨迹" && scopes.length===1 && parent.key==="states";
+        scopes.push({index:states?0:undefined});
+      } else if (token==="}" || token==="]") scopes.pop();
+      else if (token===",") {
+        if (parent.index!==undefined) parent.index++;
+      } else if (colon) {
+        const key=JSON.parse(quoted);
+        parent.key=key;
+        if (parent.keys.has(key)) fail(parent,"含有重复字段");
+        parent.keys.add(key);
+      } else if (!quoted && /[.eE]/.test(token)) fail(parent,"的数值须使用整数写法");
+    }
+    return value;
+  }
   async function readFile(file) {
     if (file.size>131072) throw Error("文件超过 128 KiB，请选择单条轨迹");
     let text;
     try { text=await file.text(); }
     catch { throw Error("文件读取失败，请确认文件仍可访问"); }
-    try { return JSON.parse(text); }
-    catch { throw Error("请选择有效的 JSON 轨迹文件"); }
+    return parseFileJSON(text,"轨迹");
   }
   function restore(input, maps) {
     if (!input || input.environment !== version || !Number.isSafeInteger(input.seed))
@@ -951,7 +1013,7 @@ const KeyWorld = (() => {
     }
     return {decision:diagnose(tr,graph)[t-1], candidates};
   }
-  return {actions, version, initial, step, Graph, play, exportTrace, readFile, restore, diagnose,
+  return {actions, version, initial, step, Graph, play, exportTrace, parseFileJSON, readFile, restore, diagnose,
           branch, policy, continuation, compare, same, differingFields, stateKey};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = KeyWorld;
@@ -1736,7 +1798,7 @@ const LabAcceptance = (() => {
     const notice=$("acceptanceNotice");
     const runs={};
     const nav=optional(()=>window.navigator,null);
-    let current, browser=browserInfo(nav),refresh=null;
+    let current, browser=browserInfo(nav),watcher=null;
     // Keep the user's click synchronous even if the browser only exposes a reduced version.
     async function refineVersion() {
       try {
@@ -1753,29 +1815,30 @@ const LabAcceptance = (() => {
     function select(target) {
       current=target;
       resetNotice();
-      refresh?.();
+      watcher?.update();
     }
     function begin(key,target,fields) {
       resetNotice();
       const result={status:"running",startedAt:stamp(),finishedAt:null,selection:selection(target),...fields};
       runs[key]={target,result};
-      refresh?.();
+      watcher?.update();
       return result;
     }
     function finish(result,status,summary) {
       Object.assign(result,{status,summary,finishedAt:stamp()});
-      refresh?.();
+      watcher?.update();
     }
-    function latest(key,prior) {
+    function latest(key,prior,sameForkOnly) {
       const attempt=runs[key];
       if (!attempt || prior?.has(attempt.result)) return {status:"not_run",matchesCurrent:null};
       const {target,result}=attempt;
       // Separate external imports can share the same display id, seed and decision.
       const matchesCurrent=target.example===current.example && target.t===current.t && target.alt===current.alt;
+      if (sameForkOnly && !matchesCurrent) return {status:"not_run",matchesCurrent:null};
       return {...result,matchesCurrent};
     }
-    function build(prior) {
-      const selfCheck=latest("selfCheck",prior), fileReview=latest("fileReview",prior);
+    function build(prior,sameForkOnly=false) {
+      const selfCheck=latest("selfCheck",prior,sameForkOnly), fileReview=latest("fileReview",prior,sameForkOnly);
       const failures=[], warnings=[];
       for (const item of selfCheck.items || []) {
         if (item.status==="failed") failures.push({source:"selfCheck",...item});
@@ -1791,7 +1854,7 @@ const LabAcceptance = (() => {
       const status=failures.length?"failed":!complete?"incomplete":warnings.length?"warning":"passed";
       const location=document.location;
       const page=/(?:^|\/)(index|manual|branch|drift)\.html$/i.exec(location?.pathname || "");
-      return {schema:"counterfactualrl.acceptance/1",appVersion:"014",exportedAt:stamp(),
+      return {schema:"counterfactualrl.acceptance/1",appVersion:"015",exportedAt:stamp(),
         environment:KeyWorld.version,page:page?page[1].toLowerCase()+".html":"standalone",
         protocol:location?.protocol || "unknown",browser,selection:selection(current),status,
         selfCheck,fileReview,failures,warnings};
@@ -1801,26 +1864,40 @@ const LabAcceptance = (() => {
     // Object identity also handles two attempts in the same clock tick.
     function watchNew(observer) {
       const prior=new WeakSet(Object.values(runs).map(run=>run.result));
-      const update=()=>observer(build(prior));
-      refresh=update;
-      update();
-      return ()=>{if (refresh===update) refresh=null;};
+      const scope={prior,update() {
+        const report=build(prior);
+        const fresh=[report.selfCheck,report.fileReview].filter(part=>part.matchesCurrent);
+        const ready=fresh.length && fresh.every(part=>part.status!=="running");
+        // Bind a click to this view. Rebuild at click time for the latest browser metadata
+        // and export time, filtering before computing failures, warnings and the verdict.
+        const save=output=>{
+          if (watcher===scope && scope.save===save) offer(build(prior,true),output,true);
+        };
+        scope.save=ready?save:null;
+        observer(report,scope.save);
+      }};
+      watcher=scope;
+      scope.update();
+      return ()=>{if (watcher===scope) watcher=null;};
     }
-    $("exportAcceptance").onclick=()=>{
+    function offer(report,output,retest) {
       try {
-        const report=build(), {selfCheck,fileReview,status}=report;
+        const {selfCheck,fileReview,status}=report;
         const time=report.exportedAt.replaceAll("-","").replaceAll(":","").replace("T","-").replace(".","-").slice(0,-1);
-        const name="acceptance-"+time+".json";
+        const name=(retest?"acceptance-retest-":"acceptance-")+time+".json";
         download(name,report);
         const describe=run=>states[run.status]+(run.matchesCurrent===false?"（其他案例或分叉）":"");
-        notice.className=status==="passed"?"ok":status==="failed"?"bad":"warn";
-        notice.textContent="已请求下载 "+name+" · 自检"+describe(selfCheck)+" · 文件复核"+describe(fileReview)+
-          (status==="incomplete"?"。报告已标记为未完整验收。":"");
+        const carried=!retest && watcher && Object.values(runs).some(run=>watcher.prior.has(run.result));
+        output.className=status==="failed"?"bad":status==="passed" && !carried?"ok":"warn";
+        output.textContent="已请求下载 "+name+" · 自检"+describe(selfCheck)+" · 文件复核"+describe(fileReview)+
+          (status==="incomplete"?"。报告已标记为未完整验收。":"")+
+          (carried?" 此报告包含导入前开始的检查。只保存新结果请用“导出本次复测”。":"");
       } catch {
-        notice.className="bad";
-        notice.textContent="无法导出验收报告。请检查浏览器的下载权限后重试，检查结果已保留。";
+        output.className="bad";
+        output.textContent="无法导出验收报告。请检查浏览器的下载权限后重试，检查结果已保留。";
       }
-    };
+    }
+    $("exportAcceptance").onclick=()=>offer(build(),notice,false);
     return {select,begin,finish,detail,watchNew};
   }
   return {setup,browserInfo};
@@ -1893,6 +1970,10 @@ const LabReportAnalysis = (() => {
   }
 
   function fileAdvice(stage,issue,s) {
+    if (stage==="read" && typeof issue.message==="string") {
+      if (issue.message.includes("重复字段")) return "同一对象内每个字段应只出现一次。请保留冲突文件，重新下载该轨迹，再与另两份原件一起复核。";
+      if (issue.message.includes("整数写法")) return "轨迹中的数值应使用整数。请排除自动改写为小数或指数的工具，从原分叉重新导出。";
+    }
     if (stage==="read") return "确认下载已完成，文件可读且不超过 128 KiB。请选单条轨迹 JSON，排除本步证据和验收报告。";
     if (stage==="replay") return "从“"+s.caseName+"”重新导出对应轨迹，保留原文件，按上述步号和字段核对快照。";
     if (stage==="match") return "恢复"+describe(s)+"，重新下载原轨迹、照旧回放、重新规划各一份，保留下载文件名并一起复核。";
@@ -1903,7 +1984,7 @@ const LabReportAnalysis = (() => {
 
   function analyze(report,data,W) {
     validateHeader(report,W);
-    const knownText=["011","012","013","014"].includes(report.appVersion);
+    const knownText=["011","012","013","014","015"].includes(report.appVersion);
     const findings=[], failures=[], warnings=[];
     let references=0;
     const add=(level,title,detail,advice,position=null)=>findings.push({level,title,detail,advice,position});
@@ -2037,8 +2118,9 @@ const LabReportAnalysis = (() => {
       const running=part.status==="running", done=!running && part.status!=="cancelled";
       requireField(typeof part.matchesCurrent==="boolean" && date(part.startedAt) &&
         (running?part.finishedAt===null:date(part.finishedAt) && text(part.summary)),key+" 时间或汇总");
-      check(part.startedAt<=(part.finishedAt ?? report.exportedAt) && (!part.finishedAt ||
-        part.finishedAt<=report.exportedAt),label+"时间顺序异常","开始、完成与导出时间先后不符，请检查本机时钟。");
+      const end=Date.parse(part.finishedAt ?? report.exportedAt);
+      check(Date.parse(part.startedAt)<=end && end<=Date.parse(report.exportedAt),
+        label+"时间顺序异常","开始、完成与导出时间先后不符，请检查本机时钟。");
       const equal=sameSelection(s,report.selection);
       // Two different imported files can have indistinguishable public metadata.
       if (!equal || s.caseId!=="import") compare(part.matchesCurrent,equal,label+"分叉标记不符");
@@ -2203,13 +2285,38 @@ const LabReportAnalysis = (() => {
 })();
 if (typeof module!=="undefined" && module.exports) module.exports=LabReportAnalysis;
 
-/* Compare an imported baseline with new attempts in this tab. No filesystem or browser state. */
+/* Compare one baseline with live attempts or a second independently checked report. */
 "use strict";
 const LabReportRetest = (() => {
   const done=part=>["passed","failed","warning"].includes(part.status);
   const labels={selfCheck:"自检",fileReview:"文件复核"};
   const tracks=["original","suffix","plan"];
+  const empty=(status,...details)=>({status,details,changes:[]});
+  function compareSaved(baseline,current,data,W,analysis) {
+    const prior=analysis.analyze(baseline,data,W), next=analysis.analyze(current,data,W);
+    for (const [name,report] of [["原报告",prior],["复测报告",next]]) {
+      if (report.position) continue;
+      const status=report.status==="inconsistent"?"inconsistent":"unverified";
+      const issue=report.findings.find(item=>item.level===status);
+      return empty(status,name+" · "+(issue?issue.title+"。"+issue.advice:
+        "本页无法核对该分叉，请选择包含此案例的离线页面。"));
+    }
+    if (!analysis.sameSelection(baseline.selection,current.selection)) return empty("different",
+      "复测报告为"+analysis.describe(current.selection)+"。请选择与原报告同一案例、步号和动作的报告。");
+    const since=Date.parse(baseline.exportedAt);
+    if (Date.parse(current.exportedAt)<=since) return empty("order",
+      "复测报告的导出时间必须晚于原报告。请核对文件顺序和设备时钟，排除重复选择。");
+    return compareParts(baseline,current,data,analysis,next,since);
+  }
   function compare(baseline,current,data,W,analysis) {
+    if (current.selection.caseId==="import" || !analysis.sameSelection(baseline.selection,current.selection))
+      return empty("different");
+    // Live checks are scoped by object identity. They do not depend on the reporting clock.
+    const checked=analysis.analyze(current,data,W);
+    if (!checked.position) return empty("inconsistent");
+    return compareParts(baseline,current,data,analysis,checked);
+  }
+  function compareParts(baseline,current,data,analysis,checked,since) {
     const {sameSelection,states}=analysis;
     const details=[],changes=[];
     const {caseId,step,action}=baseline.selection;
@@ -2217,19 +2324,21 @@ const LabReportRetest = (() => {
     const custom=sample && (sample.t!==step || sample.alt!==action);
     const result=status=>({status,details,changes,custom});
     const matches=part=>part.matchesCurrent && sameSelection(part.selection,baseline.selection);
-    if (current.selection.caseId==="import" || !sameSelection(baseline.selection,current.selection))
-      return result("different");
     if (current.selfCheck.status==="not_run" && current.fileReview.status==="not_run") return result("waiting");
-    // Reuse all replay checks. Local metadata is not sufficient to mark a retest passed.
-    const checked=analysis.analyze(current,data,W);
-    if (!checked.position) return result("inconsistent");
-    let failed=false,running=false;
+    let failed=false,running=false,stale=false,fresh=false;
     for (const source of Object.keys(labels)) {
       const self=source==="selfCheck", info=self?checked.self:checked.review;
       const before=baseline[source], after=current[source], label=labels[source]+" · ";
       if (self && custom) { details.push(label+"只检查预设，不计入自选分叉"); continue; }
-      if (after.status==="not_run") { details.push(label+"待复测"); continue; }
+      if (after.status==="not_run") { details.push(label+(since===undefined?"待复测":"未运行")); continue; }
       if (!matches(after)) { details.push(label+"分叉不同，不对照"); continue; }
+      // Exporting the same tab twice may carry over just one of the two earlier runs.
+      if (since!==undefined && Date.parse(after.startedAt)<=since) {
+        stale=true;
+        details.push(label+"开始时间不晚于原报告导出时间，未计入复测");
+        continue;
+      }
+      fresh=true;
       if (!done(after)) {
         if (after.status==="running") running=true;
         details.push(label+states[after.status]);
@@ -2261,6 +2370,7 @@ const LabReportRetest = (() => {
     }
     if (failed) return result("failed");
     if (running) return result("running");
+    if (stale) return result(fresh?"partial":"stale");
     if (custom && matches(current.fileReview)) {
       if (current.fileReview.status==="passed") return result("filesOnly");
       if (current.fileReview.status==="warning") return result("warning");
@@ -2270,14 +2380,25 @@ const LabReportRetest = (() => {
   function setup(document,data,W,analysis,watchNew) {
     const $=id=>document.getElementById(id);
     const panel=$("retestPanel"),status=$("retestStatus"),details=$("retestDetails"),list=$("retestChanges");
+    const download=$("exportRetest"),receipt=$("retestReceipt");
     const titles={waiting:"等待复测",different:"当前分叉不同",partial:"复测未完成",running:"复测中",
       filesOnly:"自选分叉 · 仅文件复测通过",
       passed:"本次两项均通过",warning:"存在字节差异",failed:"本次有失败项",inconsistent:"本次记录需核实"};
+    const savedTitles={...titles,waiting:"报告中没有检查记录",different:"两份报告分叉不同",running:"导出时仍在检查",
+      order:"无法确认报告先后",stale:"没有新的同分叉检查",unverified:"缺少可核对的基准",inconsistent:"记录有冲突",
+      passed:"复测报告两项均通过",failed:"复测报告有失败项"};
     const color=value=>value==="passed"?"ok":value==="failed" || value==="inconsistent"?"bad":"warn";
     let stop;
+    function setDownload(save) {
+      receipt.textContent="";
+      receipt.className="";
+      download.disabled=!save;
+      download.onclick=save?()=>save(receipt):null;
+    }
     function clear() {
       stop?.();
       stop=null;
+      setDownload(null);
       panel.hidden=true;
       list.replaceChildren();
       status.textContent=details.textContent="";
@@ -2292,55 +2413,64 @@ const LabReportRetest = (() => {
       status.className=color(result.status);
       status.textContent=titles[result.status];
       details.textContent=hints[result.status] || result.details.join("　");
-      list.replaceChildren();
-      list.hidden=!result.changes.length;
-      for (const change of result.changes) {
+      renderChanges(list,result.changes,"本次");
+    }
+    function renderChanges(target,changes,label) {
+      target.replaceChildren();
+      target.hidden=!changes.length;
+      for (const change of changes) {
         const row=document.createElement("li");
         row.className=color(change.after);
         const old=change.before?"原报告"+analysis.states[change.before]:"无可比记录";
-        row.textContent=labels[change.source]+" · "+change.title+"　"+old+" → 本次"+analysis.states[change.after]+
+        row.textContent=labels[change.source]+" · "+change.title+"　"+old+" → "+label+analysis.states[change.after]+
           (change.detail?" · "+change.detail:"");
-        list.append(row);
+        target.append(row);
       }
+    }
+    function showSaved(baseline,report) {
+      const result=compareSaved(baseline,report,data,W,analysis);
+      const badge=$("pairStatus");
+      badge.dataset.result=result.status;
+      badge.className=color(result.status);
+      badge.textContent=savedTitles[result.status];
+      const hint=result.status==="failed"?"。单独导入复测报告可定位新故障并查看修复建议。":"";
+      $("pairDetails").textContent=(result.details.join("　") || "请在相同分叉完成检查后重新导出。")+hint;
+      renderChanges($("pairChanges"),result.changes,"复测报告");
     }
     function start(baseline) {
       clear();
       panel.hidden=false;
-      stop=watchNew(current=>{
+      stop=watchNew((current,save)=>{
         // A comparison must never interrupt the live check or turn an error into a pass.
         let result;
         try { result=compare(baseline,current,data,W,analysis); }
         catch { result={status:"inconsistent",details:[],changes:[]}; }
+        setDownload(["different","waiting","inconsistent"].includes(result.status)?null:save);
         render(result);
       });
     }
-    return {start,clear};
+    return {start,clear,showSaved};
   }
-  return {compare,setup};
+  return {compare,compareSaved,setup};
 })();
 if (typeof module!=="undefined" && module.exports) module.exports=LabReportRetest;
 
 /* Read-only viewer. Imported reports never enter the live acceptance session. */
 "use strict";
 const LabReportImport = (() => {
-  function parseReport(raw) {
-    const source=raw.replace(/^\uFEFF/,"");
-    let report;
-    try { report=JSON.parse(source); }
-    catch { throw Error("JSON 无法解析。请重新选择未修改的验收报告。"); }
-    // JSON.parse keeps only the last duplicate key. Inspect valid JSON tokens before
-    // trusting the result, counting decoded keys separately for each object.
-    const scopes=[];
-    for (const [token,quoted,colon] of source.matchAll(/[{}]|("(?:[^"\\]|\\.)*")(\s*:)?/g)) {
-      if (token==="{") scopes.push(new Set());
-      else if (token==="}") scopes.pop();
-      else if (colon) {
-        const key=JSON.parse(quoted), keys=scopes.at(-1);
-        if (keys.has(key)) throw Error("报告含有重复字段，无法确定应使用哪个值。请重新导出原始报告。");
-        keys.add(key);
-      }
-    }
-    return report;
+  async function readReport(file,W) {
+    if (!/\.json$/i.test(file.name)) throw Error("请选择 .json 格式的验收报告。");
+    if (file.size>131072) throw Error("文件超过 128 KiB，请选择单份验收报告。");
+    let raw;
+    try { raw=await file.text(); }
+    catch { throw Error("无法读取文件。请确认下载已完成且文件仍可访问。"); }
+    return W.parseFileJSON(raw,"验收报告");
+  }
+  function metadata(fileName,{browser,appVersion,page,protocol,exportedAt}) {
+    const source={fullVersionList:"完整版本",userAgent:"浏览器标识",brands:"品牌列表",unknown:"版本未知"};
+    const name=browser.name==="Unknown"?"未知浏览器":browser.name;
+    return fileName+" · "+name+" "+(browser.version || "")+" · "+source[browser.source]+
+      " · 版本 "+appVersion+" · "+page+" · "+protocol+" · "+exportedAt.replace("T"," ").replace("Z"," UTC");
   }
   function setup(document,data,W,analysis,locate,retest) {
     const $=id=>document.getElementById(id);
@@ -2349,9 +2479,47 @@ const LabReportImport = (() => {
     const issues=$("analysisFindings"),checks=$("analysisChecks"),files=$("analysisFiles");
     const jump=$("reportJump"),context=$("reportContext"),back=$("returnToReport");
     const notice=$("reportJumpNotice");
+    const compare=$("compareAcceptance"),second=$("comparisonFile"),pair=$("pairPanel");
+    const badge=$("pairStatus"),pairMeta=$("pairMeta"),details=$("pairDetails");
     const {states,describe}=analysis;
     const tone=s=>s==="passed"?"ok":["inconsistent","failed","invalid"].includes(s)?"bad":"warn";
-    let generation=0;
+    let generation=0,comparison=0,baseline=null;
+    function clearPair() {
+      comparison++;
+      pair.hidden=true;
+      pair.setAttribute("aria-busy","false");
+      compare.setAttribute("aria-expanded","false");
+      badge.dataset.result=badge.className=badge.textContent=pairMeta.textContent=details.textContent="";
+      $("pairChanges").replaceChildren();
+      $("pairChanges").hidden=true;
+    }
+    compare.onclick=()=>{ if (baseline) second.click(); };
+    $("closePair").onclick=()=>{clearPair();compare.focus();};
+    second.onchange=async event=>{
+      const file=event.target.files?.[0];
+      second.value="";
+      if (!file || !baseline) return;
+      clearPair();
+      const ticket=comparison;
+      compare.setAttribute("aria-expanded","true");
+      pair.hidden=false;
+      pair.setAttribute("aria-busy","true");
+      badge.textContent="正在核对两份报告…";
+      try {
+        const report=await readReport(file,W);
+        if (ticket!==comparison) return;
+        retest.showSaved(baseline,report);
+        pairMeta.textContent="复测报告 · "+metadata(file.name,report);
+      } catch (error) {
+        if (ticket!==comparison) return;
+        badge.className="bad";
+        badge.dataset.result="invalid";
+        badge.textContent="无法对比复测报告";
+        details.textContent=error.message;
+      } finally {
+        if (ticket===comparison) pair.setAttribute("aria-busy","false");
+      }
+    };
     function leave() {
       context.hidden=true;
       $("reportFocus").textContent="";
@@ -2386,6 +2554,9 @@ const LabReportImport = (() => {
       };
     }
     function reset() {
+      baseline=null;
+      clearPair();
+      compare.hidden=true;
       retest.clear();
       leave();
       jump.onclick=null;
@@ -2418,12 +2589,9 @@ const LabReportImport = (() => {
       ]);
     }
     function show(report,result,fileName) {
-      const {browser,selection,appVersion,page,protocol,exportedAt}=report;
+      const {selection}=report;
       const {self,review,references,findings}=result;
-      const source={fullVersionList:"完整版本",userAgent:"浏览器标识",brands:"品牌列表",unknown:"版本未知"};
-      const name=browser.name==="Unknown"?"未知浏览器":browser.name;
-      meta.textContent=fileName+" · "+name+" "+(browser.version || "")+" · "+source[browser.source]+
-        " · 版本 "+appVersion+" · "+page+" · "+protocol+" · "+exportedAt.replace("T"," ").replace("Z"," UTC");
+      meta.textContent="原报告 · "+metadata(fileName,report);
       summary.textContent="导出时为"+describe(selection)+"。报告标为「"+states[report.status]+
         "」，按分项状态汇总为「"+states[result.derived]+"」。"+references+" / 2 项检查有本页回放基准。"+
         (result.status==="inconsistent"?"记录有冲突，请先核对下方提示。":"");
@@ -2431,7 +2599,8 @@ const LabReportImport = (() => {
       section("File",files,review,report.fileReview,"重载 "+review.reloaded+" / 3 · "+review.snapshots+
         " 个快照 · "+review.exact+" 份字节一致");
       if (result.position) {
-        jump.hidden=$("reportActions").hidden=false;
+        baseline=report;
+        compare.hidden=jump.hidden=$("reportActions").hidden=false;
         connect(jump,result.position,"导出时的分叉");
         retest.start(report);
       }
@@ -2476,13 +2645,8 @@ const LabReportImport = (() => {
       panel.setAttribute("aria-busy","true");
       status.textContent="正在本机核对…";
       try {
-        if (!/\.json$/i.test(file.name)) throw Error("请选择 .json 格式的验收报告。");
-        if (file.size>131072) throw Error("文件超过 128 KiB，请选择单份验收报告。");
-        let raw;
-        try { raw=await file.text(); }
-        catch { throw Error("无法读取文件。请确认下载已完成且文件仍可访问。"); }
+        const report=await readReport(file,W);
         if (ticket!==generation) return;
-        const report=parseReport(raw);
         show(report,analysis.analyze(report,data,W),file.name);
       } catch (error) {
         if (ticket!==generation) return;

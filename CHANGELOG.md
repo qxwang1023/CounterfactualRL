@@ -1,5 +1,12 @@
 # Changes
 
+## 015
+
+- Added **导出本次复测** to save only the checks started after report import for the selected intervention. Ordinary report exports flag earlier attempts and keep their existing scope.
+- Added **对比复测报告** to compare two saved reports after reopening a page. The viewer checks each record, intervention, export time and individual start time. It excludes carried results and keeps the current replay and live retest intact.
+- Rejected duplicate JSON keys, including escaped equivalents, and decimal or exponent notation that could round to an expected integer. Both the page and the independent Python trace checker apply these checks. The viewer reports the affected snapshot when known.
+- Kept the study results and JSON formats unchanged. Added checks for late reads, partial retests, conflicting timestamps, saved comparisons and recovery from invalid files.
+
 ## 014
 
 - Added **本页复测** for comparing a saved report with checks started after import. It shows changed outcomes and remaining failures without changing the original report or its export format.
