@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="417" viewBox="0 0 1120 417" role="img" aria-labelledby="title desc">
+<title id="title">Step 7 · can one move save the run?</title><desc id="desc">Key B opens the door. After this move, 13 steps remain. The dot marks the fork. Arrows show the turn, dashes show later moves and rings mark endpoints.</desc>
+<rect width="1120" height="417" rx="16" fill="#fff"/>
+<g font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" fill="#142943">
+<text x="26.00" y="41.00" text-anchor="start" font-weight="700" font-size="28" fill="#142943">Step 7 · can one move save the run?</text>
+<text x="26.00" y="71.00" text-anchor="start" font-weight="400" font-size="18" fill="#526981">Key B opens the door. After this move, 13 steps remain.</text>
+<circle cx="601.00" cy="50.00" r="7" fill="#142943"/>
+<line x1="706.00" y1="50.00" x2="732.00" y2="50.00" stroke="#142943" stroke-width="5" stroke-linecap="round"/>
+<polygon points="734,50 724,43 724,57" fill="#142943"/>
+<line x1="851.00" y1="50.00" x2="879.00" y2="50.00" stroke="#142943" stroke-width="4" stroke-linecap="round" stroke-dasharray="4 7"/>
+<circle cx="1017" cy="50" r="9" fill="none" stroke="#142943" stroke-width="3"/>
+<text x="618.00" y="56.00" text-anchor="start" font-weight="600" font-size="16" fill="#142943">Fork</text>
+<text x="742.00" y="56.00" text-anchor="start" font-weight="600" font-size="16" fill="#142943">This move</text>
+<text x="890.00" y="56.00" text-anchor="start" font-weight="600" font-size="16" fill="#142943">Later moves</text>
+<text x="1034.00" y="56.00" text-anchor="start" font-weight="600" font-size="16" fill="#142943">End</text>
+<g data-track="original" data-outcome="timeout" data-step="20">
+<rect x="24" y="92" width="344" height="309" rx="16" fill="#fcf0ec"/>
+<text x="42.00" y="123.00" text-anchor="start" font-weight="700" font-size="21" fill="#b13d37">Left · original</text>
+<rect x="39" y="137" width="314" height="188" rx="12" fill="#d9e3ed"/>
+<rect x="218" y="148" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="260" y="148" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="302" y="148" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="92" y="190" width="40" height="40" rx="5" fill="#fff2c7"/>
+<rect x="134" y="190" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="218" y="190" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="302" y="190" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="50" y="232" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="92" y="232" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="134" y="232" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="176" y="232" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="218" y="232" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="302" y="232" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="92" y="274" width="40" height="40" rx="5" fill="#fff2c7"/>
+<rect x="134" y="274" width="40" height="40" rx="5" fill="#fff"/>
+<line data-move="1,3 0,3" x1="112.00" y1="252.00" x2="70.00" y2="252.00" stroke="#b13d37" stroke-width="6" stroke-linecap="round"/>
+<polygon points="85,252 95,259 95,245" fill="#b13d37"/>
+<line data-move="0,3 1,3" x1="70.00" y1="262.00" x2="112.00" y2="262.00" stroke="#b13d37" stroke-width="4" stroke-linecap="round" stroke-dasharray="5 7"/>
+<line data-move="1,3 1,2" x1="112.00" y1="252.00" x2="112.00" y2="210.00" stroke="#b13d37" stroke-width="4" stroke-linecap="round" stroke-dasharray="5 7"/>
+<circle cx="112.00" cy="210.00" r="12" fill="#ffdd80"/>
+<text x="112.00" y="215.00" text-anchor="middle" font-weight="700" font-size="15" fill="#674508">A</text>
+<rect x="314" y="199" width="16" height="22" rx="2" fill="#142943"/>
+<circle cx="325.00" cy="210.00" r="1.8" fill="#fff"/>
+<line x1="317.00" y1="244.00" x2="317.00" y2="260.00" stroke="#075b4e" stroke-width="3" stroke-linecap="round"/>
+<path d="M318 243l14 4-14 5z" fill="#05715d"/>
+<circle cx="112.00" cy="294.00" r="12" fill="#ffdd80"/>
+<text x="112.00" y="299.00" text-anchor="middle" font-weight="700" font-size="15" fill="#674508">B</text>
+<circle cx="112.00" cy="252.00" r="8" fill="#142943"/>
+<circle cx="112" cy="210" r="15" fill="none" stroke="#b13d37" stroke-width="3"/>
+<text x="42.00" y="357.00" text-anchor="start" font-weight="700" font-size="21" fill="#b13d37">Timeout at step 20</text>
+<text x="42.00" y="383.00" text-anchor="start" font-weight="400" font-size="16" fill="#142943">The shortest route takes 14 more steps</text>
+</g>
+<g data-track="suffix" data-outcome="timeout" data-step="20">
+<rect x="388" y="92" width="344" height="309" rx="16" fill="#edf2ff"/>
+<text x="406.00" y="123.00" text-anchor="start" font-weight="700" font-size="21" fill="#3558b9">Down · same later actions</text>
+<rect x="403" y="137" width="314" height="188" rx="12" fill="#d9e3ed"/>
+<rect x="582" y="148" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="624" y="148" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="666" y="148" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="456" y="190" width="40" height="40" rx="5" fill="#fff2c7"/>
+<rect x="498" y="190" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="582" y="190" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="666" y="190" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="414" y="232" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="456" y="232" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="498" y="232" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="540" y="232" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="582" y="232" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="666" y="232" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="456" y="274" width="40" height="40" rx="5" fill="#fff2c7"/>
+<rect x="498" y="274" width="40" height="40" rx="5" fill="#fff"/>
+<line data-move="1,3 1,4" x1="476.00" y1="252.00" x2="476.00" y2="294.00" stroke="#3558b9" stroke-width="6" stroke-linecap="round"/>
+<polygon points="476,279 483,269 469,269" fill="#3558b9"/>
+<circle cx="476.00" cy="210.00" r="12" fill="#ffdd80"/>
+<text x="476.00" y="215.00" text-anchor="middle" font-weight="700" font-size="15" fill="#674508">A</text>
+<rect x="678" y="199" width="16" height="22" rx="2" fill="#142943"/>
+<circle cx="689.00" cy="210.00" r="1.8" fill="#fff"/>
+<line x1="681.00" y1="244.00" x2="681.00" y2="260.00" stroke="#075b4e" stroke-width="3" stroke-linecap="round"/>
+<path d="M682 243l14 4-14 5z" fill="#05715d"/>
+<circle cx="476.00" cy="294.00" r="12" fill="#ffdd80"/>
+<text x="476.00" y="299.00" text-anchor="middle" font-weight="700" font-size="15" fill="#674508">B</text>
+<circle cx="476.00" cy="252.00" r="8" fill="#142943"/>
+<circle cx="476" cy="294" r="15" fill="none" stroke="#3558b9" stroke-width="3"/>
+<text x="406.00" y="357.00" text-anchor="start" font-weight="700" font-size="21" fill="#3558b9">Timeout at step 20</text>
+<text x="406.00" y="383.00" text-anchor="start" font-weight="400" font-size="16" fill="#142943">Entered B but never picked up the key</text>
+</g>
+<g data-track="plan" data-outcome="won" data-step="19">
+<rect x="752" y="92" width="344" height="309" rx="16" fill="#e4f5ef"/>
+<text x="770.00" y="123.00" text-anchor="start" font-weight="700" font-size="21" fill="#05715d">Down · replan</text>
+<rect x="767" y="137" width="314" height="188" rx="12" fill="#d9e3ed"/>
+<rect x="946" y="148" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="988" y="148" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="1030" y="148" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="820" y="190" width="40" height="40" rx="5" fill="#fff2c7"/>
+<rect x="862" y="190" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="946" y="190" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="1030" y="190" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="778" y="232" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="820" y="232" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="862" y="232" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="904" y="232" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="946" y="232" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="1030" y="232" width="40" height="40" rx="5" fill="#fff"/>
+<rect x="820" y="274" width="40" height="40" rx="5" fill="#fff2c7"/>
+<rect x="862" y="274" width="40" height="40" rx="5" fill="#fff"/>
+<line data-move="1,3 1,4" x1="840.00" y1="252.00" x2="840.00" y2="294.00" stroke="#05715d" stroke-width="6" stroke-linecap="round"/>
+<polygon points="840,279 847,269 833,269" fill="#05715d"/>
+<line data-move="1,4 2,4" x1="840.00" y1="294.00" x2="882.00" y2="294.00" stroke="#05715d" stroke-width="4" stroke-linecap="round" stroke-dasharray="5 7"/>
+<line data-move="2,4 2,3" x1="882.00" y1="294.00" x2="882.00" y2="252.00" stroke="#05715d" stroke-width="4" stroke-linecap="round" stroke-dasharray="5 7"/>
+<line data-move="2,3 3,3" x1="882.00" y1="252.00" x2="924.00" y2="252.00" stroke="#05715d" stroke-width="4" stroke-linecap="round" stroke-dasharray="5 7"/>
+<line data-move="3,3 4,3" x1="924.00" y1="252.00" x2="966.00" y2="252.00" stroke="#05715d" stroke-width="4" stroke-linecap="round" stroke-dasharray="5 7"/>
+<line data-move="4,3 4,2" x1="966.00" y1="252.00" x2="966.00" y2="210.00" stroke="#05715d" stroke-width="4" stroke-linecap="round" stroke-dasharray="5 7"/>
+<line data-move="4,2 4,1" x1="966.00" y1="210.00" x2="966.00" y2="168.00" stroke="#05715d" stroke-width="4" stroke-linecap="round" stroke-dasharray="5 7"/>
+<line data-move="4,1 5,1" x1="966.00" y1="168.00" x2="1008.00" y2="168.00" stroke="#05715d" stroke-width="4" stroke-linecap="round" stroke-dasharray="5 7"/>
+<line data-move="5,1 6,1" x1="1008.00" y1="168.00" x2="1050.00" y2="168.00" stroke="#05715d" stroke-width="4" stroke-linecap="round" stroke-dasharray="5 7"/>
+<line data-move="6,1 6,2" x1="1050.00" y1="168.00" x2="1050.00" y2="210.00" stroke="#05715d" stroke-width="4" stroke-linecap="round" stroke-dasharray="5 7"/>
+<line data-move="6,2 6,3" x1="1050.00" y1="210.00" x2="1050.00" y2="252.00" stroke="#05715d" stroke-width="4" stroke-linecap="round" stroke-dasharray="5 7"/>
+<circle cx="840.00" cy="210.00" r="12" fill="#ffdd80"/>
+<text x="840.00" y="215.00" text-anchor="middle" font-weight="700" font-size="15" fill="#674508">A</text>
+<rect x="1042" y="199" width="16" height="22" rx="2" fill="#142943"/>
+<circle cx="1053.00" cy="210.00" r="1.8" fill="#fff"/>
+<line x1="1045.00" y1="244.00" x2="1045.00" y2="260.00" stroke="#075b4e" stroke-width="3" stroke-linecap="round"/>
+<path d="M1046 243l14 4-14 5z" fill="#05715d"/>
+<circle cx="840.00" cy="294.00" r="12" fill="#ffdd80"/>
+<text x="840.00" y="299.00" text-anchor="middle" font-weight="700" font-size="15" fill="#674508">B</text>
+<circle cx="840.00" cy="252.00" r="8" fill="#142943"/>
+<circle cx="1050" cy="252" r="15" fill="none" stroke="#05715d" stroke-width="3"/>
+<text x="770.00" y="357.00" text-anchor="start" font-weight="700" font-size="21" fill="#05715d">Goal at step 19</text>
+<text x="770.00" y="383.00" text-anchor="start" font-weight="400" font-size="16" fill="#142943">The shortest route takes 12 more steps</text>
+</g>
+</g></svg>

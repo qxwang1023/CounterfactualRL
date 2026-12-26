@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "report"
 sys.path.insert(0, str(ROOT))
 from lab.analysis import parameters, require
+from lab.preview import preview
 from lab.publication import check_references
 from lab.replay import restore
 from lab.runner import job_path, jobs, verify_record
@@ -100,7 +101,9 @@ def check_distribution():
     paths = listed()
     links = sum(check_links(p) for p in paths if p.suffix == ".md")
     plots = list(REPORT.glob("*.svg"))
-    require(len(plots) >= 8, "missing bilingual plots")
+    expected_plots = {base + suffix for base in ("fork", "decision", "curves", "effects", "drift")
+                      for suffix in (".svg", ".en.svg")}
+    require(expected_plots <= {p.name for p in plots}, "missing bilingual plots")
     for p in plots:
         svg = ET.parse(p).getroot()
         require(svg.tag.endswith("}svg") and svg.get("viewBox") and
@@ -124,7 +127,11 @@ def check_distribution():
     for c in main["cases"]:
         if c["origin"] == "学得策略":
             require(c["trace"] == read(REPORT / f"{c['id']}.json"), "lost learned trace")
-    require(isolated["cases"] == [read(REPORT / "intervention.json")["case"]], "isolated example")
+    example = read(REPORT / "intervention.json")["case"]
+    require(isolated["cases"] == [example], "isolated example")
+    for zh, name in ((True, "fork.svg"), (False, "fork.en.svg")):
+        require((REPORT / name).read_bytes() == preview(example, zh).encode("utf-8"),
+                f"stale replay preview: {name}")
     checkpoints = read(REPORT / "drift.json")["checkpoints"]
     require([c["trace"] for c in drift["cases"]] == [p["trace"] for p in checkpoints],
             "drift checkpoints")

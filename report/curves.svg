@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="506" viewBox="0 0 1120 506" role="img" aria-labelledby="title desc">
 <title id="title">同样的学习器，两种预算</title><desc id="desc">成功率按 20 个训练种子和 3 张地图等权平均。点间相隔 600 个预算单位。</desc>
-<rect width="100%" height="100%" rx="16" fill="#fff"/>
+<rect width="1120" height="506" rx="16" fill="#fff"/>
 <g font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" fill="#142943">
 <text x="36.00" y="44.00" text-anchor="start" font-weight="700" font-size="26" fill="#142943">同样的学习器，两种预算</text>
 <text x="36.00" y="76.00" text-anchor="start" font-weight="400" font-size="15" fill="#526981">成功率按 20 个训练种子和 3 张地图等权平均。点间相隔 600 个预算单位。</text>

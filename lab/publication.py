@@ -269,8 +269,10 @@ def build(root: Path = ROOT, *, target: Path | None = None):
                     policy["epsilon"], payload["draws"])
     exact = after_actions(tr.states[c["t"]-1], Frozen.from_data(policy["data"]), policy["epsilon"])
     if focus == "learned-error":
+        from .preview import preview
         for zh, name in ((True,"decision.svg"), (False,"decision.en.svg")):
             atomic(target / name, decision(c, proof, exact, zh))
+            atomic(target / name.replace("decision", "fork"), preview(c, zh))
     write(target / "intervention.json", dict(case=c, proof=proof, policy=policy, probabilities=exact,
           seed=TAPE_SEED, samples=len(payload["draws"])), pretty=True)
     atomic(target / "branch.html", page(single))

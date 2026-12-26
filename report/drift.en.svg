@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="570" viewBox="0 0 1120 570" role="img" aria-labelledby="title desc">
 <title id="title">The preferred turn changed 13 times in the last 1,000 updates</title><desc id="desc">B2 on the long route, seed 106, total budget. Success probability from the start after each update.</desc>
-<rect width="100%" height="100%" rx="16" fill="#fff"/>
+<rect width="1120" height="570" rx="16" fill="#fff"/>
 <g font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" fill="#142943">
 <text x="37.00" y="45.00" text-anchor="start" font-weight="700" font-size="25" fill="#142943">The preferred turn changed 13 times in the last 1,000 updates</text>
 <text x="37.00" y="76.00" text-anchor="start" font-weight="400" font-size="15" fill="#526981">B2 on the long route, seed 106, total budget. Success probability from the start after each update.</text>

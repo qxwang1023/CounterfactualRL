@@ -15,7 +15,7 @@ def start(width, height, title, description):
     return [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
             f'viewBox="0 0 {width} {height}" role="img" aria-labelledby="title desc">',
             f'<title id="title">{escape(title)}</title><desc id="desc">{escape(description)}</desc>',
-            '<rect width="100%" height="100%" rx="16" fill="#fff"/>',
+            f'<rect width="{width}" height="{height}" rx="16" fill="#fff"/>',
             '<g font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" fill="#142943">']
 
 

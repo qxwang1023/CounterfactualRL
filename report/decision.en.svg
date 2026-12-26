@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1160" height="474" viewBox="0 0 1160 474" role="img" aria-labelledby="title desc">
 <title id="title">What changed at step 7?</title><desc id="desc">Learned C1 policy, seed 111. The first 6 actions match. Gold outlines mark the intervention.</desc>
-<rect width="100%" height="100%" rx="16" fill="#fff"/>
+<rect width="1160" height="474" rx="16" fill="#fff"/>
 <g font-family="Segoe UI, Microsoft YaHei, Arial, sans-serif" fill="#142943">
 <text x="34.00" y="44.00" text-anchor="start" font-weight="700" font-size="26" fill="#142943">What changed at step 7?</text>
 <text x="34.00" y="76.00" text-anchor="start" font-weight="400" font-size="15" fill="#526981">Learned C1 policy, seed 111. The first 6 actions match. Gold outlines mark the intervention.</text>
