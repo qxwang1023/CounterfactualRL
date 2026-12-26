@@ -45,7 +45,12 @@ async function run() {
     page.on("request",r=>{if (/^https?:/i.test(r.url())) external.push(r.resourceType());});
     const find=selector=>page.locator(selector);
     const text=selector=>find(selector).textContent();
-    const click=async selector=>{ready(); await find(selector).click();};
+    const click=async selector=>{
+      ready();
+      if (await find("#toolsToggle").isVisible() && await find("#fileTools "+selector).count() &&
+          !await find(selector).isVisible()) await find("#toolsToggle").click();
+      await find(selector).click();
+    };
     const settled=selector=>find(selector+'[aria-busy="false"]').waitFor();
     async function open(name) {
       ready();
@@ -109,6 +114,53 @@ async function run() {
       await settled("#reviewRows");
       assert.match(await text("#reviewStatus"),/^3 \/ 3 条重新载入一致.*3 \/ 3 份字节一致$/);
     }
+    async function badSnapshot(folder,files) {
+      const edited=json(files[2]);
+      const copy=path.join(folder,"damaged");
+      fs.mkdirSync(copy);
+      const corrupted=path.join(copy,path.basename(files[2]));
+      edited.states[5].left-=3;
+      fs.writeFileSync(corrupted,JSON.stringify(edited));
+      await choose("#reviewDownloads",[...files.slice(0,2),corrupted]);
+      await settled("#reviewRows");
+      assert.match(await text("#reviewStatus"),/^2 \/ 3 条/);
+      const trace=await save("#exportAcceptance",copy,/^acceptance-[\d-]+\.json$/);
+      const report=json(trace);
+      assert.equal(report.status,"failed");
+      assert.equal(report.failures.length,1);
+      assert.deepEqual(report.failures[0].fields,["left"]);
+      assert.equal(report.failures[0].step,5);
+      await choose("#importAcceptance",trace);
+      await settled("#analysisPanel");
+      assert.equal(await find("#analysisStatus").getAttribute("data-result"),"failed");
+      assert.match(await text("#analysisFindings"),/剩余步数.*11/);
+      await click("#analysisFindings button");
+      assert.equal(await find("#scrub").inputValue(),"5");
+      assert.equal(await find("#tracks").getAttribute("data-reference"),"plan");
+      await click("#returnToReport");
+      assert.ok(await find("#analysisFindings button:focus").count());
+      await click("#closeAnalysis");
+      await click("#closeReview");
+    }
+    async function landmarks() {
+      const fork=await find("#picked").textContent();
+      for (const [id,frame] of Object.entries({beforeFork:6,afterFork:7,endFrame:20,
+        moment0:7,moment1:9,moment2:19})) {
+        await click("#"+id);
+        assert.equal(await find("#scrub").inputValue(),String(frame));
+        assert.equal(await text("#picked"),fork);
+        assert.equal(await find("#play").getAttribute("aria-label"),"播放");
+      }
+      await click("#afterFork");
+      assert.equal(await text("#marginNow0"),"差 1 步");
+      assert.equal(await text("#marginNow1"),"余 1 步");
+      const file=await save("#saveComparison",work,/^decision-7\.json$/);
+      const {original,suffix,plan}=json(file).reachability;
+      assert.deepEqual([original.firstLost,suffix.firstLost,plan.firstLost],[7,9,null]);
+      assert.equal(suffix.frames[8].margin,0);
+      assert.equal(suffix.frames[9].margin,-1);
+      assert.equal(plan.frames.at(-1).status,"won");
+    }
     async function filesAndReports(name,layout) {
       const folder=path.join(work,name);
       fs.mkdirSync(folder);
@@ -120,7 +172,8 @@ async function run() {
       const files=[];
       for (let i=0;i<3;i++) {
         const selector='[data-download="'+i+'"]';
-        const file=await save(i===0?"#save":selector+":visible",folder,/^trace-\w+-\w+\.json$/);
+        const original=await find("#compactOriginal").isVisible()?"#compactOriginal":"#save";
+        const file=await save(i===0?original:selector+":visible",folder,/^trace-\w+-\w+\.json$/);
         assert.equal(path.basename(file),"trace-"+layout+"-"+roles[i]+".json");
         assert.deepEqual(json(file),expected[i]);
         files.push(file);
@@ -129,6 +182,7 @@ async function run() {
       const saved=await save("#exportAcceptance",folder,/^acceptance-[\d-]+\.json$/);
       const report=json(saved);
       assert.equal(report.status,"passed");
+      assert.equal(report.appVersion,"020");
       assert.equal(report.protocol,"file:");
       assert.equal(report.page,name+".html");
       assert.equal(report.browser.name,channel==="msedge"?"Microsoft Edge":"Google Chrome");
@@ -150,6 +204,7 @@ async function run() {
       await settled("#pairPanel");
       assert.equal(await find("#pairStatus").getAttribute("data-result"),"passed");
       for (const button of ["#closeAnalysis","#closeReview","#closeCheck"]) await click(button);
+      if (layout==="short") await badSnapshot(folder,files);
       for (const [i,file] of files.entries()) {
         await choose("#load",file);
         await find("#notice").filter({hasText:"已核验 "+expected[i].states.length+" 个快照"}).waitFor();
@@ -168,13 +223,20 @@ async function run() {
     await filesAndReports("index","short");
     await page.setViewportSize({width:360,height:800});
     await open("branch");
+    assert.ok(!await find("#fileTools").isVisible());
+    await click("#toolsToggle");
+    assert.ok(await find("#reviewDownloads").isVisible());
+    await find("#reviewDownloads").press("Escape");
+    assert.ok(!await find("#fileTools").isVisible());
+    assert.ok(await find("#toolsToggle:focus").count());
+    await landmarks();
     await filesAndReports("branch","medium");
     for (const name of ["manual","drift"]) {
       await open(name);
       await selfCheck();
     }
     await open("index");
-    for (const width of [320,360,390,540,630,631,768,860,861,1001,1261,1366]) {
+    for (const width of [320,360,390,411,550,551,630,631,768,860,861,1001,1021,1261,1366]) {
       ready();
       await page.setViewportSize({width,height:800});
       const size=await page.evaluate(()=>{
@@ -183,6 +245,8 @@ async function run() {
           header:bottom(".topbar"),transport:bottom(".transport")};
       });
       assert.equal(size.scroll,width,"Unexpected page overflow at "+width);
+      assert.ok(size.header<=100,"Crowded header at "+width);
+      if (width<=390) assert.ok(size.transport<=800,"Controls below fold at "+width);
       evidence.widths.push(size);
       if ([320,390,1366].includes(width))
         await page.screenshot({path:path.join(work,"layout-"+width+".png")});

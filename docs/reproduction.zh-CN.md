@@ -133,7 +133,7 @@ node --single-threaded tests/check_bindings.js
 
 最后两条需要 Node.js。恢复测试让一个独立测试进程中途退出，再与从头运行的结果比较，排除耗时。单元复训命令使用本项目附带的编号和原科学代码。完整交付检查需要随附数据，会核对相对链接、图表、离线页面、CSV、源码摘要和原始记录。JavaScript 检查覆盖转移、分叉和控件替身。
 
-给 Node 控件测试加 `--review-all`，可对每个决策步的七种动作逐一复核文件、导出报告、导入分析、核对原件、定位回放并保存复测。加 `--save-traces` 可保留测试文件和两组故障示例。`node --single-threaded tests/check_acceptance.js` 另测复测起点、浏览器版本识别和权限受限时的行为。[浏览器验收记录](../docs/browser-acceptance.md) 说明如何复验已保存的报告以及在 Edge 中手动检查。016 使用页面处理器、模拟浏览器信息和 011 至 016 的磁盘样本进行测试。浏览器自动化工具无法操作 `file://`，Edge 原生下载、文件选择窗口、实际摘要支持、页面渲染及实际报告版本号仍待本机实测。
+给 Node 控件测试加 `--review-all`，可对每个决策步的七种动作逐一复核文件、导出报告、导入分析、核对原件、定位回放并保存复测。加 `--save-traces` 可保留测试文件和两组故障示例。`node --single-threaded tests/check_acceptance.js` 另测复测起点、浏览器版本识别和权限受限时的行为。[浏览器验收记录](../docs/browser-acceptance.md) 说明如何复验已保存的报告以及在 Edge 中手动检查。020 可读取 011 至 016 的旧报告。可选的 `node --single-threaded tests/browser.js msedge` 直接使用磁盘文件，覆盖真实下载、文件选择事件、摘要和布局。在 Chrome 中将最后一个参数改为 `chrome`。安装测试库的方法见上方浏览器验收记录。
 
 可按原轨迹、照旧回放、重新规划的顺序传入三个文件，独立验证动作、种子及每个快照。首屏默认第 2 步改向上，检查 C1 预算反例时另加 `--step 7 --action S`。Node 控件测试加 `--save-traces` 后可在 `.local/` 生成一组独立的测试文件。
 

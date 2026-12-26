@@ -12,7 +12,7 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
   const labels = ["原轨迹","照旧回放","重新规划"];
   const allCases = [...data.cases];
   let example, original, graph, evidence, decisions, frozen, probability, exact, critical, t, alt;
-  let traces = [], frame = 0, end = 0, timer = null;
+  let traces = [], reach = [], frame = 0, end = 0, timer = null;
   let fileSelection = 0;
   const optionCache = new Map();
   const pct = x => (x*100).toFixed(1)+"%";
@@ -65,7 +65,56 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
     $("back").disabled = frame === 0;
     $("next").disabled = frame === end;
     updateReset();
+    for (const [id,target] of [["beforeFork",t-1],["afterFork",t],["endFrame",end]]) {
+      if (frame===target) $(id).setAttribute("aria-current","step");
+      else $(id).removeAttribute("aria-current");
+    }
+    text("marginTime","观察第 "+frame+" 步");
+    $("scrub").setAttribute("aria-valuetext","第 "+frame+" 步，共 "+end+" 步，分叉步 "+t);
+    $("margins").setAttribute("style","--frames:"+(end+1)+";--at:"+frame);
     traces.forEach((tr,i) => drawTrack(tr,i));
+  }
+
+  function jump(n) {
+    pause();
+    seek(n);
+    $("scrub").focus({preventScroll:true});
+    if ($("tracks").getBoundingClientRect().top<0) $("tracks").scrollIntoView({block:"start"});
+  }
+  function frameKind(f) {
+    if (f.status==="won") return "arrived";
+    if (f.minimum===null) return "blocked";
+    return f.margin<0?"late":f.margin===0?"tight":"spare";
+  }
+  function frameLabel(f) {
+    if (f.status==="won") return "已抵达";
+    if (f.minimum===null) return "无路";
+    return f.margin<0?"差 "+(-f.margin)+" 步":f.margin===0?"刚好够":"余 "+f.margin+" 步";
+  }
+  function drawMargins() {
+    reach=traces.map(tr=>W.reachability(tr,graph));
+    text("beforeFork","分叉前 "+(t-1));
+    text("afterFork","分叉后 "+t);
+    text("endFrame","末帧 "+end);
+    $("endFrame").hidden=end===t;
+    html("margins",reach.map(({firstLost,frames},i)=>{
+      const last=frames.at(-1), target=firstLost ?? last.frame;
+      const label=firstLost===0?"起点无解":"第 "+target+" 步"+
+        (firstLost!==null?"起不可达":last.status==="won"?"抵达":"仍有解");
+      const cells=frames.map(f=>{
+        const caption="第 "+f.frame+" 步 · "+frameLabel(f);
+        const mark=f.status==="won"?"✓":f.minimum===null?"×":f.margin>0?"+"+f.margin:String(f.margin);
+        const symbol=mark[0]==="-"?"−":mark[0];
+        return '<span class="'+frameKind(f)+'" title="'+caption+'" data-mark="'+symbol+'">'+mark+'</span>';
+      }).join("");
+      return '<div class="reach-row"><strong>'+labels[i]+'</strong><span id="marginNow'+i+'"></span>'+
+        '<div class="reach-strip" aria-hidden="true" style="--last:'+last.frame+'">'+cells+'</div>'+
+        '<button type="button" id="moment'+i+'" aria-controls="scrub tracks" aria-label="'+
+        labels[i]+'，'+label+'，跳到第 '+target+' 步">'+label+'</button></div>';
+    }).join(""));
+    reach.forEach(({firstLost,frames},i)=>{
+      $("moment"+i).onclick=()=>jump(firstLost ?? frames.length-1);
+    });
   }
 
   function drawTrack(tr,i) {
@@ -89,6 +138,10 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
     }
     const intro = frame > n ? "停在第 "+n+" 步" : "第 "+n+" 步";
     const current = intro+" · "+event;
+    const observed=reach[i].frames[n], held=frame>n;
+    text("marginNow"+i,(held?"停在 "+n+" · ":"")+frameLabel(observed));
+    $("marginNow"+i).className=frameKind(observed);
+    $("moment"+i).setAttribute("aria-current",frame===(reach[i].firstLost ?? tr.actions.length)?"step":"false");
     const aria = labels[i]+"，"+current+"，第 "+(s.y+1)+" 行第 "+(s.x+1)+" 列，钥匙 "+
       (s.key || "无")+"，门"+door+"，剩 "+s.left+" 步，最短 "+plain(d);
     html("map"+i,art.draw(tr,n,t,aria));
@@ -192,7 +245,7 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
     traces = [original,changed.suffix,changed.replan];
     end = Math.max(...traces.map(tr => tr.actions.length));
     $("scrub").max = String(end);
-    decisionButtons(); explain(); seek(t);
+    drawMargins(); decisionButtons(); explain(); seek(t);
     onSelection?.({example,t,alt,action:names[alt]});
   }
   function selectStep(target, replacement=null) {
@@ -290,11 +343,12 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
     if (btn) selectAction(btn.dataset.a);
   };
   $("criticalJump").onclick=() => { if (critical) selectStep(critical); };
-  $("save").onclick=() => saveTrace(0);
+  $("compactOriginal").onclick=$("save").onclick=() => saveTrace(0);
   $("saveComparison").onclick=() => download("decision-"+t+".json",{
     trace:W.exportTrace(original), step:t, replacement:alt,
     policy:data.policies[example.policy], interventionSeed:data.tapeSeed,
-    samples:data.draws.length, horizon:data.draws[0].length, probabilities:exact, ...evidence
+    samples:data.draws.length, horizon:data.draws[0].length, probabilities:exact, ...evidence,
+    reachability:{original:reach[0],suffix:reach[1],plan:reach[2]}
   });
   $("load").onclick=() => $("file").click();
   $("file").onchange=event => loadFile(event.target.files[0]);
@@ -302,6 +356,9 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
   $("back").onclick=() => { pause(); seek(frame-1); };
   $("next").onclick=() => { pause(); seek(frame+1); };
   $("reset").onclick=() => { pause(); seek(0); };
+  $("beforeFork").onclick=()=>jump(t-1);
+  $("afterFork").onclick=()=>jump(t);
+  $("endFrame").onclick=()=>jump(end);
   $("speed").onchange=() => { if (timer!==null) start(); };
   $("scrub").oninput=e => { pause(); seek(Number(e.target.value)); };
   return {chooseCase,goTo,pause,revealDecision,cancelRead,locate};
@@ -313,6 +370,15 @@ function installLab(env) {
   const $ = id => document.getElementById(id);
   const data = JSON.parse($("payload").textContent);
   W.freezeMaps(data.maps);
+  const tools=$("toolsToggle");
+  const toolsOpen=()=>tools.getAttribute("aria-expanded")==="true";
+  tools.onclick=()=>tools.setAttribute("aria-expanded",String(!toolsOpen()));
+  $("fileTools").onkeydown=tools.onkeydown=e=>{
+    if (e.key==="Escape" && toolsOpen() && tools.getClientRects().length) {
+      tools.setAttribute("aria-expanded","false");
+      tools.focus();
+    }
+  };
   const writeJSON = save => (name,obj) => save(name,new Blob([JSON.stringify(obj,null,2)+"\n"],
     {type:"application/json;charset=utf-8"}));
   const mount=(root,clock,receive)=>installReplay({...env,document:root,...clock},data,writeJSON(receive),()=>{});

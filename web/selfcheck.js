@@ -121,6 +121,10 @@ const LabSelfCheck = (() => {
     }
 
     function timeline() {
+      click("play"); click("beforeFork"); checkFrame(t-1);
+      requireCheck(!box.tick,"分叉前定位没有暂停播放");
+      click("afterFork"); checkFrame(t);
+      if (end>t) { click("endFrame"); checkFrame(end); }
       click("reset"); checkFrame(0);
       click("next"); checkFrame(1);
       click("back"); checkFrame(0);

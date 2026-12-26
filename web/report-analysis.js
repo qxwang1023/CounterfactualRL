@@ -78,7 +78,8 @@ const LabReportAnalysis = (() => {
 
   function analyze(report,data,W,digestFor) {
     validateHeader(report,W);
-    const knownText=["011","012","013","014","015","016"].includes(report.appVersion);
+    const withDigests=["016","020"].includes(report.appVersion);
+    const knownText=withDigests || ["011","012","013","014","015"].includes(report.appVersion);
     const findings=[], failures=[], warnings=[];
     let references=0;
     const add=(level,title,detail,advice,position=null)=>findings.push({level,title,detail,advice,position});
@@ -328,7 +329,7 @@ const LabReportAnalysis = (() => {
         check(file.sizeBytes>0 && file.sizeBytes<=131072 && typeof file.byteIdentical==="boolean",
           title+"的文件信息不符","文件大小或字节比较记录异常。");
         const recorded=typeof file.sha256==="string" && /^[0-9a-f]{64}$/.test(file.sha256);
-        if (knownText) check(report.appVersion==="016" ? recorded || file.sha256===null : !has(file,"sha256"),
+          if (knownText) check(withDigests ? recorded || file.sha256===null : !has(file,"sha256"),
           title+"的文件摘要格式与版本不符","请使用对应版本直接导出的原始报告。");
         if (recorded) out.recordedHashes++;
         if (expected) {

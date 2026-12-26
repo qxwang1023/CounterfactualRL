@@ -428,6 +428,21 @@ async function checkSelfCheck(directory) {
 async function check(){
   assert.match(result(0),/卡门/); assert.match(result(1),/未完成/); assert.match(result(2),/成功/);
   assert.equal(el("counter").textContent,"2 / 10 步");
+  el("play").click(); el("beforeFork").click();
+  assert.equal(active,null);
+  assert.equal(el("scrub").value,"1");
+  assert.deepEqual([0,1,2].map(i=>el("marginNow"+i).textContent),Array(3).fill("余 6 步"));
+  el("afterFork").click();
+  assert.equal(el("marginNow0").textContent,"无路");
+  el("endFrame").click();
+  assert.equal(el("marginNow0").textContent,"停在 8 · 无路");
+  assert.equal(el("marginNow2").textContent,"已抵达");
+  el("moment1").click();
+  assert.equal(el("scrub").value,"8");
+  assert.equal(el("marginNow1").textContent,"余 2 步");
+  el("moment0").click();
+  assert.equal(el("scrub").value,"2");
+  assert.match(el("scrub").getAttribute("aria-valuetext"),/分叉步 2/);
   const originalMap=el("map0").innerHTML;
   el("reset").click(); assert.equal(el("scrub").value,"0");
   assert.equal(el("reset").disabled,true);
@@ -451,6 +466,17 @@ async function check(){
   assert.match(el("live2").textContent,/错钥匙卡门/);
   change("example","detour");
   assert.match(result(1),/超时/); assert.match(result(2),/成功/);
+  for (const [i,n] of [12,13,10].entries()) {
+    el("moment"+i).click();
+    assert.equal(el("scrub").value,String(n));
+    assert.match(el("picked").textContent,/第 6 步/);
+  }
+  el("saveComparison").click();
+  const {reachability}=JSON.parse(await saved.text());
+  assert.deepEqual(Object.values(reachability).map(t=>t.firstLost),[12,13,null]);
+  assert.equal(reachability.original.frames[11].margin,0);
+  assert.equal(reachability.original.frames[12].margin,-2);
+  assert.equal(reachability.plan.frames.length,11);
   el("criticalJump").click(); assert.match(el("picked").textContent,/12/);
   assert.match(el("proof").innerHTML,/4 步，最少需 6 步/);
   click("tape","t","6"); assert.match(el("picked").textContent,/第 6 步/);

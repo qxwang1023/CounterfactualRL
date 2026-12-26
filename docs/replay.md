@@ -8,6 +8,7 @@ Open [report/index.html](../report/index.html) from the extracted folder. The in
 |---|---|
 |案例|Choose a replay. The learned failure is also in [branch.html](../report/branch.html).|
 |重置 · 播放 · 暂停|Rewind, play or pause. The action number stays selected.|
+|分叉前 · 分叉后 · 末帧|Pause immediately before the intervention, after it, or at the final frame.|
 |向上 · 向下 · 向左 · 向右|Move up, down, left or right.|
 |拾取 · 开门 · 等待|Pick up a key, open the door or wait.|
 |原轨迹 · 照旧回放 · 重新规划|Read the original track, the recorded suffix after a changed action, and the shortest continuation.|
@@ -25,7 +26,11 @@ Use the case selector, pick a numbered action in the original strip, and choose 
 
 A **critical mistake** is the last decision with a feasible prefix, a viable alternative and an actual successor from which success is impossible. Later visible failures can occur many steps after this crossing. The opening hand-authored example commits to the wrong room at step 2 and jams the door at step 8. The detour is still recoverable at step 6 and loses feasibility at step 12. The third example rejoins after a different action.
 
-Use the top button to export the original JSON trace. On wide screens, each map has its own download button. On narrow screens, the two branch downloads sit below the explanation of the selected decision. Import verifies the environment version, map, seed, actions and every reconstructed state. A trace does not contain a learner. Unmatched imports use a labeled reference policy on the same map. See [rules and probability calculation](../docs/rules.md).
+The three strips under **哪一步开始来不及** show time left minus minimum moves to the goal. Zero means only a shortest route fits. A negative value means even that route takes too long. A cross marks an unreachable goal and a check marks arrival. The first cell represents the starting state. Shorter traces stop at their last observation. Narrow displays use signs in the strips and show the selected values beside the track names.
+
+Try [the seventh decision](../report/branch.html). Click the button at the end of each strip. The original loses feasibility at step 7. With the change, the recorded suffix loses it at step 9. Replanning reaches the goal at step 19. All three jumps preserve the intervention. **导出本步证据** exports these frame records under `reachability`. A null `firstLost` means every observed state was feasible, including an unfinished trace that still had enough time.
+
+On wide screens, each map has its own download button. On narrow screens, all three downloads sit below the explanation. Use **文件** for the other file and report tools. Escape closes the group. Import verifies the environment version, map, seed, actions and every reconstructed state. A trace does not contain a learner. Unmatched imports use a labeled reference policy on the same map. See [rules and probability calculation](../docs/rules.md).
 
 ## Test the replay and review downloads
 
@@ -39,7 +44,7 @@ Trace and acceptance files use unique keys within each JSON object and plain int
 
 ## Save, analyze and compare reports
 
-**Save an acceptance report.** Run **一键离线自检**, review the three downloads as described below, then click **导出验收报告**. Look for `acceptance-*.json` in Edge downloads. The report includes the browser version, individual results and failure details. Exporting preserves the latest attempt of each check without rerunning it. Save failures before retrying or refreshing.
+**Save an acceptance report.** Run **一键离线自检**, review the three downloads as described above, then click **导出验收报告**. Look for `acceptance-*.json` in Edge downloads. The report includes the browser version, individual results and failure details. Exporting preserves the latest attempt of each check without rerunning it. Save failures before retrying or refreshing.
 
 **Analyze a saved report.** Click **导入验收报告** and select one `acceptance-*.json` file, up to 128 KiB. The page recomputes the overall result from the six checks and three file records, compares them with local replay data when available and suggests fixes. The panel shows the affected step, frame and expected field values when available. Import leaves your current replay and results untouched. To verify the original downloads again, use **复核下载文件** with all three traces.
 
@@ -53,4 +58,4 @@ Trace and acceptance files use unique keys within each JSON object and plain int
 
 ## Before reporting a problem
 
-The automated checks use control doubles. Verify native download dialogs, selection, version reporting, digest support and small-screen layout in your own browser. Include the page, decision number, action and first differing field in a public issue. Review any report for browser details and timestamps before sharing. Local paths and the contents of your download folder are unnecessary.
+The separate [browser check](../tests/browser.js) tests real downloads, file inputs and layout in isolated, offline Edge or Chrome. Check your operating system's native dialogs, profile settings and screen reader on the target device. Include the page, decision number, action and first differing field in a public issue. Review any report for browser details and timestamps before sharing. Local paths and the contents of your download folder are unnecessary.

@@ -53,6 +53,17 @@ class OfflineMarkup(HTMLParser):
 
 
 class PublicationTests(unittest.TestCase):
+    def test_replay_landmarks_and_compact_files_have_named_controls(self):
+        markup = OfflineMarkup()
+        markup.feed(page(make_manual()))
+        for name in ("beforeFork", "afterFork", "endFrame", "compactOriginal", "toolsToggle"):
+            tag, attrs = markup.elements[name]
+            self.assertEqual((tag, attrs["type"]), ("button", "button"))
+        toggle = markup.elements["toolsToggle"][1]
+        self.assertEqual((toggle["aria-expanded"], toggle["aria-controls"]), ("false", "fileTools"))
+        self.assertIn("margins", markup.elements["scrub"][1]["aria-controls"].split())
+        self.assertEqual(markup.elements["margins"][1]["aria-describedby"], "marginHelp")
+
     def test_single_file_contains_expected_controls_and_no_dependencies(self):
         html = page(make_manual())
         parser = OfflineMarkup()

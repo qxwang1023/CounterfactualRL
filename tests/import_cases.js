@@ -76,7 +76,7 @@ module.exports=function imports({el,change,snapshot,data,page,directory,exportFi
     assert.ok(displayed.includes(report.browser.name) && displayed.includes(report.selection.caseName));
     assert.equal(el("analysisChecks").children.length,report.selfCheck.items?.length || 0);
     assert.equal(el("analysisFiles").children.length,report.fileReview.files?.length || 0);
-    if (report.appVersion==="016" && report.status==="passed") {
+    if (["016","020"].includes(report.appVersion) && report.status==="passed") {
       const available=report.fileReview.files.every(f=>f.sha256);
       assert.match(el("analysisFileCase").textContent,available?/3 份文件摘要与本页基准一致/:/未记录文件摘要/);
     }
@@ -154,7 +154,7 @@ module.exports=function imports({el,change,snapshot,data,page,directory,exportFi
     assert.equal(el("analysisFiles").children[0].children[0].textContent,"冲突");
     assert.equal(el("analysisFiles").children[1].className,"ok");
     assert.doesNotMatch(el("analysisCheckTitle").textContent,/记录不一致/);
-    if (base.appVersion==="016") {
+    if (["016","020"].includes(base.appVersion)) {
       const edited=structuredClone(base);
       edited.fileReview.files[2].sha256="0".repeat(64);
       assert.match(await load(file(edited),"inconsistent"),/文件摘要/);

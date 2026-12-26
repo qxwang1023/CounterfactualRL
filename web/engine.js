@@ -240,6 +240,17 @@ const KeyWorld = (() => {
       return {t:i+1,action,kind,left:after.left,before:d0,after:d1,alternatives};
     });
   }
+  // Snapshot 0 is the start. Only describe recorded states, including a live
+  // last state when the old suffix runs out. An impossible route has no margin.
+  function reachability(tr,graph) {
+    const frames=tr.states.map((s,i)=>{
+      const minimum=graph.distance(s);
+      return {frame:i,left:s.left,minimum,margin:minimum===null?null:s.left-minimum,
+        feasible:graph.feasible(s),status:s.status};
+    });
+    const firstLost=frames.find(f=>!f.feasible)?.frame ?? null;
+    return {firstLost,frames};
+  }
   function branch(tr, t, action, graph) {
     if (!Number.isInteger(t) || t < 1 || t > tr.actions.length) throw Error("无效决策步");
     const after = step(tr.board,tr.states[t-1],action).after;
@@ -316,6 +327,6 @@ const KeyWorld = (() => {
     return {decision:diagnose(tr,graph)[t-1], candidates};
   }
   return {actions, version, initial, step, Graph, graphFor, freezeMaps, play, exportTrace, parseFileJSON, readFile, restore, diagnose,
-          branch, policy, continuation, compare, same, differingFields, stateKey};
+          branch, reachability, policy, continuation, compare, same, differingFields, stateKey};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = KeyWorld;

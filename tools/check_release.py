@@ -55,6 +55,8 @@ def check_page(name):
             f"{name}: duplicate or missing markup target")
     require("branchDownloads" in markup.ids and markup.branch_downloads == ["1", "2"],
             f"{name}: missing compact replay downloads")
+    require({"beforeFork","afterFork","endFrame","margins","marginTime","compactOriginal",
+             "toolsToggle","fileTools"} <= set(markup.ids), f"{name}: missing reachability or compact controls")
     require(all(part not in html for part in ("@@", "fetch(", "@import ", "localStorage",
                                              "XMLHttpRequest", "WebSocket(", "import(")),
             f"{name}: unfinished template or runtime dependency")

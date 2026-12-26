@@ -19,11 +19,11 @@ async function check() {
   const hash=bytes=>fingerprint(bytes,{crypto:webcrypto});
   const audit=(r,fn=hash)=>analysis.audit(r,data,W,fn);
   const current=structuredClone(report);
-  current.appVersion="016";
+  current.appVersion="020";
   for (const [i,file] of current.fileReview.files.entries()) {
     const value=await hash(files[i]);
     assert.equal(value,expected(files[i]));
-    if (report.appVersion==="016") assert.equal(file.sha256,value);
+    if (["016","020"].includes(report.appVersion)) assert.equal(file.sha256,value);
     file.sha256=value;
   }
   const sameSize=files[2].toString("utf8");
@@ -48,11 +48,11 @@ async function check() {
   assert.equal(unavailable.review.hashMatches,0);
   assert.equal(unavailable.review.recordedHashes,3);
   assert.equal(unavailable.status,"passed","a normal trajectory check still counts");
-  for (const version of ["011","012","013","014","015","016"]) {
+  for (const version of ["011","012","013","014","015","016","020"]) {
     const earlier=structuredClone(current);
     earlier.appVersion=version;
     for (const file of earlier.fileReview.files) {
-      if (version==="016") file.sha256=null;
+      if (["016","020"].includes(version)) file.sha256=null;
       else delete file.sha256;
     }
     const plain=await audit(earlier);
@@ -69,7 +69,7 @@ async function check() {
     assert.equal(result.position,null);
     assert.ok(result.findings.some(item=>item.title.includes("摘要")));
   }
-  if (report.appVersion==="016") {
+  if (["016","020"].includes(report.appVersion)) {
     const altered=JSON.parse(fs.readFileSync(path.join(dir,"simulated-acceptance","format-warning.json"),"utf8"));
     const warning=await audit(altered);
     assert.equal(warning.status,"warning");

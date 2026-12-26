@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const W = require("../web/engine.js");
 const fixture = JSON.parse(fs.readFileSync(0, "utf8"));
-let decisions=0, substitutions=0, states=0;
+let decisions=0, substitutions=0, states=0, marginFrames=0;
 for (const item of fixture.layouts) {
   const graph=new W.Graph(item.board);
   assert.equal(graph.expanded,item.expanded);
@@ -31,8 +31,22 @@ for (const entry of fixture.examples) {
       const {suffix,replan}=W.branch(tr,t,a,graph);
       const p=probability(suffix.states[t]);
       assert.ok(Math.abs(p-item.exact[a])<=1e-12*Math.max(p,item.exact[a],1e-100));
-      assert.deepEqual(suffix.actions,item.substitutions[a][0]);
-      assert.deepEqual(replan.actions,item.substitutions[a][1]);
+      for (const [i,track] of [suffix,replan].entries()) {
+        const {actions,margins}=item.substitutions[a][i];
+        assert.deepEqual(track.actions,actions);
+        const {firstLost,frames}=W.reachability(track,graph);
+        assert.deepEqual(frames.map(f=>[f.minimum,f.margin,f.feasible]),margins);
+        const loss=margins.findIndex(row=>!row[2]);
+        assert.equal(firstLost,loss<0?null:loss);
+        assert.ok(loss<0 || frames.slice(loss).every(f=>!f.feasible));
+        assert.equal(frames.length,track.states.length);
+        for (const [j,f] of frames.entries()) {
+          assert.equal(f.frame,j);
+          assert.equal(f.left,track.states[j].left);
+          assert.equal(f.status,track.states[j].status);
+        }
+        marginFrames+=frames.length;
+      }
       assert.deepEqual(W.restore(W.exportTrace(suffix),fixture.maps),suffix);
       assert.deepEqual(W.restore(W.exportTrace(replan),fixture.maps),replan);
       if (tr.actions[t-1]===a) assert.deepEqual(suffix,tr);
@@ -47,4 +61,4 @@ for (const entry of fixture.examples) {
   assert.throws(()=>W.restore({...entry.trace, actions:["<script>"]},fixture.maps));
   assert.throws(()=>W.restore({...entry.trace, environment:"unsupported"},fixture.maps));
 }
-process.stdout.write(JSON.stringify({states,decisions,substitutions,examples:fixture.examples.length})+"\n");
+process.stdout.write(JSON.stringify({states,decisions,substitutions,marginFrames,examples:fixture.examples.length})+"\n");

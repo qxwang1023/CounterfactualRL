@@ -46,7 +46,12 @@ nav a { color: var(--muted); position: relative; font-size: 15px; font-weight: 6
 nav a[aria-current], nav a:hover { color: var(--ink) }
 nav a[aria-current]::after { content: ""; height: 3px; background: var(--slate);
   border-radius: 3px 3px 0 0; position: absolute; left: 0; right: 0; bottom: 0 }
-.tools { margin-left: auto; display: flex; gap: 6px }
+.tools, #fileTools { display: flex; gap: 6px }
+.tools { margin-left: auto }
+#toolsToggle { display: none }
+#toolsToggle::after { content: ""; width: 6px; height: 6px; transform: rotate(45deg);
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; margin: -3px 2px 0 1px }
+#toolsToggle[aria-expanded="true"]::after { transform: rotate(225deg); margin-top: 3px }
 .tools button, .subtle { font-size: 14px; color: var(--slate) }
 .tools button { font-size: 13px; padding-inline: 9px }
 #selfCheck, #reviewDownloads { color: var(--teal) }
@@ -170,6 +175,38 @@ p { color: var(--muted) }
 #scrub { flex: 1 }
 #counter { min-width: 85px; font-weight: 600; text-align: center; font-size: 14px }
 #speed { min-height: 34px; font-size: 13px; padding: 4px 6px }
+.landmarks { display: flex; gap: 4px }
+.landmarks button { color: var(--slate); min-height: 34px; font-size: 13px; padding: 4px 9px }
+.landmarks [aria-current], .reach-row [aria-current="step"] { border-color: #8faccc; background: #e4eff9 }
+.reach { margin-top: 18px; padding: 18px 22px; background: white;
+  border: 1px solid var(--line); border-radius: 14px }
+.reach-heading { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between }
+.reach-heading h2 { font-size: 17px }
+#marginTime { font-size: 14px; font-weight: 600; color: var(--slate) }
+#marginHelp { font-size: 13px; margin: 5px 0 14px }
+.reach-row { display: grid; grid-template-columns: 4.5em 8.5em minmax(0,1fr) 10em;
+  align-items: center; gap: 10px; margin: 7px 0; font-size: 14px }
+.reach-row > span { color: var(--shade); font-size: 13px; font-weight: 600 }
+.reach-row button { min-height: 32px; gap: 6px; font-size: 13px; color: var(--slate); padding: 4px 6px }
+.reach-row button::after { content: ""; width: 5px; height: 5px; transform: rotate(45deg); border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0 }
+.reach-strip { display: grid; grid-template-columns: repeat(var(--frames),minmax(0,1fr)); position: relative;
+  border-radius: 5px; background: #f4f7fa }
+.reach-strip span { background: var(--tint); color: var(--shade); line-height: 26px; font-size: 12px;
+  font-weight: 600; text-align: center; border-inline: 1px solid white; border-radius: 4px }
+.reach-strip::after { content: ""; pointer-events: none; position: absolute; top: -2px; bottom: -2px;
+  left: calc(100% * min(var(--at),var(--last)) / var(--frames)); width: calc(100% / var(--frames));
+  border-radius: 5px; box-sizing: border-box; border: 2px solid var(--slate) }
+.spare { --tint: #d7f1e9; --shade: #07634e }
+.tight { --tint: #ffe5ab; --shade: #754300 }
+.late { --tint: #ffded7; --shade: #972d25 }
+.blocked { --tint: repeating-linear-gradient(135deg,#dee4eb 0 4px,#f1f4f8 4px 7px); --shade: #40516a }
+.arrived { --tint: #dce5ff; --shade: #2448a5 }
+.reach-key { margin-top: 14px; display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 18px;
+  font-size: 12px; color: var(--muted) }
+.reach-key span { display: inline-flex; align-items: center; gap: 5px }
+.reach-key span::before { content: ""; width: 12px; height: 12px; border-radius: 3px; background: var(--tint);
+  box-shadow: inset 0 0 0 1px #18365420 }
 .decision { display: grid; grid-template-columns: 1fr auto; gap: 28px; padding: 17px 22px 19px }
 .rowline { gap: 5px; min-height: 28px }
 .rowline h2 { font-size: 15px }
@@ -266,6 +303,11 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
 #atlas span { display: inline-flex; gap: 5px; align-items: center; font-size: 13px }
 #atlas svg { width: 34px; height: 34px; background: #edf3f9; border-radius: 6px }
 @media (max-width: 1020px) {
+  .transport { gap: 9px; padding-inline: 14px }
+  .landmarks button { padding-inline: 7px }
+  .reach-row { grid-template-columns: 4em 8em minmax(0,1fr) 10em }
+  .reach-strip span { font-size: 0; line-height: 21px; height: 21px }
+  .reach-strip span::before { content: attr(data-mark); font-size: 11px; vertical-align: top }
   .track-heading { gap: 4px }
   .track-heading h2 { font-size: 15px }
   .track-heading .status { font-size: 12px; padding: 2px 6px }
@@ -287,6 +329,12 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   .tools [data-icon] { display: none }
 }
 @media (max-width: 860px) {
+  .transport { flex-wrap: wrap }
+  .landmarks { flex: 1 0 100%; justify-content: center }
+  .reach { padding: 14px 16px }
+  .reach-row { grid-template-columns: 4em minmax(0,1fr) auto; gap: 5px 9px; margin: 10px 0 }
+  .reach-strip { grid-column: 1 / -1; grid-row: 2 }
+  .reach-row button { min-width: 10em }
   .analysis-columns { grid-template-columns: minmax(0,1fr) }
   .intro { flex-wrap: wrap; gap: 10px; padding-block: 22px 16px }
   .selector { display: flex; align-items: center; gap: 10px; white-space: nowrap }
@@ -303,7 +351,7 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   .guide { grid-template-columns: 1fr }
   .study-select { gap: 12px }
 }
-@media (max-width: 630px) {
+@media (max-width: 550px) {
   .wrap { width: calc(100% - 26px) }
   .brand { font-size: 16px; letter-spacing: -.45px; gap: 6px }
   .brand svg { width: 27px; height: 27px }
@@ -318,7 +366,7 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   h1 { font-size: 23px; text-wrap: balance }
   h2 { font-size: 18px }
   .intro p { font-size: 14px }
-  .intro { padding-block: 17px 14px; gap: 10px }
+  .intro { padding-block: 13px 12px; gap: 8px }
   .selector { width: 100% }
   #example { width: auto; flex: 1; min-width: 0 }
   .tracks { grid-template-columns: minmax(0,1fr); padding-top: 0 }
@@ -336,7 +384,7 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   .state span { font-size: 11.5px }
   .state b { font-size: 13px }
   .live-step { font-size: 12px; min-height: 0; text-align: left; margin-top: 0 }
-  .legend-line { margin: 8px 7px 10px; gap: 6px 12px; font-size: 11.5px }
+  .legend-line { margin: 6px 7px 8px; gap: 4px 12px; font-size: 11.5px }
   #divergence { flex-basis: 100%; padding: 0; border-left: none; justify-content: center }
   .transport { display: grid; grid-template-columns: minmax(0,1fr) 68px;
     align-items: center; gap: 5px 10px; padding: 10px 12px }
@@ -344,6 +392,20 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   #scrub { grid-area: 2 / 1; width: 100%; height: 26px }
   #counter { grid-area: 2 / 2; min-width: 0; white-space: nowrap; font-size: 12px }
   #speed { grid-area: 1 / 2; width: 100%; font-size: 12px; padding-inline: 4px }
+  .landmarks { grid-area: 3 / 1 / 4 / -1; margin-top: 3px }
+  .landmarks button { flex: 1; padding-inline: 3px; font-size: 12px }
+  .reach { padding: 12px; margin-top: 12px }
+  .reach-heading h2 { font-size: 16px }
+  #marginHelp { margin-bottom: 8px }
+  #marginTime { font-size: 12px }
+  .reach-row { font-size: 13px; column-gap: 6px }
+  .reach-row button, .reach-row > span { font-size: 12px }
+  .reach-row button { min-width: 0; padding-inline: 5px }
+  .reach-strip span { height: 18px; line-height: 18px; border-inline-width: .5px }
+  .reach-strip span::before { font-size: 10px }
+  .reach-key { gap: 3px 8px; font-size: 11.5px }
+  .reach-key span { gap: 3px }
+  .reach-key span::before { width: 10px; height: 10px }
   .icon { width: 36px }
   .play { min-width: 66px; gap: 3px; font-size: 13px; padding-inline: 5px }
   .decision { padding: 10px 13px; gap: 4px }
@@ -354,6 +416,9 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   .proof strong { margin-right: 7px }
   .branch-downloads { display: flex; gap: 7px; padding: 10px 12px; border-top: 1px solid var(--line) }
   .branch-downloads button { flex: 1; padding: 5px; gap: 4px; font-size: 13px; color: var(--slate) }
+  #compactOriginal { color: var(--coral) }
+  .branch-downloads [data-download="1"] { color: var(--blue) }
+  .branch-downloads [data-download="2"] { color: var(--teal) }
   .lower-heading { flex-wrap: wrap; gap: 10px; margin: 22px 0 12px }
   .lower-heading p { font-size: 13px }
   th, td { font-size: 13px; padding: 10px 12px }
@@ -376,34 +441,47 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   #failure:not(:empty) { padding: 16px }
 }
 @media (max-width: 860px) {
-  .tools { flex-basis: 100%; margin-top: 8px }
-  .tools button { flex-grow: 1 }
+  .tools { display: contents }
+  #selfCheck { margin-left: auto }
+  #toolsToggle { display: inline-flex; margin-left: 6px }
+  #fileTools { margin-top: 8px; display: grid; flex-basis: 100%; grid-template-columns: repeat(5,minmax(0,1fr)) }
+  #toolsToggle[aria-expanded="false"] + #fileTools:not(:focus-within) { display: none }
+  #fileTools button { padding-inline: 4px }
 }
 @media (max-width: 550px) {
-  .tools { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)) }
-  .tools button { padding-inline: 4px }
+  .head { padding-top: 7px }
+  nav { justify-content: space-between; gap: 8px; height: 42px }
+  #fileTools { grid-template-columns: repeat(6,minmax(0,1fr)) }
+  #fileTools button { grid-column: span 2 }
+  #fileTools #load, #fileTools #save { grid-column: span 3 }
+  #toolsToggle { background: var(--slate); border-color: var(--slate); color: white }
+  #toolsToggle:hover { background: #315c86 }
+  #selfCheck { background: #eef8f5; border-color: #b3d7cb }
 }
 @media (max-width: 410px) {
+  .tools .wide-label { display: none }
+  #toolsToggle { padding-inline: 10px }
   /* Keep the scrubber still when an earlier track stops and its caption wraps. */
   .live-step { display: flex; align-items: center; line-height: 1.35; min-height: 2.7em;
     text-wrap: balance }
 }
 @media (max-width: 365px) {
-  .tools { grid-template-columns: repeat(2,minmax(0,1fr)) }
-  .head { gap: 5px }
   .brand { font-size: 15px }
-  .brand svg { display: none }
+  .brand svg { width: 22px; height: 22px }
   .tools button { padding-inline: 5px }
-  .transport { gap: 3px; padding-inline: 8px }
+  .transport { gap: 3px; padding: 7px 8px }
   .transport-buttons { gap: 4px }
   .icon { width: 32px }
   .play { min-width: 60px }
   .branch-downloads { gap: 5px; padding-inline: 8px }
   .branch-downloads button { font-size: 12px }
-  .track { padding: 9px 8px; gap: 1px 7px }
+  .track { grid-template-columns: minmax(0,1fr) minmax(137px,1fr); padding: 7px 8px; gap: 1px 7px }
   .track-heading h2 { font-size: 13px }
   .track-heading .status { font-size: 10px }
   #options td:first-child { padding-inline: 5px }
+}
+@media (max-width: 315px) {
+  .brand svg { display: none }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important }
@@ -436,9 +514,12 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
       <a href="#rules">规则与方法</a>
     </nav>
     <div class="tools">
-      <button id="selfCheck" type="button" aria-controls="checkPanel" aria-expanded="false">
-        <span data-icon="verify"></span>一键离线自检
+      <button id="selfCheck" type="button" aria-controls="checkPanel" aria-expanded="false" aria-label="一键离线自检">
+        <span data-icon="verify"></span><span><span class="wide-label">一键</span>离线自检</span>
       </button>
+      <button id="toolsToggle" type="button" aria-controls="fileTools" aria-expanded="false"
+              aria-label="文件与验收报告"><span>文件<span class="wide-label">与报告</span></span></button>
+      <div id="fileTools" role="group" aria-label="文件与验收报告">
       <button id="reviewDownloads" type="button" aria-controls="reviewPanel" aria-expanded="false"
               aria-describedby="reviewHelp" title="一次选择当前分叉导出的三份 JSON，顺序不限">
         <span data-icon="files"></span>复核下载文件
@@ -459,6 +540,7 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
       <button id="load" type="button"><span data-icon="upload"></span>载入轨迹</button>
       <input id="file" type="file" accept=".json,application/json" hidden>
       <button id="save" type="button"><span data-icon="download"></span>导出原轨迹</button>
+      </div>
     </div>
   </div>
 </header>
@@ -594,12 +676,17 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
           <button class="icon" type="button" id="reset" title="回到起点" aria-label="重置"><span data-icon="reset"></span></button>
         </div>
         <label for="scrub" class="sr">同步播放进度</label>
-        <input id="scrub" type="range" min="0" max="1" step="1" value="0">
+        <input id="scrub" type="range" min="0" max="1" step="1" value="0" aria-controls="tracks margins">
         <output id="counter" for="scrub"></output>
         <label class="sr" for="speed">播放速度</label>
         <select id="speed" title="播放速度">
           <option value="1400">0.5 倍</option><option value="700" selected>1 倍</option><option value="350">2 倍</option>
         </select>
+        <div class="landmarks" role="group" aria-label="跳到指定帧并暂停">
+          <button id="beforeFork" type="button"></button>
+          <button id="afterFork" type="button"></button>
+          <button id="endFrame" type="button"></button>
+        </div>
       </div>
       <div class="decision">
         <div class="choose-step">
@@ -614,11 +701,24 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
         </div>
       </div>
       <div class="proof" id="proof" aria-live="polite"></div>
-      <div class="branch-downloads" id="branchDownloads" role="group" aria-label="导出单条分支轨迹">
-        <button type="button" data-download="1"><span data-icon="download"></span>导出照旧回放</button>
-        <button type="button" data-download="2"><span data-icon="download"></span>导出重新规划</button>
+      <div class="branch-downloads" id="branchDownloads" role="group" aria-label="分别导出三条轨迹">
+        <button type="button" id="compactOriginal" aria-label="导出原轨迹"><span data-icon="download"></span>原轨迹</button>
+        <button type="button" data-download="1" aria-label="导出照旧回放"><span data-icon="download"></span>照旧回放</button>
+        <button type="button" data-download="2" aria-label="导出重新规划"><span data-icon="download"></span>重新规划</button>
       </div>
     </div>
+    <section class="reach" aria-labelledby="marginTitle">
+      <div class="reach-heading">
+        <h2 id="marginTitle">哪一步开始来不及</h2>
+        <span id="marginTime"></span>
+      </div>
+      <p id="marginHelp">第一格是起点，其后每格一步。余量是剩余步数减去最短步数。点行末按钮可查看首次不可达或最后一个快照。</p>
+      <div id="margins" aria-describedby="marginHelp"></div>
+      <div class="reach-key" aria-hidden="true">
+        <span class="spare">有余量</span><span class="tight">刚好够</span>
+        <span class="late">不足</span><span class="blocked">无路</span><span class="arrived">抵达</span>
+      </div>
+    </section>
     <div class="lower-heading">
       <div><h2>换掉这一步会怎样</h2><p id="policyInfo"></p></div>
       <button id="saveComparison" class="subtle" type="button"><span data-icon="download"></span>导出本步证据</button>
@@ -1045,6 +1145,17 @@ const KeyWorld = (() => {
       return {t:i+1,action,kind,left:after.left,before:d0,after:d1,alternatives};
     });
   }
+  // Snapshot 0 is the start. Only describe recorded states, including a live
+  // last state when the old suffix runs out. An impossible route has no margin.
+  function reachability(tr,graph) {
+    const frames=tr.states.map((s,i)=>{
+      const minimum=graph.distance(s);
+      return {frame:i,left:s.left,minimum,margin:minimum===null?null:s.left-minimum,
+        feasible:graph.feasible(s),status:s.status};
+    });
+    const firstLost=frames.find(f=>!f.feasible)?.frame ?? null;
+    return {firstLost,frames};
+  }
   function branch(tr, t, action, graph) {
     if (!Number.isInteger(t) || t < 1 || t > tr.actions.length) throw Error("无效决策步");
     const after = step(tr.board,tr.states[t-1],action).after;
@@ -1121,7 +1232,7 @@ const KeyWorld = (() => {
     return {decision:diagnose(tr,graph)[t-1], candidates};
   }
   return {actions, version, initial, step, Graph, graphFor, freezeMaps, play, exportTrace, parseFileJSON, readFile, restore, diagnose,
-          branch, policy, continuation, compare, same, differingFields, stateKey};
+          branch, reachability, policy, continuation, compare, same, differingFields, stateKey};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = KeyWorld;
 </script>
@@ -1505,6 +1616,10 @@ const LabSelfCheck = (() => {
     }
 
     function timeline() {
+      click("play"); click("beforeFork"); checkFrame(t-1);
+      requireCheck(!box.tick,"分叉前定位没有暂停播放");
+      click("afterFork"); checkFrame(t);
+      if (end>t) { click("endFrame"); checkFrame(end); }
       click("reset"); checkFrame(0);
       click("next"); checkFrame(1);
       click("back"); checkFrame(0);
@@ -1987,7 +2102,7 @@ const LabAcceptance = (() => {
       const status=failures.length?"failed":!complete?"incomplete":warnings.length?"warning":"passed";
       const location=document.location;
       const page=/(?:^|\/)(index|manual|branch|drift)\.html$/i.exec(location?.pathname || "");
-      return {schema:"counterfactualrl.acceptance/1",appVersion:"016",exportedAt:stamp(),
+      return {schema:"counterfactualrl.acceptance/1",appVersion:"020",exportedAt:stamp(),
         environment:KeyWorld.version,page:page?page[1].toLowerCase()+".html":"standalone",
         protocol:location?.protocol || "unknown",browser,selection:selection(current),status,
         selfCheck,fileReview,failures,warnings};
@@ -2117,7 +2232,8 @@ const LabReportAnalysis = (() => {
 
   function analyze(report,data,W,digestFor) {
     validateHeader(report,W);
-    const knownText=["011","012","013","014","015","016"].includes(report.appVersion);
+    const withDigests=["016","020"].includes(report.appVersion);
+    const knownText=withDigests || ["011","012","013","014","015"].includes(report.appVersion);
     const findings=[], failures=[], warnings=[];
     let references=0;
     const add=(level,title,detail,advice,position=null)=>findings.push({level,title,detail,advice,position});
@@ -2367,7 +2483,7 @@ const LabReportAnalysis = (() => {
         check(file.sizeBytes>0 && file.sizeBytes<=131072 && typeof file.byteIdentical==="boolean",
           title+"的文件信息不符","文件大小或字节比较记录异常。");
         const recorded=typeof file.sha256==="string" && /^[0-9a-f]{64}$/.test(file.sha256);
-        if (knownText) check(report.appVersion==="016" ? recorded || file.sha256===null : !has(file,"sha256"),
+          if (knownText) check(withDigests ? recorded || file.sha256===null : !has(file,"sha256"),
           title+"的文件摘要格式与版本不符","请使用对应版本直接导出的原始报告。");
         if (recorded) out.recordedHashes++;
         if (expected) {
@@ -2982,7 +3098,7 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
   const labels = ["原轨迹","照旧回放","重新规划"];
   const allCases = [...data.cases];
   let example, original, graph, evidence, decisions, frozen, probability, exact, critical, t, alt;
-  let traces = [], frame = 0, end = 0, timer = null;
+  let traces = [], reach = [], frame = 0, end = 0, timer = null;
   let fileSelection = 0;
   const optionCache = new Map();
   const pct = x => (x*100).toFixed(1)+"%";
@@ -3035,7 +3151,56 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
     $("back").disabled = frame === 0;
     $("next").disabled = frame === end;
     updateReset();
+    for (const [id,target] of [["beforeFork",t-1],["afterFork",t],["endFrame",end]]) {
+      if (frame===target) $(id).setAttribute("aria-current","step");
+      else $(id).removeAttribute("aria-current");
+    }
+    text("marginTime","观察第 "+frame+" 步");
+    $("scrub").setAttribute("aria-valuetext","第 "+frame+" 步，共 "+end+" 步，分叉步 "+t);
+    $("margins").setAttribute("style","--frames:"+(end+1)+";--at:"+frame);
     traces.forEach((tr,i) => drawTrack(tr,i));
+  }
+
+  function jump(n) {
+    pause();
+    seek(n);
+    $("scrub").focus({preventScroll:true});
+    if ($("tracks").getBoundingClientRect().top<0) $("tracks").scrollIntoView({block:"start"});
+  }
+  function frameKind(f) {
+    if (f.status==="won") return "arrived";
+    if (f.minimum===null) return "blocked";
+    return f.margin<0?"late":f.margin===0?"tight":"spare";
+  }
+  function frameLabel(f) {
+    if (f.status==="won") return "已抵达";
+    if (f.minimum===null) return "无路";
+    return f.margin<0?"差 "+(-f.margin)+" 步":f.margin===0?"刚好够":"余 "+f.margin+" 步";
+  }
+  function drawMargins() {
+    reach=traces.map(tr=>W.reachability(tr,graph));
+    text("beforeFork","分叉前 "+(t-1));
+    text("afterFork","分叉后 "+t);
+    text("endFrame","末帧 "+end);
+    $("endFrame").hidden=end===t;
+    html("margins",reach.map(({firstLost,frames},i)=>{
+      const last=frames.at(-1), target=firstLost ?? last.frame;
+      const label=firstLost===0?"起点无解":"第 "+target+" 步"+
+        (firstLost!==null?"起不可达":last.status==="won"?"抵达":"仍有解");
+      const cells=frames.map(f=>{
+        const caption="第 "+f.frame+" 步 · "+frameLabel(f);
+        const mark=f.status==="won"?"✓":f.minimum===null?"×":f.margin>0?"+"+f.margin:String(f.margin);
+        const symbol=mark[0]==="-"?"−":mark[0];
+        return '<span class="'+frameKind(f)+'" title="'+caption+'" data-mark="'+symbol+'">'+mark+'</span>';
+      }).join("");
+      return '<div class="reach-row"><strong>'+labels[i]+'</strong><span id="marginNow'+i+'"></span>'+
+        '<div class="reach-strip" aria-hidden="true" style="--last:'+last.frame+'">'+cells+'</div>'+
+        '<button type="button" id="moment'+i+'" aria-controls="scrub tracks" aria-label="'+
+        labels[i]+'，'+label+'，跳到第 '+target+' 步">'+label+'</button></div>';
+    }).join(""));
+    reach.forEach(({firstLost,frames},i)=>{
+      $("moment"+i).onclick=()=>jump(firstLost ?? frames.length-1);
+    });
   }
 
   function drawTrack(tr,i) {
@@ -3059,6 +3224,10 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
     }
     const intro = frame > n ? "停在第 "+n+" 步" : "第 "+n+" 步";
     const current = intro+" · "+event;
+    const observed=reach[i].frames[n], held=frame>n;
+    text("marginNow"+i,(held?"停在 "+n+" · ":"")+frameLabel(observed));
+    $("marginNow"+i).className=frameKind(observed);
+    $("moment"+i).setAttribute("aria-current",frame===(reach[i].firstLost ?? tr.actions.length)?"step":"false");
     const aria = labels[i]+"，"+current+"，第 "+(s.y+1)+" 行第 "+(s.x+1)+" 列，钥匙 "+
       (s.key || "无")+"，门"+door+"，剩 "+s.left+" 步，最短 "+plain(d);
     html("map"+i,art.draw(tr,n,t,aria));
@@ -3162,7 +3331,7 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
     traces = [original,changed.suffix,changed.replan];
     end = Math.max(...traces.map(tr => tr.actions.length));
     $("scrub").max = String(end);
-    decisionButtons(); explain(); seek(t);
+    drawMargins(); decisionButtons(); explain(); seek(t);
     onSelection?.({example,t,alt,action:names[alt]});
   }
   function selectStep(target, replacement=null) {
@@ -3260,11 +3429,12 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
     if (btn) selectAction(btn.dataset.a);
   };
   $("criticalJump").onclick=() => { if (critical) selectStep(critical); };
-  $("save").onclick=() => saveTrace(0);
+  $("compactOriginal").onclick=$("save").onclick=() => saveTrace(0);
   $("saveComparison").onclick=() => download("decision-"+t+".json",{
     trace:W.exportTrace(original), step:t, replacement:alt,
     policy:data.policies[example.policy], interventionSeed:data.tapeSeed,
-    samples:data.draws.length, horizon:data.draws[0].length, probabilities:exact, ...evidence
+    samples:data.draws.length, horizon:data.draws[0].length, probabilities:exact, ...evidence,
+    reachability:{original:reach[0],suffix:reach[1],plan:reach[2]}
   });
   $("load").onclick=() => $("file").click();
   $("file").onchange=event => loadFile(event.target.files[0]);
@@ -3272,6 +3442,9 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
   $("back").onclick=() => { pause(); seek(frame-1); };
   $("next").onclick=() => { pause(); seek(frame+1); };
   $("reset").onclick=() => { pause(); seek(0); };
+  $("beforeFork").onclick=()=>jump(t-1);
+  $("afterFork").onclick=()=>jump(t);
+  $("endFrame").onclick=()=>jump(end);
   $("speed").onchange=() => { if (timer!==null) start(); };
   $("scrub").oninput=e => { pause(); seek(Number(e.target.value)); };
   return {chooseCase,goTo,pause,revealDecision,cancelRead,locate};
@@ -3283,6 +3456,15 @@ function installLab(env) {
   const $ = id => document.getElementById(id);
   const data = JSON.parse($("payload").textContent);
   W.freezeMaps(data.maps);
+  const tools=$("toolsToggle");
+  const toolsOpen=()=>tools.getAttribute("aria-expanded")==="true";
+  tools.onclick=()=>tools.setAttribute("aria-expanded",String(!toolsOpen()));
+  $("fileTools").onkeydown=tools.onkeydown=e=>{
+    if (e.key==="Escape" && toolsOpen() && tools.getClientRects().length) {
+      tools.setAttribute("aria-expanded","false");
+      tools.focus();
+    }
+  };
   const writeJSON = save => (name,obj) => save(name,new Blob([JSON.stringify(obj,null,2)+"\n"],
     {type:"application/json;charset=utf-8"}));
   const mount=(root,clock,receive)=>installReplay({...env,document:root,...clock},data,writeJSON(receive),()=>{});

@@ -28,6 +28,15 @@ def payload(path):
     return json.loads(html.split('<script type="application/json" id="payload">',1)[1].split("</script>",1)[0])
 
 
+def margins(trace, graph):
+    """Compact reference for each observed frame, without extending live traces."""
+    result = []
+    for state in trace.states:
+        distance = graph.distance(state)
+        result.append([distance, None if distance is None else state.left - distance, graph.feasible(state)])
+    return result
+
+
 def fixture(data, *, include_layouts=True):
     out = dict(maps=data["maps"], layouts=[], examples=[], draws=data["draws"])
     for saved in data["maps"].values() if include_layouts else ():
@@ -48,7 +57,8 @@ def fixture(data, *, include_layouts=True):
         steps = []
         for t in range(1, len(tr.actions)+1):
             scores = compare(tr, t, graph, frozen, policy["epsilon"], data["draws"])
-            pairs = {a: [r.actions for r in branch(tr, t, a, graph)] for a in ACTIONS}
+            pairs = {a: [dict(actions=r.actions, margins=margins(r, graph))
+                         for r in branch(tr, t, a, graph)] for a in ACTIONS}
             exact = {a: probability(step(tr.states[t-1],a).after) for a in ACTIONS}
             steps.append(dict(t=t, proof=scores, substitutions=pairs, exact=exact))
         out["examples"].append(dict(trace=c["trace"], policy=policy, steps=steps))

@@ -27,9 +27,12 @@
       <a href="#rules">规则与方法</a>
     </nav>
     <div class="tools">
-      <button id="selfCheck" type="button" aria-controls="checkPanel" aria-expanded="false">
-        <span data-icon="verify"></span>一键离线自检
+      <button id="selfCheck" type="button" aria-controls="checkPanel" aria-expanded="false" aria-label="一键离线自检">
+        <span data-icon="verify"></span><span><span class="wide-label">一键</span>离线自检</span>
       </button>
+      <button id="toolsToggle" type="button" aria-controls="fileTools" aria-expanded="false"
+              aria-label="文件与验收报告"><span>文件<span class="wide-label">与报告</span></span></button>
+      <div id="fileTools" role="group" aria-label="文件与验收报告">
       <button id="reviewDownloads" type="button" aria-controls="reviewPanel" aria-expanded="false"
               aria-describedby="reviewHelp" title="一次选择当前分叉导出的三份 JSON，顺序不限">
         <span data-icon="files"></span>复核下载文件
@@ -50,6 +53,7 @@
       <button id="load" type="button"><span data-icon="upload"></span>载入轨迹</button>
       <input id="file" type="file" accept=".json,application/json" hidden>
       <button id="save" type="button"><span data-icon="download"></span>导出原轨迹</button>
+      </div>
     </div>
   </div>
 </header>
@@ -185,12 +189,17 @@
           <button class="icon" type="button" id="reset" title="回到起点" aria-label="重置"><span data-icon="reset"></span></button>
         </div>
         <label for="scrub" class="sr">同步播放进度</label>
-        <input id="scrub" type="range" min="0" max="1" step="1" value="0">
+        <input id="scrub" type="range" min="0" max="1" step="1" value="0" aria-controls="tracks margins">
         <output id="counter" for="scrub"></output>
         <label class="sr" for="speed">播放速度</label>
         <select id="speed" title="播放速度">
           <option value="1400">0.5 倍</option><option value="700" selected>1 倍</option><option value="350">2 倍</option>
         </select>
+        <div class="landmarks" role="group" aria-label="跳到指定帧并暂停">
+          <button id="beforeFork" type="button"></button>
+          <button id="afterFork" type="button"></button>
+          <button id="endFrame" type="button"></button>
+        </div>
       </div>
       <div class="decision">
         <div class="choose-step">
@@ -205,11 +214,24 @@
         </div>
       </div>
       <div class="proof" id="proof" aria-live="polite"></div>
-      <div class="branch-downloads" id="branchDownloads" role="group" aria-label="导出单条分支轨迹">
-        <button type="button" data-download="1"><span data-icon="download"></span>导出照旧回放</button>
-        <button type="button" data-download="2"><span data-icon="download"></span>导出重新规划</button>
+      <div class="branch-downloads" id="branchDownloads" role="group" aria-label="分别导出三条轨迹">
+        <button type="button" id="compactOriginal" aria-label="导出原轨迹"><span data-icon="download"></span>原轨迹</button>
+        <button type="button" data-download="1" aria-label="导出照旧回放"><span data-icon="download"></span>照旧回放</button>
+        <button type="button" data-download="2" aria-label="导出重新规划"><span data-icon="download"></span>重新规划</button>
       </div>
     </div>
+    <section class="reach" aria-labelledby="marginTitle">
+      <div class="reach-heading">
+        <h2 id="marginTitle">哪一步开始来不及</h2>
+        <span id="marginTime"></span>
+      </div>
+      <p id="marginHelp">第一格是起点，其后每格一步。余量是剩余步数减去最短步数。点行末按钮可查看首次不可达或最后一个快照。</p>
+      <div id="margins" aria-describedby="marginHelp"></div>
+      <div class="reach-key" aria-hidden="true">
+        <span class="spare">有余量</span><span class="tight">刚好够</span>
+        <span class="late">不足</span><span class="blocked">无路</span><span class="arrived">抵达</span>
+      </div>
+    </section>
     <div class="lower-heading">
       <div><h2>换掉这一步会怎样</h2><p id="policyInfo"></p></div>
       <button id="saveComparison" class="subtle" type="button"><span data-icon="download"></span>导出本步证据</button>
