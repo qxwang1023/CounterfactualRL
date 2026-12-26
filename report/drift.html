@@ -75,7 +75,7 @@ nav a[aria-current]::after { content: ""; height: 3px; background: var(--slate);
 #reportActions, #reportContext { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px }
 #reportActions { margin-top: 10px }
 #reportJumpNotice:not(:empty) { margin-top: 8px }
-#reportJump, #analysisFindings button, #returnToReport, #exportRetest, #compareAcceptance {
+#reportJump, #analysisFindings button, #returnToReport, #exportRetest, #compareAcceptance, #verifyOriginals {
   justify-self: start; color: var(--teal);
   min-height: 36px; font-size: 13px; padding: 6px 12px; border-color: #b3d7cb; scroll-margin: 16px }
 #reportJump { color: white; background: var(--teal); border-color: var(--teal) }
@@ -86,16 +86,17 @@ nav a[aria-current]::after { content: ""; height: 3px; background: var(--slate);
 #tracks[data-reference="original"] .original, #tracks[data-reference="suffix"] .suffix,
 #tracks[data-reference="plan"] .plan { box-shadow: inset 0 0 0 2px var(--teal); border-radius: 10px }
 #analysisPanel h3 { font-size: 15px; margin-bottom: 3px }
-.comparison { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--line);
+.report-comparison { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--line);
   background: var(--sky); border-radius: 8px }
-#pairPanel { background: #f1f8f6; border-color: #bddbd1 }
-#pairPanel .check-note:not(:empty) { margin-block: 5px }
+#pairPanel, #originalsPanel { background: #f1f8f6; border-color: #bddbd1 }
+#pairPanel .check-note:not(:empty), #originalsPanel .check-note:not(:empty) { margin-block: 5px }
+#originalsRows:empty { display: none }
 .retest-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px }
-#retestStatus, #pairStatus { font-weight: 650 }
+#retestStatus, #pairStatus, #originalsStatus { font-weight: 650 }
 #retestDetails, #pairDetails { line-height: 1.65 }
-.comparison ul { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,360px),1fr));
+.report-comparison ul { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,360px),1fr));
   gap: 6px; padding: 0; margin: 8px 0; list-style: none }
-.comparison li { background: white; border-left: 3px solid currentColor;
+.report-comparison ul li { background: white; border-left: 3px solid currentColor;
   border-radius: 5px; padding: 7px 10px; font-size: 13px }
 .retest-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 9px }
 .retest-actions .check-note { flex: 1 1 285px; margin: 0 }
@@ -310,7 +311,7 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
   .tools button { font-size: 12px; gap: 4px; padding: 4px 7px; min-height: 34px }
   .check-panel { padding: 12px; margin-top: 12px }
   .check-heading { gap: 5px 10px }
-  #checkStatus, #reviewStatus, #analysisStatus, #pairStatus { order: 3; width: 100% }
+  #checkStatus, #reviewStatus, #analysisStatus, #pairStatus, #originalsStatus { order: 3; width: 100% }
   .check-rows li { grid-template-columns: 2.5em minmax(0,1fr); row-gap: 3px }
   .check-rows span { grid-column: 2 }
   .meta { gap: 6px; font-size: 12px }
@@ -448,7 +449,7 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
               title="保存本页最近一次自检、文件复核、浏览器版本和失败详情为 JSON">
         <span data-icon="report"></span>导出验收报告
       </button>
-      <span class="sr" id="acceptanceHelp">下载本页最近一次自检与文件复核结果，含浏览器版本和失败详情。未运行的检查会单独标明。</span>
+      <span class="sr" id="acceptanceHelp">下载本页最近一次自检与文件复核结果，含浏览器版本、可用的文件摘要和失败详情。未运行的检查会单独标明。</span>
       <button id="importAcceptance" type="button" aria-controls="analysisPanel" aria-expanded="false"
               aria-describedby="analysisHelp" title="选择一份 acceptance-*.json，在本机核对明细并查看修复建议">
         <span data-icon="inspect"></span>导入验收报告
@@ -476,12 +477,26 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
         <button type="button" id="reportJump" aria-controls="lab" aria-describedby="reportJumpHint" hidden>打开导出时的分叉</button>
         <button type="button" id="compareAcceptance" aria-controls="pairPanel" aria-expanded="false"
                 aria-describedby="pairHelp" hidden>对比复测报告</button>
+        <button type="button" id="verifyOriginals" aria-controls="originalsPanel" aria-expanded="false"
+                aria-describedby="originalsHelp" hidden>核对三份原件</button>
+        <input id="originalsFiles" type="file" accept=".json,application/json" multiple hidden aria-label="选择原报告的三份轨迹 JSON">
+        <span class="sr" id="originalsHelp">一次选择原报告的三份轨迹文件，核对快照、重新载入和文件摘要。保留当前回放和本页复测。</span>
         <input id="comparisonFile" type="file" accept=".json,application/json" hidden aria-label="选择较晚导出的复测报告 JSON">
         <span class="sr" id="pairHelp">选择另一份验收报告，按分叉和检查时间对比。不会替换原报告或本页复测结果。</span>
         <span class="check-note" id="reportJumpHint">点击定位才会切换并暂停回放。返回报告后保留所选分叉。</span>
       </div>
       <p id="reportJumpNotice" class="warn" role="status"></p>
-      <section id="pairPanel" class="comparison" aria-labelledby="pairTitle" hidden>
+      <section id="originalsPanel" class="report-comparison" aria-labelledby="originalsTitle" hidden>
+        <div class="check-heading">
+          <h3 id="originalsTitle">原件与原报告</h3>
+          <span id="originalsStatus" role="status" aria-atomic="true" aria-describedby="originalsNote"></span>
+          <button type="button" id="closeOriginals" class="check-close" aria-label="收起原件核对">收起核对<span data-icon="close"></span></button>
+        </div>
+        <p id="originalsCase" class="check-note"></p>
+        <ol id="originalsRows" class="check-rows" aria-label="三份原件的重载与文件摘要"></ol>
+        <p class="check-note" id="originalsNote"></p>
+      </section>
+      <section id="pairPanel" class="report-comparison" aria-labelledby="pairTitle" hidden>
         <div class="check-heading">
           <h3 id="pairTitle">两份报告对照</h3>
           <span id="pairStatus" role="status" aria-atomic="true" aria-describedby="pairDetails"></span>
@@ -492,7 +507,7 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
         <ul id="pairChanges" aria-label="两份报告的变化与未通过项" hidden></ul>
         <p class="check-note">只计入原报告导出后开始的同分叉检查。时间取自两份报告，跨设备请核对时钟。对照不会读取轨迹原件。</p>
       </section>
-      <section id="retestPanel" class="comparison" aria-labelledby="retestTitle" hidden>
+      <section id="retestPanel" class="report-comparison" aria-labelledby="retestTitle" hidden>
         <div class="retest-heading">
           <h3 id="retestTitle">本页复测</h3>
           <span id="retestStatus" role="status" aria-live="polite" aria-atomic="true"></span>
@@ -523,7 +538,7 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
           <ol id="analysisFiles" aria-labelledby="analysisFileTitle"></ol>
         </div>
       </div>
-      <p class="check-note">定位显示本页基准。要再次验证磁盘文件，请用“复核下载文件”选取三份原件。仅导入报告不会改动回放或验收记录。</p>
+      <p class="check-note">“核对三份原件”按原报告分叉独立检查。若要记录本页复测，请打开对应分叉，再用顶部“复核下载文件”。</p>
     </div>
   </section>
   <section id="reviewPanel" class="check-panel" aria-labelledby="reviewTitle" hidden>
@@ -775,6 +790,7 @@ summary { font-weight: 650; font-size: 17px; margin-bottom: 12px; cursor: pointe
         <p>已知案例可点击“打开导出时的分叉”。有位置的故障可直接定位到本页基准的对应帧，原来的分叉步和替代动作按该项检查的记录恢复。点击“返回报告”回到定位按钮，保留当前回放。若报告有冲突或来自外部轨迹，请先核实原件。</p>
         <p>保持报告分析展开，再次自检、复核三份原件。查看“本页复测”对照前后结果。文件按轨迹角色配对，角色重复或不明确时不推断对应关系。点“导出本次复测”保存导入后新开始的同分叉检查。只完成一项也能保存，另一项未运行时会标明。可再次导入这份报告。</p>
         <p>若已有两份报告，先导入较早的一份，再点“对比复测报告”选择较晚的一份。两份都要能在本页核对。若复测报告沿用了旧检查，页面会标明未计入的部分。需要定位新的故障时，单独导入复测报告。</p>
+        <p>原报告已在导出时的分叉复核过三份文件时，可以点“核对三份原件”，一次选中这三条轨迹。页面用报告的分叉在独立回放中逐帧核验，按轨迹角色对照 SHA-256 摘要。摘要只用于比对字节，无法证明来源。旧报告或受限浏览器可能没有摘要。</p>
         <p>完成自检和三份下载文件复核后，点击“导出验收报告”保存一份 JSON。报告记录浏览器版本、两项检查各自最近一次的案例、分叉和失败详情。收起面板不会丢失已完成的结果。未运行、仍在运行或分叉不同都会标出。刷新或关闭页面前请先导出。</p>
         <p>报告保留标准轨迹文件名，自定义文件名按选择序号替代。不会写入本机路径、原始文件内容或完整浏览器标识。页面不会上传报告。</p>
         <p>要复核真实下载，请保留当前案例、分叉步和替代动作，先分别导出原轨迹、照旧回放、重新规划。点击顶部的“复核下载文件”，按住 Ctrl 一次选中三个 JSON，顺序不限。页面会在本机逐步重放并重新载入每个文件，再比较导出的字节。复核不会改变当前回放。</p>
@@ -899,6 +915,29 @@ const KeyWorld = (() => {
       }
       return out;
     }
+  }
+
+  // Cache only the static topology of an immutable page map. Time, inventory,
+  // trajectories and policy evaluation remain inputs to each individual call.
+  const pageGraphs=new WeakMap();
+  function freezeMaps(maps) {
+    for (const board of Object.values(maps)) {
+      Object.freeze(board.grid);
+      Object.freeze(board);
+    }
+  }
+  function graphFor(board) {
+    if (!pageGraphs.has(board)) {
+      if (!Object.isFrozen(board) || !Object.isFrozen(board.grid) ||
+          !board.grid.every(row=>typeof row==="string")) return new Graph(board);
+      const graph=new Graph(board);
+      for (const allowed of graph.valid.values()) Object.freeze(allowed);
+      // The Maps stay private. plan() always creates a new array.
+      pageGraphs.set(board,Object.freeze({board,expanded:graph.expanded,
+        legal:graph.legal.bind(graph),distance:graph.distance.bind(graph),
+        feasible:graph.feasible.bind(graph),plan:graph.plan.bind(graph)}));
+    }
+    return pageGraphs.get(board);
   }
 
   function append(board, seed, states, used, events, rest) {
@@ -1081,7 +1120,7 @@ const KeyWorld = (() => {
     }
     return {decision:diagnose(tr,graph)[t-1], candidates};
   }
-  return {actions, version, initial, step, Graph, play, exportTrace, parseFileJSON, readFile, restore, diagnose,
+  return {actions, version, initial, step, Graph, graphFor, freezeMaps, play, exportTrace, parseFileJSON, readFile, restore, diagnose,
           branch, policy, continuation, compare, same, differingFields, stateKey};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = KeyWorld;
@@ -1351,13 +1390,13 @@ const LabSelfCheck = (() => {
   const outcomes={jammed:"卡门",won:"成功",timeout:"超时",live:"未完成"};
   const requireCheck=(ok,reason,info)=>{ if (!ok) throw Object.assign(Error(reason),info); };
 
-  async function equalBytes(first,second) {
-    if (first.size!==second.size) return false;
-    const a=new Uint8Array(await first.arrayBuffer()), b=new Uint8Array(await second.arrayBuffer());
+  async function equalBytes(bytes,second) {
+    if (bytes.byteLength!==second.size) return false;
+    const a=new Uint8Array(bytes), b=new Uint8Array(await second.arrayBuffer());
     return a.length===b.length && a.every((byte,i)=>byte===b[i]);
   }
   async function sameBytes(first,second) {
-    requireCheck(await equalBytes(first,second),"两次导出内容不一致");
+    requireCheck(await equalBytes(await first.arrayBuffer(),second),"两次导出内容不一致");
   }
   function isolate(document,data,W,mount,layout) {
     // Clone the markup only. Install fresh handlers with their own selection, timer and imports.
@@ -1411,7 +1450,7 @@ const LabSelfCheck = (() => {
       await $("file").onchange({target:{files:[file]}});
       return $("notice").textContent;
     }
-    async function verifyReload(file,tr) {
+    async function verifyReload(file,tr,hash) {
       // A success notice alone must never pass, even when the original trace is already open.
       input("scrub",0,"input");
       requireCheck($("scrub").value==="0" && $("live0").textContent.startsWith("第 0 步"),"载入前无法归零");
@@ -1420,7 +1459,7 @@ const LabSelfCheck = (() => {
         message || "载入后缺少核验提示");
       // Single-file imports reopen a known preset, or locate the last critical decision.
       const match=data.cases.find(c=>W.same(c.trace,tr));
-      const expectedStep=match?.t ?? W.diagnose(tr,new W.Graph(tr.board))
+      const expectedStep=match?.t ?? W.diagnose(tr,W.graphFor(tr.board))
         .reduce((last,row)=>row.kind==="critical"?row.t:last,1);
       requireCheck($("example").value===(match?.id ?? "import"),"载入后未切换到预期案例");
       const loaded=Number($("scrub").value);
@@ -1437,7 +1476,11 @@ const LabSelfCheck = (() => {
       requireCheck($("outcome0").textContent===outcome,"载入后的结局应为"+outcome);
       const saved=capture(0,true);
       requireCheck(W.same(JSON.parse(await saved.text()),tr),"重新载入后导出的轨迹内容不符");
-      return {outcome,exact:await equalBytes(file,saved)};
+      // Compare and fingerprint the very same bytes. Only user-selected, successfully
+      // reloaded traces receive a digest, and the buffer never enters the report.
+      const bytes=await file.arrayBuffer();
+      const exact=await equalBytes(bytes,saved);
+      return {outcome,exact,...(hash?{sha256:await hash(bytes)}:{})};
     }
     return {$,replay,selected,click,input,checkTrack,capture,load,verifyReload,
       get tick(){return tick;},get delay(){return delay;}};
@@ -1613,9 +1656,17 @@ const LabFileReview = (() => {
   const labels=["原轨迹","照旧回放","重新规划"];
   const help="保留导出时的案例、分叉步和替代动作，按住 Ctrl 一次选择三份 JSON，顺序不限。";
 
+  async function fingerprint(bytes,host) {
+    try {
+      const digest=new Uint8Array(await host.crypto.subtle.digest("SHA-256",bytes));
+      if (digest.length===32) return Array.from(digest,b=>b.toString(16).padStart(2,"0")).join("");
+    } catch { /* A restricted local browser can still verify replay and compare bytes. */ }
+    return null;
+  }
+
   function reference(W,data,{example,t,alt}) {
     const original=W.restore(example.trace,data.maps);
-    const {suffix,replan}=W.branch(original,t,alt,new W.Graph(original.board));
+    const {suffix,replan}=W.branch(original,t,alt,W.graphFor(original.board));
     const branches=[W.exportTrace(suffix),W.exportTrace(replan)];
     if (t===example.t && alt===example.alt && !W.same(branches,data.selfCheck?.[example.id]))
       throw Error("重算分支与内置 Python 基准不符");
@@ -1677,15 +1728,49 @@ const LabFileReview = (() => {
       status:error?"failed":row.exact?"passed":"warning",
       actionCount:row.actionCount ?? null,outcome:row.outcomeCode ?? null,snapshots:row.snapshots ?? 0,
       reload:!error?"passed":row.stage==="reload"?"failed":"not_run",
-      byteIdentical:row.exact ?? null,...(error?{stage:row.stage,error}:{})};
+      byteIdentical:row.exact ?? null,...(error?{stage:row.stage,error}:{sha256:row.sha256})};
   }
 
-  function setup(document,data,W,createReplay,acceptance) {
+  function setup(document,data,W,createReplay,acceptance,hash) {
     const $=id=>document.getElementById(id);
     const button=$("reviewDownloads"), picker=$("reviewFiles"), panel=$("reviewPanel");
     const list=$("reviewRows"), status=$("reviewStatus"), note=$("reviewNote");
     let generation=0, selection, pending;
 
+    // The live file picker and a report's independent picker use identical replay checks.
+    // Each caller owns cancellation and decides where to publish the results.
+    async function verify(files,target,active,publish) {
+      const {example}=target;
+      const rows=files.map((file,i)=>({file,selectionIndex:i+1}));
+      const expected=reference(W,data,target);
+      for (const row of rows) {
+        try { await inspect(row,expected,example.layout,data,W); }
+        catch (error) { row.error=acceptance.detail(error); }
+        if (!active()) return;
+      }
+      assignRoles(rows);
+      let box;
+      for (const row of rows) {
+        if (!row.error) {
+          row.stage="reload";
+          try {
+            if (!box) {
+              box=createReplay(example.layout);
+              box.replay.chooseCase(data.initial);
+            }
+            const trace=expected[row.role];
+            const result=await box.verifyReload(row.file,trace,hash);
+            Object.assign(row,result,{snapshots:trace.states.length});
+          } catch (error) {
+            row.error=acceptance.detail(error);
+            row.error.message="重新载入复核失败 · "+row.error.message;
+          }
+        }
+        if (!active()) return;
+        publish(row,fileRecord(row),expected[row.role]);
+      }
+      return rows;
+    }
     function clear() {
       generation++;
       if (pending?.status==="running") acceptance.finish(pending,"cancelled","复核完成前已收起面板或切换分叉");
@@ -1725,6 +1810,8 @@ const LabFileReview = (() => {
       status.textContent="3 / 3 条重新载入一致 · "+total+" 个快照 · "+exact+" / 3 份字节一致";
       note.textContent=exact===3?"已逐帧重放并对比重新导出的文件。当前回放未被替换。":
         "轨迹数据相同，但文件字节有差异。请检查缩进、字段顺序或换行，或直接选择未编辑的下载文件。";
+      note.textContent+=valid.every(row=>row.sha256)?" 验收报告会记录三份文件的 SHA-256 摘要。":
+        " 未能生成全部文件摘要，已保留重载与字节比较结果。";
     }
     button.onclick=()=>picker.click();
     $("closeReview").onclick=()=>{clear(); button.focus();};
@@ -1733,7 +1820,7 @@ const LabFileReview = (() => {
       if (!chosen?.length) return;
       const count=chosen.length;
       // FileList is live. Retain the File objects before clearing for a same-file retry.
-      const rows=count===3?Array.from(chosen,(file,i)=>({file,selectionIndex:i+1})):[];
+      const files=count===3?Array.from(chosen):[];
       picker.value="";
       const ticket=++generation;
       const target=selection;
@@ -1751,39 +1838,16 @@ const LabFileReview = (() => {
         const {example,t,action}=target;
         $("reviewCase").textContent=example.name+" · 第 "+t+" 步 · "+action+" · 种子 "+example.trace.seed;
         if (count!==3) throw Error("选中了 "+count+" 个文件，需要恰好 3 个 JSON 文件");
-        const expected=reference(W,data,target);
-        for (const row of rows) {
-          try { await inspect(row,expected,example.layout,data,W); }
-          catch (error) { row.error=acceptance.detail(error); }
-          if (ticket!==generation) return;
-        }
-        assignRoles(rows);
-        let box;
-        for (const row of rows) {
-          if (!row.error) {
-            row.stage="reload";
-            try {
-              if (!box) {
-                box=createReplay(example.layout);
-                box.replay.chooseCase(data.initial);
-              }
-              const trace=expected[row.role];
-              const result=await box.verifyReload(row.file,trace);
-              Object.assign(row,result,{snapshots:trace.states.length});
-            } catch (error) {
-              row.error=acceptance.detail(error);
-              row.error.message="重新载入复核失败 · "+row.error.message;
-            }
-          }
-          if (ticket!==generation) return;
-          attempt.files.push(fileRecord(row));
+        const rows=await verify(files,target,()=>ticket===generation,(row,record)=>{
+          attempt.files.push(record);
           if (!row.error) {
             attempt.reloaded++;
             attempt.snapshots+=row.snapshots;
             if (row.exact) attempt.byteMatches++;
           }
           show(row);
-        }
+        });
+        if (ticket!==generation) return;
         summarize(rows);
       } catch (error) {
         if (ticket!==generation) return;
@@ -1800,13 +1864,14 @@ const LabFileReview = (() => {
         }
       }
     };
-    return target=>{
+    function select(target) {
       if (selection?.example===target.example && selection.t===target.t && selection.alt===target.alt) return;
       clear();
       selection=target;
-    };
+    }
+    return {select,verify};
   }
-  return {setup};
+  return {setup,fingerprint};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports=LabFileReview;
 
@@ -1922,7 +1987,7 @@ const LabAcceptance = (() => {
       const status=failures.length?"failed":!complete?"incomplete":warnings.length?"warning":"passed";
       const location=document.location;
       const page=/(?:^|\/)(index|manual|branch|drift)\.html$/i.exec(location?.pathname || "");
-      return {schema:"counterfactualrl.acceptance/1",appVersion:"015",exportedAt:stamp(),
+      return {schema:"counterfactualrl.acceptance/1",appVersion:"016",exportedAt:stamp(),
         environment:KeyWorld.version,page:page?page[1].toLowerCase()+".html":"standalone",
         protocol:location?.protocol || "unknown",browser,selection:selection(current),status,
         selfCheck,fileReview,failures,warnings};
@@ -2050,9 +2115,9 @@ const LabReportAnalysis = (() => {
     return "在新标签页用“载入轨迹”单独打开对应文件，核对终局并再次导出。若问题重复，请保留两次文件和报告。";
   }
 
-  function analyze(report,data,W) {
+  function analyze(report,data,W,digestFor) {
     validateHeader(report,W);
-    const knownText=["011","012","013","014","015"].includes(report.appVersion);
+    const knownText=["011","012","013","014","015","016"].includes(report.appVersion);
     const findings=[], failures=[], warnings=[];
     let references=0;
     const add=(level,title,detail,advice,position=null)=>findings.push({level,title,detail,advice,position});
@@ -2159,7 +2224,7 @@ const LabReportAnalysis = (() => {
       if (self) check(preset,"自检分叉不符","预设为第 "+sample.t+" 步"+actions[sample.alt]+"。");
       if (s.step>sample.trace.actions.length || s.layout!==sample.layout) return null;
       const original=W.restore(sample.trace,data.maps);
-      const fork=W.branch(original,s.step,s.action,new W.Graph(original.board));
+      const fork=W.branch(original,s.step,s.action,W.graphFor(original.board));
       const traces=[original,fork.suffix,fork.replan];
       if (preset) check(W.same(traces.slice(1).map(W.exportTrace),data.selfCheck?.[sample.id]),
         "本页预设与重算结果不一致","建议使用同一版本的完整报告页面。");
@@ -2171,6 +2236,7 @@ const LabReportAnalysis = (() => {
       const start=findings.length;
       const part=report[key], label=self?"自检":"文件复核";
       const result={rows:[],passed:0,reloaded:0,exact:0,snapshots:0,match:false,status:"not_run"};
+      if (!self) Object.assign(result,{recordedHashes:0,checkedHashes:0,hashMatches:0});
       requireField(object(part) && (self?["not_run","running","passed","failed"]:
         ["not_run","running","cancelled","passed","failed","warning"]).includes(part.status),key+".status");
       const next=self?"选择内置案例，点击“一键离线自检”，等待六项结束。":
@@ -2276,6 +2342,7 @@ const LabReportAnalysis = (() => {
         check(!positions.has(selectionIndex),"文件序号重复",title);
         positions.add(selectionIndex);
         if (file.reload!=="passed" || has(file,"error") || file.status==="failed") {
+          check(!has(file,"sha256"),title+"的文件摘要异常","未成功重载的轨迹不应记录文件摘要。");
           requireField(["read","replay","match","reload"].includes(stage),"fileReview.files.stage");
           requireField(object(file.error),"fileReview.files.error");
           failures.push({...ref,stage,...file.error});
@@ -2299,12 +2366,24 @@ const LabReportAnalysis = (() => {
           file.snapshots===file.actionCount+1,title+"的动作与快照数不符","含起点的快照应比动作多一个。");
         check(file.sizeBytes>0 && file.sizeBytes<=131072 && typeof file.byteIdentical==="boolean",
           title+"的文件信息不符","文件大小或字节比较记录异常。");
+        const recorded=typeof file.sha256==="string" && /^[0-9a-f]{64}$/.test(file.sha256);
+        if (knownText) check(report.appVersion==="016" ? recorded || file.sha256===null : !has(file,"sha256"),
+          title+"的文件摘要格式与版本不符","请使用对应版本直接导出的原始报告。");
+        if (recorded) out.recordedHashes++;
         if (expected) {
           compare(file.actionCount,expected.actions.length,title+"的动作数与基准不符");
           compare(file.outcome,expected.outcome,title+"的结局与基准不符");
-          if (file.byteIdentical) {
-            const bytes=new Blob([JSON.stringify(W.exportTrace(expected),null,2)+"\n"]).size;
-            compare(file.sizeBytes,bytes,title+"的字节数与基准不符");
+          if (file.byteIdentical || recorded) {
+            const reference=new Blob([JSON.stringify(W.exportTrace(expected),null,2)+"\n"]);
+            if (file.byteIdentical) compare(file.sizeBytes,reference.size,title+"的字节数与基准不符");
+            const digest=recorded && digestFor?.(file,reference);
+            if (digest) {
+              out.checkedHashes++;
+              const equal=digest===file.sha256;
+              check(equal===file.byteIdentical,title+"的文件摘要与字节结论不符",
+                "根据本页回放重新导出的文件摘要与报告中的字节比较结果矛盾。");
+              if (equal) out.hashMatches++;
+            }
           }
         }
         out.snapshots+=file.snapshots;
@@ -2349,7 +2428,23 @@ const LabReportAnalysis = (() => {
     if (!position) for (const issue of findings) issue.position=null;
     return {status,derived,self,review,references,findings,position};
   }
-  return {analyze,describe,states,sameSelection};
+  // Validate the structure first. Hash only reconstructed local reference bytes,
+  // never arbitrary parts of an imported report. A format warning need not match.
+  async function audit(report,data,W,hash) {
+    const references=new Map();
+    const result=analyze(report,data,W,(file,reference)=>{references.set(file,reference);});
+    if (!hash || !result.position || !references.size) return result;
+    const digests=new Map();
+    for (const [file,reference] of references) {
+      const value=await hash(await reference.arrayBuffer());
+      if (value) digests.set(file,value);
+    }
+    return digests.size?analyze(report,data,W,file=>digests.get(file)):result;
+  }
+  function explainFile(file,reference,selection) {
+    return locationInfo(file.error,reference)+"　建议　"+fileAdvice(file.stage,file.error,selection);
+  }
+  return {analyze,audit,describe,states,sameSelection,explainFile};
 })();
 if (typeof module!=="undefined" && module.exports) module.exports=LabReportAnalysis;
 
@@ -2360,8 +2455,8 @@ const LabReportRetest = (() => {
   const labels={selfCheck:"自检",fileReview:"文件复核"};
   const tracks=["original","suffix","plan"];
   const empty=(status,...details)=>({status,details,changes:[]});
-  function compareSaved(baseline,current,data,W,analysis) {
-    const prior=analysis.analyze(baseline,data,W), next=analysis.analyze(current,data,W);
+  function compareSaved(baseline,current,data,W,analysis,checked) {
+    const prior=analysis.analyze(baseline,data,W), next=checked ?? analysis.analyze(current,data,W);
     for (const [name,report] of [["原报告",prior],["复测报告",next]]) {
       if (report.position) continue;
       const status=report.status==="inconsistent"?"inconsistent":"unverified";
@@ -2495,8 +2590,8 @@ const LabReportRetest = (() => {
         target.append(row);
       }
     }
-    function showSaved(baseline,report) {
-      const result=compareSaved(baseline,report,data,W,analysis);
+    function showSaved(baseline,report,checked) {
+      const result=compareSaved(baseline,report,data,W,analysis,checked);
       const badge=$("pairStatus");
       badge.dataset.result=result.status;
       badge.className=color(result.status);
@@ -2523,6 +2618,133 @@ const LabReportRetest = (() => {
 })();
 if (typeof module!=="undefined" && module.exports) module.exports=LabReportRetest;
 
+/* A saved report may refer to a different fork than the active replay. Keep this check
+   independent of the two live attempts and never trust picker order or a filename. */
+"use strict";
+const LabReportOriginals = (() => {
+  const roles={original:"原轨迹",suffix:"照旧回放",plan:"重新规划",unknown:"未识别文件"};
+  const labels={matched:"一致",changed:"变化",failed:"失败",unverified:"待核",inconsistent:"冲突",invalid:"无效"};
+  const tone=status=>status==="matched"?"ok":["changed","unverified"].includes(status)?"warn":"bad";
+  function compare(before,current) {
+    const rows=current.map(file=>{
+      const result=(status,reason)=>({file,status,reason});
+      if (file.reload!=="passed") return result("failed",file.diagnosis || file.error.message);
+      const old=before.filter(item=>item.role===file.role);
+      if (old.length!==1) return result("unverified","原报告缺少唯一的同类文件");
+      const reference=old[0];
+      if (reference.reload!=="passed") return result("unverified","原报告未成功重载，无法核对原件字节");
+      if (!reference.sha256) return result("unverified","原报告未记录摘要，无法确认字节是否相同");
+      if (!file.sha256) return result("unverified","本页未能计算摘要，无法确认字节是否相同");
+      if (reference.sha256!==file.sha256) return result("changed","轨迹一致，文件字节不同 · SHA-256 前缀　原报告 "+
+        reference.sha256.slice(0,12)+" → 本次 "+file.sha256.slice(0,12));
+      if (reference.sizeBytes!==file.sizeBytes) return result("inconsistent","摘要相同，文件大小与原报告冲突");
+      if (reference.byteIdentical!==file.byteIdentical) return result("inconsistent","摘要相同，字节比较结果与原报告冲突");
+      return result("matched",file.byteIdentical?"摘要与原报告一致":"摘要与原报告一致，格式与本页导出不同");
+    });
+    const count=status=>rows.filter(r=>r.status===status).length;
+    const status=["failed","inconsistent","changed","unverified"].find(count) || "matched";
+    return {rows,status,matched:count("matched"),reloaded:current.filter(f=>f.reload==="passed").length,
+      snapshots:current.reduce((n,f)=>n+f.snapshots,0)};
+  }
+  function setup(document,data,analysis,verify) {
+    const $=id=>document.getElementById(id);
+    const button=$("verifyOriginals"),picker=$("originalsFiles"),panel=$("originalsPanel");
+    const heading=$("originalsCase"),status=$("originalsStatus"),list=$("originalsRows"),note=$("originalsNote");
+    let baseline=null,generation=0;
+    function dismiss() {
+      generation++;
+      panel.hidden=true;
+      button.setAttribute("aria-expanded","false");
+      panel.setAttribute("aria-busy","false");
+      list.replaceChildren();
+      status.dataset.result=status.className=status.textContent=heading.textContent=note.textContent="";
+    }
+    function clear() {
+      dismiss();
+      baseline=null;
+      button.hidden=true;
+    }
+    function start(report) {
+      const {fileReview:review}=report;
+      if (!review.matchesCurrent || review.files?.length!==3 || review.selectedCount!==3 ||
+          !["passed","failed","warning"].includes(review.status)) return;
+      baseline=report;
+      button.hidden=false;
+    }
+    function message(state,text,hint) {
+      status.dataset.result=state;
+      status.className=tone(state);
+      status.textContent=text;
+      note.textContent=hint;
+    }
+    function show(result) {
+      const hints={
+        matched:"三份文件与原报告记录的摘要相符。摘要不能证明文件来源。",
+        failed:"请按失败项检查分叉和原始下载文件，再一起选择三份轨迹。",
+        changed:"请检查换行、缩进或字段顺序，并找回原报告使用的下载文件。",
+        inconsistent:"请核对原报告与原件，保留冲突记录后重新验收。",
+        unverified:"已核对可用的轨迹。缺少对应摘要时无法确认文件字节，请保留原件。"
+      };
+      for (const row of result.rows) {
+        const item=document.createElement("li"), file=row.file;
+        item.className=tone(row.status);
+        const description="文件 "+file.selectionIndex+" · "+file.name+" · "+
+          (file.reload==="passed"?file.snapshots+" 个快照重载一致 · ":"")+row.reason;
+        for (const [tag,text] of [["b",labels[row.status]],["strong",roles[file.role]],["span",description]]) {
+          const node=document.createElement(tag);
+          node.textContent=text;
+          item.append(node);
+        }
+        list.append(item);
+      }
+      message(result.status,result.reloaded+" / 3 条重载 · "+result.snapshots+" 个快照 · "+
+        result.matched+" / 3 份摘要一致",hints[result.status]+" 此项独立核对不写入本页复测。");
+    }
+    button.onclick=()=>{if (baseline) picker.click();};
+    $("closeOriginals").onclick=()=>{dismiss();button.focus();};
+    picker.onchange=async event=>{
+      const chosen=event.target.files, count=chosen?.length;
+      if (!count) return;
+      const files=count===3?Array.from(chosen):[];
+      picker.value="";
+      if (!baseline) return;
+      dismiss();
+      const ticket=generation, active=()=>ticket===generation;
+      const {selection,fileReview}=baseline;
+      panel.hidden=false;
+      button.setAttribute("aria-expanded","true");
+      heading.textContent=analysis.describe(selection);
+      if (count!==3) {
+        message("invalid","选中了 "+count+" 个文件，需要恰好 3 个 JSON 文件",
+          "请按住 Ctrl 同时选中原轨迹、照旧回放和重新规划。");
+        return;
+      }
+      const example=data.cases.find(c=>c.id===selection.caseId);
+      panel.setAttribute("aria-busy","true");
+      status.textContent="正在按原报告分叉逐帧核对…";
+      try {
+        const records=[];
+        await verify(files,{example,t:selection.step,alt:selection.action},active,(_,record,trace)=>{
+          if (record.error) record.diagnosis=analysis.explainFile(record,trace,selection);
+          records.push(record);
+        });
+        if (!active()) return;
+        if (records.length!==3) throw Error("incomplete");
+        show(compare(fileReview.files,records));
+      } catch {
+        if (!active()) return;
+        list.replaceChildren();
+        message("invalid","无法完成原件核对","请确认当前页面包含完整的回放基准，并重新选择三份原件。");
+      } finally {
+        if (active()) panel.setAttribute("aria-busy","false");
+      }
+    };
+    return {start,clear};
+  }
+  return {setup,compare};
+})();
+if (typeof module!=="undefined" && module.exports) module.exports=LabReportOriginals;
+
 /* Read-only viewer. Imported reports never enter the live acceptance session. */
 "use strict";
 const LabReportImport = (() => {
@@ -2540,7 +2762,7 @@ const LabReportImport = (() => {
     return fileName+" · "+name+" "+(browser.version || "")+" · "+source[browser.source]+
       " · 版本 "+appVersion+" · "+page+" · "+protocol+" · "+exportedAt.replace("T"," ").replace("Z"," UTC");
   }
-  function setup(document,data,W,analysis,locate,retest) {
+  function setup(document,data,W,analysis,locate,retest,hash,originals) {
     const $=id=>document.getElementById(id);
     const button=$("importAcceptance"),picker=$("acceptanceFile"),panel=$("analysisPanel");
     const status=$("analysisStatus"),meta=$("analysisMeta"),summary=$("analysisSummary");
@@ -2552,6 +2774,11 @@ const LabReportImport = (() => {
     const {states,describe}=analysis;
     const tone=s=>s==="passed"?"ok":["inconsistent","failed","invalid"].includes(s)?"bad":"warn";
     let generation=0,comparison=0,baseline=null;
+    async function verifyFile(file) {
+      const report=await readReport(file,W);
+      const result=await analysis.audit(report,data,W,hash);
+      return {report,result};
+    }
     function clearPair() {
       comparison++;
       pair.hidden=true;
@@ -2574,9 +2801,9 @@ const LabReportImport = (() => {
       pair.setAttribute("aria-busy","true");
       badge.textContent="正在核对两份报告…";
       try {
-        const report=await readReport(file,W);
+        const {report,result}=await verifyFile(file);
         if (ticket!==comparison) return;
-        retest.showSaved(baseline,report);
+        retest.showSaved(baseline,report,result);
         pairMeta.textContent="复测报告 · "+metadata(file.name,report);
       } catch (error) {
         if (ticket!==comparison) return;
@@ -2624,6 +2851,7 @@ const LabReportImport = (() => {
     function reset() {
       baseline=null;
       clearPair();
+      originals.clear();
       compare.hidden=true;
       retest.clear();
       leave();
@@ -2666,10 +2894,17 @@ const LabReportImport = (() => {
       section("Check",checks,self,report.selfCheck,"自检 "+self.passed+" / 6 · "+self.snapshots+" 个快照");
       section("File",files,review,report.fileReview,"重载 "+review.reloaded+" / 3 · "+review.snapshots+
         " 个快照 · "+review.exact+" 份字节一致");
+      if (review.reloaded && !review.conflicting) {
+        const evidence=!review.recordedHashes?"报告未记录文件摘要":
+          !review.checkedHashes?"未能在本页核对文件摘要":
+          review.hashMatches+" 份文件摘要与本页基准一致";
+        $("analysisFileCase").textContent+=" · "+evidence;
+      }
       if (result.position) {
         baseline=report;
         compare.hidden=jump.hidden=$("reportActions").hidden=false;
         connect(jump,result.position,"导出时的分叉");
+        originals.start(report);
         retest.start(report);
       }
       for (const issue of findings) {
@@ -2713,9 +2948,9 @@ const LabReportImport = (() => {
       panel.setAttribute("aria-busy","true");
       status.textContent="正在本机核对…";
       try {
-        const report=await readReport(file,W);
+        const {report,result}=await verifyFile(file);
         if (ticket!==generation) return;
-        show(report,analysis.analyze(report,data,W),file.name);
+        show(report,result,file.name);
       } catch (error) {
         if (ticket!==generation) return;
         reset();
@@ -2946,7 +3181,7 @@ function installReplay({KeyWorld,LabArt,document,Option,setInterval,clearInterva
     $("example").value=example.id;
     optionCache.clear();
     original=W.restore(example.trace,data.maps);
-    graph=new W.Graph(original.board);
+    graph=W.graphFor(original.board);
     frozen=W.policy(data.policies[example.policy].data);
     probability=W.continuation(graph,frozen,data.policies[example.policy].epsilon);
     decisions=W.diagnose(original,graph);
@@ -3047,6 +3282,7 @@ function installLab(env) {
     document,window,location,URL,Blob,setTimeout}=env;
   const $ = id => document.getElementById(id);
   const data = JSON.parse($("payload").textContent);
+  W.freezeMaps(data.maps);
   const writeJSON = save => (name,obj) => save(name,new Blob([JSON.stringify(obj,null,2)+"\n"],
     {type:"application/json;charset=utf-8"}));
   const mount=(root,clock,receive)=>installReplay({...env,document:root,...clock},data,writeJSON(receive),()=>{});
@@ -3062,17 +3298,19 @@ function installLab(env) {
     }
   });
   const acceptance=LabAcceptance.setup(env,download);
+  const hash=bytes=>LabFileReview.fingerprint(bytes,window);
   LabSelfCheck.setup(document,data,W,mount,acceptance);
   const review=LabFileReview.setup(document,data,W,
-    layout=>LabSelfCheck.isolate(document,data,W,mount,layout),acceptance);
+    layout=>LabSelfCheck.isolate(document,data,W,mount,layout),acceptance,hash);
   let chart=null, activePage;
   const replay=installReplay(env,data,download,()=>{ location.hash="lab"; navigate(); },target=>{
     reports.leave();
     acceptance.select(target);
-    review(target);
+    review.select(target);
   });
   const retest=env.LabReportRetest.setup(document,data,W,env.LabReportAnalysis,acceptance.watchNew);
-  const reports=env.LabReportImport.setup(document,data,W,env.LabReportAnalysis,replay.locate,retest);
+  const originals=env.LabReportOriginals.setup(document,data,env.LabReportAnalysis,review.verify);
+  const reports=env.LabReportImport.setup(document,data,W,env.LabReportAnalysis,replay.locate,retest,hash,originals);
   function navigate() {
     const hash = location.hash.slice(1);
     const page = hash==="rules" || (hash==="study" && data.study) ? hash : "lab";
@@ -3092,7 +3330,7 @@ function installLab(env) {
   document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML=LabArt.icon(el.dataset.icon); });
   $("atlas").innerHTML=LabArt.atlas();
   $("mapGuide").textContent=Object.entries(data.maps).map(([k,b]) =>
-    levelNames[k]+"最少 "+new W.Graph(b).distance(W.initial(b))+" 步，限 "+b.limit+" 步").join("。")+"。";
+    levelNames[k]+"最少 "+W.graphFor(b).distance(W.initial(b))+" 步，限 "+b.limit+" 步").join("。")+"。";
   document.addEventListener("keydown",e => {
     if ($("lab").hidden || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey ||
         e.target.closest("button,select,input,a,summary,textarea,[contenteditable]")) return;
@@ -3108,7 +3346,7 @@ function installLab(env) {
   navigate();
 }
 if (typeof module !== "undefined" && module.exports) module.exports=installLab;
-else installLab({KeyWorld,LabArt,LabStudy,LabSelfCheck,LabFileReview,LabAcceptance,LabReportAnalysis,LabReportImport,LabReportRetest,
+else installLab({KeyWorld,LabArt,LabStudy,LabSelfCheck,LabFileReview,LabAcceptance,LabReportAnalysis,LabReportImport,LabReportRetest,LabReportOriginals,
                  document,window,location,Option,URL,Blob,
                  setInterval:window.setInterval.bind(window),clearInterval:window.clearInterval.bind(window),
                  setTimeout:window.setTimeout.bind(window)});

@@ -1,5 +1,12 @@
 # Changes
 
+## 016
+
+- Added **核对三份原件** for a three-file check against the imported report's own intervention, independent of the visible replay and live retest. The viewer reports snapshot failures, file changes and missing evidence by trajectory role.
+- Recorded SHA-256 digests of successfully reloaded files when the local browser allows it. Both saved report inputs check these digests against reconstructed reference bytes. Older reports and restricted browsers retain replay verification with an explicit limitation on byte matching.
+- Separated the report panel styles from the study comparison grid. Added tests and sample files for whitespace edits of the same length and a damaged snapshot at step five.
+- Reused read-only diagnostic graphs per immutable map. Compared all seven actions and every remaining time budget against independent graphs. Playback state, policies and individual plans remain separate.
+
 ## 015
 
 - Added **导出本次复测** to save only the checks started after report import for the selected intervention. Ordinary report exports flag earlier attempts and keep their existing scope.
