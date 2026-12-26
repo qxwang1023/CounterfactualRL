@@ -5,8 +5,8 @@ const LabReportRetest = (() => {
   const labels={selfCheck:"自检",fileReview:"文件复核"};
   const tracks=["original","suffix","plan"];
   const empty=(status,...details)=>({status,details,changes:[]});
-  function compareSaved(baseline,current,data,W,analysis) {
-    const prior=analysis.analyze(baseline,data,W), next=analysis.analyze(current,data,W);
+  function compareSaved(baseline,current,data,W,analysis,checked) {
+    const prior=analysis.analyze(baseline,data,W), next=checked ?? analysis.analyze(current,data,W);
     for (const [name,report] of [["原报告",prior],["复测报告",next]]) {
       if (report.position) continue;
       const status=report.status==="inconsistent"?"inconsistent":"unverified";
@@ -140,8 +140,8 @@ const LabReportRetest = (() => {
         target.append(row);
       }
     }
-    function showSaved(baseline,report) {
-      const result=compareSaved(baseline,report,data,W,analysis);
+    function showSaved(baseline,report,checked) {
+      const result=compareSaved(baseline,report,data,W,analysis,checked);
       const badge=$("pairStatus");
       badge.dataset.result=result.status;
       badge.className=color(result.status);

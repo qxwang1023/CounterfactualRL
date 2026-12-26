@@ -15,7 +15,7 @@ const LabReportImport = (() => {
     return fileName+" · "+name+" "+(browser.version || "")+" · "+source[browser.source]+
       " · 版本 "+appVersion+" · "+page+" · "+protocol+" · "+exportedAt.replace("T"," ").replace("Z"," UTC");
   }
-  function setup(document,data,W,analysis,locate,retest) {
+  function setup(document,data,W,analysis,locate,retest,hash) {
     const $=id=>document.getElementById(id);
     const button=$("importAcceptance"),picker=$("acceptanceFile"),panel=$("analysisPanel");
     const status=$("analysisStatus"),meta=$("analysisMeta"),summary=$("analysisSummary");
@@ -27,6 +27,11 @@ const LabReportImport = (() => {
     const {states,describe}=analysis;
     const tone=s=>s==="passed"?"ok":["inconsistent","failed","invalid"].includes(s)?"bad":"warn";
     let generation=0,comparison=0,baseline=null;
+    async function verifyFile(file) {
+      const report=await readReport(file,W);
+      const result=await analysis.audit(report,data,W,hash);
+      return {report,result};
+    }
     function clearPair() {
       comparison++;
       pair.hidden=true;
@@ -49,9 +54,9 @@ const LabReportImport = (() => {
       pair.setAttribute("aria-busy","true");
       badge.textContent="正在核对两份报告…";
       try {
-        const report=await readReport(file,W);
+        const {report,result}=await verifyFile(file);
         if (ticket!==comparison) return;
-        retest.showSaved(baseline,report);
+        retest.showSaved(baseline,report,result);
         pairMeta.textContent="复测报告 · "+metadata(file.name,report);
       } catch (error) {
         if (ticket!==comparison) return;
@@ -141,6 +146,12 @@ const LabReportImport = (() => {
       section("Check",checks,self,report.selfCheck,"自检 "+self.passed+" / 6 · "+self.snapshots+" 个快照");
       section("File",files,review,report.fileReview,"重载 "+review.reloaded+" / 3 · "+review.snapshots+
         " 个快照 · "+review.exact+" 份字节一致");
+      if (review.reloaded && !review.conflicting) {
+        const evidence=!review.recordedHashes?"报告未记录文件摘要":
+          !review.checkedHashes?"未能在本页核对文件摘要":
+          review.hashMatches+" 份文件摘要与本页基准一致";
+        $("analysisFileCase").textContent+=" · "+evidence;
+      }
       if (result.position) {
         baseline=report;
         compare.hidden=jump.hidden=$("reportActions").hidden=false;
@@ -188,9 +199,9 @@ const LabReportImport = (() => {
       panel.setAttribute("aria-busy","true");
       status.textContent="正在本机核对…";
       try {
-        const report=await readReport(file,W);
+        const {report,result}=await verifyFile(file);
         if (ticket!==generation) return;
-        show(report,analysis.analyze(report,data,W),file.name);
+        show(report,result,file.name);
       } catch (error) {
         if (ticket!==generation) return;
         reset();

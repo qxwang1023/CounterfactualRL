@@ -3,6 +3,7 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
+const sha256=bytes=>require("node:crypto").createHash("sha256").update(bytes).digest("hex");
 
 const edge=()=>({
   userAgent:"Mozilla/5.0 (private) Chrome/120.0.0.0 Safari/537.36 Edg/121.0.0.0",
@@ -74,7 +75,7 @@ function create({el,change,click,captureTrace,data,directory,page,run,setFault,d
       assert.equal(partial.fileReview.status,"not_run");
     }
   }
-  async function passed(sample,total) {
+  async function passed(sample,total,downloaded) {
     assert.equal(el("reviewPanel").hidden,true);
     assert.equal(el("checkPanel").hidden,true);
     const report=await read(page==="index" ? sample.id : null);
@@ -103,6 +104,9 @@ function create({el,change,click,captureTrace,data,directory,page,run,setFault,d
     assert.equal(review.byteMatches,3);
     assert.deepEqual(review.files.map(f=>f.role),["original","suffix","plan"]);
     assert.deepEqual(review.files.map(f=>f.selectionIndex),[2,3,1]);
+    for (const [i,source] of downloaded.entries()) {
+      assert.equal(review.files[i].sha256,sha256(Buffer.from(await source.arrayBuffer())));
+    }
     const traces=[sample.trace,...data.selfCheck[sample.id]];
     review.files.forEach((file,i)=>{
       assert.equal(file.name,"trace-"+sample.layout+"-"+file.role+".json");
@@ -131,6 +135,10 @@ function create({el,change,click,captureTrace,data,directory,page,run,setFault,d
     assert.equal(report.fileReview.snapshots,size);
     assert.equal(report.fileReview.byteMatches,3);
     assert.equal(report.fileReview.status,"passed");
+    for (const record of report.fileReview.files) {
+      const source=files[record.selectionIndex-1];
+      assert.equal(record.sha256,sha256(Buffer.from(await source.arrayBuffer())));
+    }
     assert.deepEqual(report.failures,[]);
   }
   async function failures() {
@@ -164,6 +172,7 @@ function create({el,change,click,captureTrace,data,directory,page,run,setFault,d
     assert.equal(failed.fileReview.reloaded,2);
     assert.equal(failed.fileReview.files[2].reload,"not_run");
     assert.equal(failed.fileReview.files[2].byteIdentical,null);
+    assert.equal(Object.hasOwn(failed.fileReview.files[2],"sha256"),false);
     assert.deepEqual(failed.failures.map(f=>[f.source,f.id,f.step]),
       [["selfCheck","plan",5],["fileReview","plan",0]]);
     assert.deepEqual(failed.failures[0].fields,["left"]);
@@ -181,6 +190,7 @@ function create({el,change,click,captureTrace,data,directory,page,run,setFault,d
     assert.equal(warned.fileReview.files[2].nameRedacted,true);
     assert.equal(warned.fileReview.files[2].reload,"passed");
     assert.equal(warned.fileReview.files[2].byteIdentical,false);
+    assert.equal(warned.fileReview.files[2].sha256,sha256(JSON.stringify(plan)));
     assert.equal(warned.warnings.length,1);
     assert.deepEqual(warned.failures,[]);
     await select([a,c]);
@@ -206,7 +216,17 @@ function create({el,change,click,captureTrace,data,directory,page,run,setFault,d
     assert.equal(invalid.failures[0].stage,"read");
     assert.equal(invalid.failures[0].selectionIndex,3);
     assert.equal(invalid.fileReview.files[2].nameRedacted,true);
+    assert.equal(Object.hasOwn(invalid.fileReview.files[2],"sha256"),false);
     const raw=JSON.stringify(JSON.parse(await c.text()));
+    const allowed=window.crypto;
+    window.crypto={subtle:{digest:async()=>{throw Error("permission");}}};
+    try {
+      await select(files);
+      assert.match(el("reviewNote").textContent,/未能生成/);
+      const limited=await read();
+      assert.equal(limited.status,"passed");
+      assert.ok(limited.fileReview.files.every(f=>f.sha256===null));
+    } finally { window.crypto=allowed; }
     for (const token of ['"l\\u0065ft":14,"left":11','"left":11.00000000000000001']) {
       await select([a,b,asFile(c.name,raw.replace('"left":11',token))]);
       const ambiguous=await read();

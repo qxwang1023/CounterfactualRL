@@ -70,6 +70,10 @@ module.exports=function imports({el,change,snapshot,data,page,directory,exportFi
     assert.ok(displayed.includes(report.browser.name) && displayed.includes(report.selection.caseName));
     assert.equal(el("analysisChecks").children.length,report.selfCheck.items?.length || 0);
     assert.equal(el("analysisFiles").children.length,report.fileReview.files?.length || 0);
+    if (report.appVersion==="016" && report.status==="passed") {
+      const available=report.fileReview.files.every(f=>f.sha256);
+      assert.match(el("analysisFileCase").textContent,available?/3 份文件摘要与本页基准一致/:/未记录文件摘要/);
+    }
     assert.equal(findings.children.length,result.findings.length);
     for (const item of result.findings) {
       assert.ok(displayed.includes(item.detail) && displayed.includes(item.advice));
@@ -140,6 +144,14 @@ module.exports=function imports({el,change,snapshot,data,page,directory,exportFi
     assert.equal(el("analysisFiles").children[0].children[0].textContent,"冲突");
     assert.equal(el("analysisFiles").children[1].className,"ok");
     assert.doesNotMatch(el("analysisCheckTitle").textContent,/记录不一致/);
+    if (base.appVersion==="016") {
+      const edited=structuredClone(base);
+      edited.fileReview.files[2].sha256="0".repeat(64);
+      assert.match(await load(file(edited),"inconsistent"),/文件摘要/);
+      assert.equal(el("reportJump").hidden,true);
+      assert.equal(el("compareAcceptance").hidden,true);
+      assert.equal(el("analysisFiles").children[2].className,"bad");
+    }
     assert.match(await load(file("{"),"invalid"),/JSON/);
     assert.equal(el("analysisFiles").children.length,0);
     const raw=JSON.stringify(base);

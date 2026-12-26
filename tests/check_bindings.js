@@ -105,7 +105,7 @@ const fakeDocument = {
   },
   addEventListener:(type,listener)=>{events[type]=listener;}
 };
-const fakeWindow = {addEventListener(type,listener) {
+const fakeWindow = {crypto:require("node:crypto").webcrypto,addEventListener(type,listener) {
   const previous=events[type];
   events[type]=(...args)=>{ previous?.(...args); listener(...args); };
 },scrollTo(){}};
@@ -351,7 +351,7 @@ async function checkSelfCheck(directory) {
       change("example",sample.id);
       el("play").click();
       const result=await run();
-      await review.checkExample(sample);
+      const downloaded=await review.checkExample(sample);
       assert.ok(el("checkCase").textContent.includes(sample.name));
       const traces=[sample.trace,...data.selfCheck[sample.id]];
       const snapshots=traces.reduce((n,tr)=>n+tr.states.length,0);
@@ -373,7 +373,7 @@ async function checkSelfCheck(directory) {
       el("closeCheck").click();
       assert.equal(el("checkPanel").hidden,true);
       assert.equal(button.getAttribute("aria-expanded"),"false");
-      await reports.passed(sample,snapshots);
+      await reports.passed(sample,snapshots,downloaded);
       await review.checkForks(sample,reports.fork);
     }
     if (page==="manual") {

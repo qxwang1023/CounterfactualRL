@@ -5,6 +5,14 @@ const LabFileReview = (() => {
   const labels=["原轨迹","照旧回放","重新规划"];
   const help="保留导出时的案例、分叉步和替代动作，按住 Ctrl 一次选择三份 JSON，顺序不限。";
 
+  async function fingerprint(bytes,host) {
+    try {
+      const digest=new Uint8Array(await host.crypto.subtle.digest("SHA-256",bytes));
+      if (digest.length===32) return Array.from(digest,b=>b.toString(16).padStart(2,"0")).join("");
+    } catch { /* A restricted local browser can still verify replay and compare bytes. */ }
+    return null;
+  }
+
   function reference(W,data,{example,t,alt}) {
     const original=W.restore(example.trace,data.maps);
     const {suffix,replan}=W.branch(original,t,alt,new W.Graph(original.board));
@@ -69,10 +77,10 @@ const LabFileReview = (() => {
       status:error?"failed":row.exact?"passed":"warning",
       actionCount:row.actionCount ?? null,outcome:row.outcomeCode ?? null,snapshots:row.snapshots ?? 0,
       reload:!error?"passed":row.stage==="reload"?"failed":"not_run",
-      byteIdentical:row.exact ?? null,...(error?{stage:row.stage,error}:{})};
+      byteIdentical:row.exact ?? null,...(error?{stage:row.stage,error}:{sha256:row.sha256})};
   }
 
-  function setup(document,data,W,createReplay,acceptance) {
+  function setup(document,data,W,createReplay,acceptance,hash) {
     const $=id=>document.getElementById(id);
     const button=$("reviewDownloads"), picker=$("reviewFiles"), panel=$("reviewPanel");
     const list=$("reviewRows"), status=$("reviewStatus"), note=$("reviewNote");
@@ -117,6 +125,8 @@ const LabFileReview = (() => {
       status.textContent="3 / 3 条重新载入一致 · "+total+" 个快照 · "+exact+" / 3 份字节一致";
       note.textContent=exact===3?"已逐帧重放并对比重新导出的文件。当前回放未被替换。":
         "轨迹数据相同，但文件字节有差异。请检查缩进、字段顺序或换行，或直接选择未编辑的下载文件。";
+      note.textContent+=valid.every(row=>row.sha256)?" 验收报告会记录三份文件的 SHA-256 摘要。":
+        " 未能生成全部文件摘要，已保留重载与字节比较结果。";
     }
     button.onclick=()=>picker.click();
     $("closeReview").onclick=()=>{clear(); button.focus();};
@@ -160,7 +170,7 @@ const LabFileReview = (() => {
                 box.replay.chooseCase(data.initial);
               }
               const trace=expected[row.role];
-              const result=await box.verifyReload(row.file,trace);
+              const result=await box.verifyReload(row.file,trace,hash);
               Object.assign(row,result,{snapshots:trace.states.length});
             } catch (error) {
               row.error=acceptance.detail(error);
@@ -198,6 +208,6 @@ const LabFileReview = (() => {
       selection=target;
     };
   }
-  return {setup};
+  return {setup,fingerprint};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports=LabFileReview;

@@ -64,6 +64,9 @@ module.exports=async function savedCases({el,open,content,file,shown,saved,snaps
   assert.match(await compare(file(later),"stale"),/未计入/);
   assert.match(await compare(examples.get("other-fork"),"different"),/向下/);
   assert.match(await compare(file({...complete,status:"failed"}),"inconsistent"),/不符/);
+  const wrongHash=structuredClone(complete);
+  wrongHash.fileReview.files[0].sha256="0".repeat(64);
+  assert.match(await compare(file(wrongHash),"inconsistent"),/文件摘要/);
   assert.match(await compare(file({...complete,appVersion:"999"}),"unverified"),/版本/);
   assert.match(await compare(file({...complete,protocol:"http:"}),"unverified"),/直开/);
   const markup="<img src=x onerror=alert(1)>";

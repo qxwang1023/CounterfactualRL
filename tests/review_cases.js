@@ -73,6 +73,7 @@ module.exports=function reviewCases({el,change,click,captureTrace,snapshot,data,
     }
     const result=await check([files[2],files[0],files[1]]);
     assert.ok(result.includes(total+" 个快照"));
+    assert.match(el("reviewNote").textContent,/SHA-256/);
     for (const [i,tr] of traces.entries()) {
       assert.ok(rows()[i][2].includes(files[i].name));
       assert.ok(rows()[i][2].includes(tr.states.length+" 个快照"));
@@ -81,6 +82,7 @@ module.exports=function reviewCases({el,change,click,captureTrace,snapshot,data,
     el("closeReview").click();
     assert.equal(panel.hidden,true);
     assert.equal(button.getAttribute("aria-expanded"),"false");
+    return files;
   }
 
   async function checkForks(sample,checkExport) {

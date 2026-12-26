@@ -76,9 +76,9 @@ const LabReportAnalysis = (() => {
     return "在新标签页用“载入轨迹”单独打开对应文件，核对终局并再次导出。若问题重复，请保留两次文件和报告。";
   }
 
-  function analyze(report,data,W) {
+  function analyze(report,data,W,digestFor) {
     validateHeader(report,W);
-    const knownText=["011","012","013","014","015"].includes(report.appVersion);
+    const knownText=["011","012","013","014","015","016"].includes(report.appVersion);
     const findings=[], failures=[], warnings=[];
     let references=0;
     const add=(level,title,detail,advice,position=null)=>findings.push({level,title,detail,advice,position});
@@ -197,6 +197,7 @@ const LabReportAnalysis = (() => {
       const start=findings.length;
       const part=report[key], label=self?"自检":"文件复核";
       const result={rows:[],passed:0,reloaded:0,exact:0,snapshots:0,match:false,status:"not_run"};
+      if (!self) Object.assign(result,{recordedHashes:0,checkedHashes:0,hashMatches:0});
       requireField(object(part) && (self?["not_run","running","passed","failed"]:
         ["not_run","running","cancelled","passed","failed","warning"]).includes(part.status),key+".status");
       const next=self?"选择内置案例，点击“一键离线自检”，等待六项结束。":
@@ -302,6 +303,7 @@ const LabReportAnalysis = (() => {
         check(!positions.has(selectionIndex),"文件序号重复",title);
         positions.add(selectionIndex);
         if (file.reload!=="passed" || has(file,"error") || file.status==="failed") {
+          check(!has(file,"sha256"),title+"的文件摘要异常","未成功重载的轨迹不应记录文件摘要。");
           requireField(["read","replay","match","reload"].includes(stage),"fileReview.files.stage");
           requireField(object(file.error),"fileReview.files.error");
           failures.push({...ref,stage,...file.error});
@@ -325,12 +327,24 @@ const LabReportAnalysis = (() => {
           file.snapshots===file.actionCount+1,title+"的动作与快照数不符","含起点的快照应比动作多一个。");
         check(file.sizeBytes>0 && file.sizeBytes<=131072 && typeof file.byteIdentical==="boolean",
           title+"的文件信息不符","文件大小或字节比较记录异常。");
+        const recorded=typeof file.sha256==="string" && /^[0-9a-f]{64}$/.test(file.sha256);
+        if (knownText) check(report.appVersion==="016" ? recorded || file.sha256===null : !has(file,"sha256"),
+          title+"的文件摘要格式与版本不符","请使用对应版本直接导出的原始报告。");
+        if (recorded) out.recordedHashes++;
         if (expected) {
           compare(file.actionCount,expected.actions.length,title+"的动作数与基准不符");
           compare(file.outcome,expected.outcome,title+"的结局与基准不符");
-          if (file.byteIdentical) {
-            const bytes=new Blob([JSON.stringify(W.exportTrace(expected),null,2)+"\n"]).size;
-            compare(file.sizeBytes,bytes,title+"的字节数与基准不符");
+          if (file.byteIdentical || recorded) {
+            const reference=new Blob([JSON.stringify(W.exportTrace(expected),null,2)+"\n"]);
+            if (file.byteIdentical) compare(file.sizeBytes,reference.size,title+"的字节数与基准不符");
+            const digest=recorded && digestFor?.(file,reference);
+            if (digest) {
+              out.checkedHashes++;
+              const equal=digest===file.sha256;
+              check(equal===file.byteIdentical,title+"的文件摘要与字节结论不符",
+                "根据本页回放重新导出的文件摘要与报告中的字节比较结果矛盾。");
+              if (equal) out.hashMatches++;
+            }
           }
         }
         out.snapshots+=file.snapshots;
@@ -375,6 +389,19 @@ const LabReportAnalysis = (() => {
     if (!position) for (const issue of findings) issue.position=null;
     return {status,derived,self,review,references,findings,position};
   }
-  return {analyze,describe,states,sameSelection};
+  // Validate the structure first. Hash only reconstructed local reference bytes,
+  // never arbitrary parts of an imported report. A format warning need not match.
+  async function audit(report,data,W,hash) {
+    const references=new Map();
+    const result=analyze(report,data,W,(file,reference)=>{references.set(file,reference);});
+    if (!hash || !result.position || !references.size) return result;
+    const digests=new Map();
+    for (const [file,reference] of references) {
+      const value=await hash(await reference.arrayBuffer());
+      if (value) digests.set(file,value);
+    }
+    return digests.size?analyze(report,data,W,file=>digests.get(file)):result;
+  }
+  return {analyze,audit,describe,states,sameSelection};
 })();
 if (typeof module!=="undefined" && module.exports) module.exports=LabReportAnalysis;

@@ -6,13 +6,13 @@ const LabSelfCheck = (() => {
   const outcomes={jammed:"卡门",won:"成功",timeout:"超时",live:"未完成"};
   const requireCheck=(ok,reason,info)=>{ if (!ok) throw Object.assign(Error(reason),info); };
 
-  async function equalBytes(first,second) {
-    if (first.size!==second.size) return false;
-    const a=new Uint8Array(await first.arrayBuffer()), b=new Uint8Array(await second.arrayBuffer());
+  async function equalBytes(bytes,second) {
+    if (bytes.byteLength!==second.size) return false;
+    const a=new Uint8Array(bytes), b=new Uint8Array(await second.arrayBuffer());
     return a.length===b.length && a.every((byte,i)=>byte===b[i]);
   }
   async function sameBytes(first,second) {
-    requireCheck(await equalBytes(first,second),"两次导出内容不一致");
+    requireCheck(await equalBytes(await first.arrayBuffer(),second),"两次导出内容不一致");
   }
   function isolate(document,data,W,mount,layout) {
     // Clone the markup only. Install fresh handlers with their own selection, timer and imports.
@@ -66,7 +66,7 @@ const LabSelfCheck = (() => {
       await $("file").onchange({target:{files:[file]}});
       return $("notice").textContent;
     }
-    async function verifyReload(file,tr) {
+    async function verifyReload(file,tr,hash) {
       // A success notice alone must never pass, even when the original trace is already open.
       input("scrub",0,"input");
       requireCheck($("scrub").value==="0" && $("live0").textContent.startsWith("第 0 步"),"载入前无法归零");
@@ -92,7 +92,11 @@ const LabSelfCheck = (() => {
       requireCheck($("outcome0").textContent===outcome,"载入后的结局应为"+outcome);
       const saved=capture(0,true);
       requireCheck(W.same(JSON.parse(await saved.text()),tr),"重新载入后导出的轨迹内容不符");
-      return {outcome,exact:await equalBytes(file,saved)};
+      // Compare and fingerprint the very same bytes. Only user-selected, successfully
+      // reloaded traces receive a digest, and the buffer never enters the report.
+      const bytes=await file.arrayBuffer();
+      const exact=await equalBytes(bytes,saved);
+      return {outcome,exact,...(hash?{sha256:await hash(bytes)}:{})};
     }
     return {$,replay,selected,click,input,checkTrack,capture,load,verifyReload,
       get tick(){return tick;},get delay(){return delay;}};

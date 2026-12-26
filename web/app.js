@@ -327,9 +327,10 @@ function installLab(env) {
     }
   });
   const acceptance=LabAcceptance.setup(env,download);
+  const hash=bytes=>LabFileReview.fingerprint(bytes,window);
   LabSelfCheck.setup(document,data,W,mount,acceptance);
   const review=LabFileReview.setup(document,data,W,
-    layout=>LabSelfCheck.isolate(document,data,W,mount,layout),acceptance);
+    layout=>LabSelfCheck.isolate(document,data,W,mount,layout),acceptance,hash);
   let chart=null, activePage;
   const replay=installReplay(env,data,download,()=>{ location.hash="lab"; navigate(); },target=>{
     reports.leave();
@@ -337,7 +338,7 @@ function installLab(env) {
     review(target);
   });
   const retest=env.LabReportRetest.setup(document,data,W,env.LabReportAnalysis,acceptance.watchNew);
-  const reports=env.LabReportImport.setup(document,data,W,env.LabReportAnalysis,replay.locate,retest);
+  const reports=env.LabReportImport.setup(document,data,W,env.LabReportAnalysis,replay.locate,retest,hash);
   function navigate() {
     const hash = location.hash.slice(1);
     const page = hash==="rules" || (hash==="study" && data.study) ? hash : "lab";
