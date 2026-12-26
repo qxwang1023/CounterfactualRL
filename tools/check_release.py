@@ -68,6 +68,11 @@ def check_page(name):
             and "disabled" in markup.elements["exportRetest"][1]
             and "hidden" in markup.elements["retestPanel"][1],
             f"{name}: missing or prematurely visible retest panel")
+    require({"compareAcceptance", "comparisonFile", "pairPanel", "pairStatus", "pairMeta",
+             "pairDetails", "pairChanges", "closePair"} <= set(markup.ids)
+            and "hidden" in markup.elements["pairPanel"][1]
+            and "multiple" not in markup.elements["comparisonFile"][1],
+            f"{name}: missing or invalid saved comparison controls")
     for asset in ("style.css", "engine.js", "app.js", "study.js", "art.js", "selfcheck.js", "review.js",
                   "acceptance.js", "report-analysis.js", "report-retest.js", "report-import.js"):
         require((ROOT / "web" / asset).read_text(encoding="utf-8") in html,

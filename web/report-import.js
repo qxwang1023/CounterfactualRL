@@ -20,6 +20,20 @@ const LabReportImport = (() => {
     }
     return report;
   }
+  async function readReport(file) {
+    if (!/\.json$/i.test(file.name)) throw Error("请选择 .json 格式的验收报告。");
+    if (file.size>131072) throw Error("文件超过 128 KiB，请选择单份验收报告。");
+    let raw;
+    try { raw=await file.text(); }
+    catch { throw Error("无法读取文件。请确认下载已完成且文件仍可访问。"); }
+    return parseReport(raw);
+  }
+  function metadata(fileName,{browser,appVersion,page,protocol,exportedAt}) {
+    const source={fullVersionList:"完整版本",userAgent:"浏览器标识",brands:"品牌列表",unknown:"版本未知"};
+    const name=browser.name==="Unknown"?"未知浏览器":browser.name;
+    return fileName+" · "+name+" "+(browser.version || "")+" · "+source[browser.source]+
+      " · 版本 "+appVersion+" · "+page+" · "+protocol+" · "+exportedAt.replace("T"," ").replace("Z"," UTC");
+  }
   function setup(document,data,W,analysis,locate,retest) {
     const $=id=>document.getElementById(id);
     const button=$("importAcceptance"),picker=$("acceptanceFile"),panel=$("analysisPanel");
@@ -27,9 +41,47 @@ const LabReportImport = (() => {
     const issues=$("analysisFindings"),checks=$("analysisChecks"),files=$("analysisFiles");
     const jump=$("reportJump"),context=$("reportContext"),back=$("returnToReport");
     const notice=$("reportJumpNotice");
+    const compare=$("compareAcceptance"),second=$("comparisonFile"),pair=$("pairPanel");
+    const badge=$("pairStatus"),pairMeta=$("pairMeta"),details=$("pairDetails");
     const {states,describe}=analysis;
     const tone=s=>s==="passed"?"ok":["inconsistent","failed","invalid"].includes(s)?"bad":"warn";
-    let generation=0;
+    let generation=0,comparison=0,baseline=null;
+    function clearPair() {
+      comparison++;
+      pair.hidden=true;
+      pair.setAttribute("aria-busy","false");
+      compare.setAttribute("aria-expanded","false");
+      badge.dataset.result=badge.className=badge.textContent=pairMeta.textContent=details.textContent="";
+      $("pairChanges").replaceChildren();
+      $("pairChanges").hidden=true;
+    }
+    compare.onclick=()=>{ if (baseline) second.click(); };
+    $("closePair").onclick=()=>{clearPair();compare.focus();};
+    second.onchange=async event=>{
+      const file=event.target.files?.[0];
+      second.value="";
+      if (!file || !baseline) return;
+      clearPair();
+      const ticket=comparison;
+      compare.setAttribute("aria-expanded","true");
+      pair.hidden=false;
+      pair.setAttribute("aria-busy","true");
+      badge.textContent="正在核对两份报告…";
+      try {
+        const report=await readReport(file);
+        if (ticket!==comparison) return;
+        retest.showSaved(baseline,report);
+        pairMeta.textContent="复测报告 · "+metadata(file.name,report);
+      } catch (error) {
+        if (ticket!==comparison) return;
+        badge.className="bad";
+        badge.dataset.result="invalid";
+        badge.textContent="无法对比复测报告";
+        details.textContent=error.message;
+      } finally {
+        if (ticket===comparison) pair.setAttribute("aria-busy","false");
+      }
+    };
     function leave() {
       context.hidden=true;
       $("reportFocus").textContent="";
@@ -64,6 +116,9 @@ const LabReportImport = (() => {
       };
     }
     function reset() {
+      baseline=null;
+      clearPair();
+      compare.hidden=true;
       retest.clear();
       leave();
       jump.onclick=null;
@@ -96,12 +151,9 @@ const LabReportImport = (() => {
       ]);
     }
     function show(report,result,fileName) {
-      const {browser,selection,appVersion,page,protocol,exportedAt}=report;
+      const {selection}=report;
       const {self,review,references,findings}=result;
-      const source={fullVersionList:"完整版本",userAgent:"浏览器标识",brands:"品牌列表",unknown:"版本未知"};
-      const name=browser.name==="Unknown"?"未知浏览器":browser.name;
-      meta.textContent=fileName+" · "+name+" "+(browser.version || "")+" · "+source[browser.source]+
-        " · 版本 "+appVersion+" · "+page+" · "+protocol+" · "+exportedAt.replace("T"," ").replace("Z"," UTC");
+      meta.textContent="原报告 · "+metadata(fileName,report);
       summary.textContent="导出时为"+describe(selection)+"。报告标为「"+states[report.status]+
         "」，按分项状态汇总为「"+states[result.derived]+"」。"+references+" / 2 项检查有本页回放基准。"+
         (result.status==="inconsistent"?"记录有冲突，请先核对下方提示。":"");
@@ -109,7 +161,8 @@ const LabReportImport = (() => {
       section("File",files,review,report.fileReview,"重载 "+review.reloaded+" / 3 · "+review.snapshots+
         " 个快照 · "+review.exact+" 份字节一致");
       if (result.position) {
-        jump.hidden=$("reportActions").hidden=false;
+        baseline=report;
+        compare.hidden=jump.hidden=$("reportActions").hidden=false;
         connect(jump,result.position,"导出时的分叉");
         retest.start(report);
       }
@@ -154,13 +207,8 @@ const LabReportImport = (() => {
       panel.setAttribute("aria-busy","true");
       status.textContent="正在本机核对…";
       try {
-        if (!/\.json$/i.test(file.name)) throw Error("请选择 .json 格式的验收报告。");
-        if (file.size>131072) throw Error("文件超过 128 KiB，请选择单份验收报告。");
-        let raw;
-        try { raw=await file.text(); }
-        catch { throw Error("无法读取文件。请确认下载已完成且文件仍可访问。"); }
+        const report=await readReport(file);
         if (ticket!==generation) return;
-        const report=parseReport(raw);
         show(report,analysis.analyze(report,data,W),file.name);
       } catch (error) {
         if (ticket!==generation) return;

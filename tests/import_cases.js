@@ -63,6 +63,8 @@ module.exports=function imports({el,change,snapshot,data,page,directory,exportFi
     const displayed=await load(input,result.status);
     assert.equal(el("reportJump").hidden,!result.position);
     assert.equal(el("retestPanel").hidden,!result.position);
+    assert.equal(el("pairPanel").hidden,true);
+    assert.equal(el("compareAcceptance").hidden,!result.position);
     assert.ok(status.textContent.includes(states[result.status]));
     assert.ok(el("analysisMeta").textContent.includes(input.name),"identify the selected report");
     assert.ok(displayed.includes(report.browser.name) && displayed.includes(report.selection.caseName));
@@ -244,7 +246,9 @@ module.exports=function imports({el,change,snapshot,data,page,directory,exportFi
       await open("external","incomplete");
       assert.equal(jump.hidden,true);
       assert.ok(findings.children.every((_,i)=>!locate(i)));
-      await require("./retest_cases.js")({el,change,open,content,exportFiles,file,shown,setFault,saveRetest,load});
+      const inputs={el,change,open,content,exportFiles,file,shown,setFault,saveRetest,load};
+      const saved=await require("./retest_cases.js")(inputs);
+      await require("./saved_cases.js")({...inputs,saved,snapshot,examples});
     }
     if (page==="index") {
       change("example","wrong");

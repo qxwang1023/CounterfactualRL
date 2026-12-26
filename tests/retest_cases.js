@@ -66,7 +66,8 @@ module.exports=async function retests({el,change,open,content,exportFiles,file,s
   state("partial");
   await review([file(JSON.stringify(JSON.parse(await c.text())),c.name),b,a]);
   state("warning");
-  assert.equal((await saveRetest("warning","warning")).warnings[0].id,"plan");
+  const warning=await saveRetest("warning","warning");
+  assert.equal(warning.warnings[0].id,"plan");
   assert.match(content(list),/字节差异/);
   await review([a,b,b]);
   state("failed");
@@ -104,4 +105,5 @@ module.exports=async function retests({el,change,open,content,exportFiles,file,s
   assert.equal(box.hidden,true);
   assert.equal(list.children.length,0);
   process.stdout.write("live retests OK: late finish, split fork, duplicate, reordering, cancellation, retry and isolation\n");
+  return {complete,partial,warning,regression};
 };

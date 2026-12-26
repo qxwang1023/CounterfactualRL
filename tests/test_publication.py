@@ -143,6 +143,23 @@ class PublicationTests(unittest.TestCase):
             self.assertIn((ROOT / "web" / name).read_text(encoding="utf-8"), html)
         self.assertFalse(parser.external)
 
+    def test_saved_pair_uses_its_own_single_file_picker_and_optional_panel(self):
+        parser = OfflineMarkup()
+        parser.feed(page(make_manual()))
+        self.assertIn("compareAcceptance", parser.ids)
+        tag, button = parser.elements["compareAcceptance"]
+        self.assertEqual((tag, button["type"], button["aria-controls"]), ("button", "button", "pairPanel"))
+        self.assertEqual(button["aria-expanded"], "false")
+        self.assertIn("hidden", parser.elements["pairPanel"][1])
+        tag, picker = parser.elements["comparisonFile"]
+        self.assertEqual((tag, picker["type"]), ("input", "file"))
+        self.assertIn(".json", picker["accept"])
+        self.assertNotIn("multiple", picker)
+        self.assertEqual(parser.elements["pairStatus"][1]["role"], "status")
+        self.assertEqual(parser.elements["pairChanges"][0], "ul")
+        self.assertEqual(parser.elements["closePair"][0], "button")
+        self.assertEqual(parser.policy["connect-src"], ["'none'"])
+
     def test_diagnostic_jumps_are_explicit_and_have_a_return_path(self):
         parser = OfflineMarkup()
         parser.feed(page(make_manual()))
