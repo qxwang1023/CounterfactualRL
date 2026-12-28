@@ -1,0 +1,147 @@
+{
+  "schema": "paid-write-replication/1",
+  "inherits": "config/write-plan.json",
+  "environment": "keys/1",
+  "profile": "study",
+  "method": "C1",
+  "maps": [
+    "short",
+    "medium",
+    "long"
+  ],
+  "interventions": [
+    1500,
+    3000,
+    4500
+  ],
+  "anchor_steps": 6000,
+  "budget": 12000,
+  "horizons": [
+    0,
+    16,
+    128,
+    512
+  ],
+  "primary": 128,
+  "epsilon": 0.02,
+  "capacity": 2048,
+  "design": {
+    "primary": "mean_seed(mean_9(abs(D - F)))",
+    "unit": "probability",
+    "D": "MM-RR",
+    "FM": "MM-RM",
+    "FR": "MR-RR",
+    "F": "(FM+FR)/2",
+    "attention": 0.01,
+    "material": 0.01,
+    "tail": 0.05,
+    "zero_tolerance": 1e-12,
+    "missing": "halt_without_imputation_or_replacement",
+    "comparison": "strict_interval_bounds"
+  },
+  "bootstrap": {
+    "seed": 27122026,
+    "draws": 20000,
+    "percentiles": [
+      0.025,
+      0.975
+    ],
+    "unit": "training_seed",
+    "draw": "python_random_randrange",
+    "interpolation": "linear_n_minus_one"
+  },
+  "pilot": [
+    7309901,
+    7309902
+  ],
+  "recovery": [
+    7309903
+  ],
+  "development": [
+    7309904,
+    7309905
+  ],
+  "candidate_first": 7310001,
+  "tiers": [
+    1024,
+    512,
+    256,
+    128
+  ],
+  "subset": {
+    "permutation": "sha256(utf8('dense-022|' + decimal_seed)) ascending",
+    "dense": [
+      512,
+      256,
+      128,
+      64,
+      32,
+      16
+    ],
+    "dense_fraction": 0.5,
+    "first": 0,
+    "last": 512,
+    "stride": 1,
+    "checkpoints": [
+      0,
+      16,
+      128,
+      512
+    ],
+    "full_forward_seeds": 4,
+    "anchor": [
+      128,
+      64,
+      32,
+      16,
+      8,
+      4
+    ],
+    "futures": [
+      128,
+      64,
+      32,
+      16,
+      8
+    ],
+    "trials": [
+      64,
+      32,
+      16,
+      8
+    ],
+    "first_trial": 9001,
+    "future_block": 8,
+    "future_horizon": 128,
+    "couplings": [
+      "M-native",
+      "reverse-unlike"
+    ],
+    "controls": [
+      "M/M",
+      "R/R",
+      "R-native"
+    ]
+  },
+  "resources": {
+    "hardware": "single CPU thread",
+    "pilot_rule": "larger per-seed total in each category, separately by cost and size",
+    "reserve_fraction": 0.25,
+    "fixed_seconds": 1500,
+    "raw_bytes": 105000000,
+    "limit_bytes": 250000000,
+    "target_seconds": 150,
+    "peak_mib": 850,
+    "minimum_free_bytes": 250000000,
+    "cpus": 1,
+    "cu": 0
+  },
+  "numbers": {
+    "pilot": "021",
+    "main": "022",
+    "reference": "023",
+    "dense": "024",
+    "anchor": "025",
+    "future": "026"
+  }
+}
