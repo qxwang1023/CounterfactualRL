@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>CounterfactualRL · 一次更新的四格对照</title>
+<style>@@STYLE@@</style>
+</head>
+<body>
+<a class="skip" href="#selector" data-jump="selector" data-zh="跳到个例选择" data-en="Skip to the case selector">跳到个例选择</a>
+<header class="top">
+  <div class="wrap top-row">
+    <a id="home" href="index.html">
+      <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
+        <rect width="36" height="36" rx="10" fill="#183654"/>
+        <path d="M7 18H14C21 18 18 8 25 8H28" stroke="#9fe5cd" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+        <path d="M14 18C21 18 18 28 25 28H28" stroke="#ffb8a9" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+        <circle cx="14" cy="18" r="3.3" fill="white"/>
+      </svg>
+      CounterfactualRL
+    </a>
+    <nav>
+      <a href="#selector" data-jump="selector" data-zh="个例对照" data-en="One case"></a>
+      <a href="#write" data-jump="write" data-zh="首次写入" data-en="First write"></a>
+      <a href="#sample" data-jump="sample" data-zh="全样本" data-en="All seeds"></a>
+      <a href="#method" data-jump="method" data-zh="复算" data-en="Audit"></a>
+    </nav>
+    <button type="button" id="language" lang="en">English</button>
+  </div>
+</header>
+<main class="wrap">
+  <noscript>本页需要浏览器执行文件内的脚本来读取已保存的数据。 This offline page needs JavaScript to read its embedded records.</noscript>
+  <section class="intro" aria-labelledby="title">
+    <div>
+      <div class="eyebrow" data-zh="C1　/　一次已付费的模拟" data-en="C1　/　ONE PAID SIMULATION"></div>
+      <h1 id="title" data-zh="固定后续经验，会漏掉多少差异？" data-en="What does a fixed training record miss?"></h1>
+      <p data-zh="两臂都调用一次模拟器。M 写入模拟答案，R 丢弃答案，回放同一来源的原经验。随后各自在线学习。" data-en="Both arms pay for the same simulation. M uses its answer. R discards it and replays the original experience. Each then learns online."></p>
+    </div>
+    <div id="headline"></div>
+  </section>
+  <section id="selector" tabindex="-1" aria-labelledby="pickTitle">
+    <div class="case-toolbar">
+      <h2 id="pickTitle" data-zh="选一个干预位置" data-en="Choose an intervention"></h2>
+      <div id="examples" class="examples"></div>
+    </div>
+    <div class="selectors panel">
+      <label><span data-zh="地图" data-en="Map"></span><select id="map"></select></label>
+      <label><span data-zh="训练种子" data-en="Training seed"></span><select id="seed"></select></label>
+      <label><span data-zh="干预步 t" data-en="Real step t"></span><select id="time"></select></label>
+      <fieldset>
+        <legend data-zh="之后的真实步数 h" data-en="Further real steps h"></legend>
+        <div id="horizons"></div>
+      </fieldset>
+      <button id="save" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+        </svg><span data-zh="个例 JSON" data-en="Case JSON"></span>
+      </button>
+    </div>
+    <p class="status" id="selection" aria-live="polite" aria-atomic="true"></p>
+    <div class="pair primary">
+      <section class="panel" aria-labelledby="matrixTitle">
+        <div class="heading">
+          <h2 id="matrixTitle" data-zh="从起点出发的冻结成功率" data-en="Frozen success from the start"></h2>
+          <span class="stamp" id="evaluation"></span>
+        </div>
+        <p class="note" id="axes" data-zh="行决定首次写入，列决定随后回放哪条经验流。对角线是在线结果。" data-en="Rows set the first write. Columns set the subsequent training data. The diagonal is online."></p>
+        <table id="matrix" aria-labelledby="matrixTitle" aria-describedby="axes"></table>
+      </section>
+      <section class="panel" aria-labelledby="impactTitle">
+        <div class="heading">
+          <h2 id="impactTitle" data-zh="模拟答案带来的变化" data-en="Effect of using the answer"></h2>
+          <span class="unit" data-zh="百分点" data-en="pp"></span>
+        </div>
+        <p class="note" data-zh="正值表示 M 更好。横轴中心为零，两端为 ±100 个百分点。" data-en="Positive favors M. The shared scale runs from −100 to +100 pp, centered at zero."></p>
+        <div id="impact"></div>
+        <div id="difference"></div>
+      </section>
+    </div>
+    <p class="callout" id="reading"></p>
+    <div class="pair">
+      <section class="panel" aria-labelledby="overTitle">
+        <h2 id="overTitle" data-zh="同一写入，四个观察时距" data-en="One intervention, four horizons"></h2>
+        <p class="note" data-zh="选择行首的步数可回看对应的四格。差值以百分点计。" data-en="Select a horizon to inspect its four cells. All differences are in pp."></p>
+        <table id="overTime" aria-labelledby="overTitle"></table>
+      </section>
+      <section class="panel" aria-labelledby="whenTitle">
+        <h2 id="whenTitle" data-zh="两条在线轨迹何时开始不同？" data-en="When did the online paths diverge?"></h2>
+        <p id="whenNote" class="note"></p>
+        <dl id="divergence"></dl>
+        <div id="decision" class="inset"></div>
+      </section>
+    </div>
+  </section>
+  <section id="write" class="block" tabindex="-1" aria-labelledby="writeTitle">
+    <div class="heading">
+      <h2 id="writeTitle" data-zh="第一笔写入改了什么？" data-en="What changed on the first write?"></h2>
+      <span id="writeLabel" class="unit"></span>
+    </div>
+    <div class="pair">
+      <section class="panel" aria-labelledby="sourceTitle">
+        <h3 id="sourceTitle" data-zh="同一个缓存来源" data-en="The same replay entry"></h3>
+        <p class="note" id="sourceMeta"></p>
+        <div class="map-grid">
+          <div id="board" role="img"></div>
+          <div id="sourceState"></div>
+        </div>
+        <div id="choices"></div>
+        <details>
+          <summary data-zh="检查干预步的真实转移与回合结算" data-en="Check the real transition and episode reset at t"></summary>
+          <div id="tick"></div>
+        </details>
+      </section>
+      <section class="panel" aria-labelledby="qTitle">
+        <h3 id="qTitle" data-zh="来源状态的 Q 表" data-en="Q values at the source"></h3>
+        <p id="qNote" class="note"></p>
+        <table id="qTable" aria-labelledby="qTitle"></table>
+        <div id="targets" class="inset"></div>
+        <details>
+          <summary data-zh="显示完整精度的首次更新" data-en="Show the first update at full precision"></summary>
+          <pre id="rawQ"></pre>
+        </details>
+      </section>
+    </div>
+    <section class="panel ledger" aria-labelledby="billTitle">
+      <div>
+        <h3 id="billTitle" data-zh="两臂在线账单" data-en="Online ledger"></h3>
+        <p id="billNote" class="note"></p>
+        <p class="note" data-zh="交叉回放、自检、评估与分叉副本的计算开销单列，不重复计入在线预算。" data-en="Cross-replays, self-checks, evaluations and branch copies are accounted for separately."></p>
+        <details><summary data-zh="查看整张主表的额外计算量" data-en="Extra work for the full primary grid"></summary><div id="work"></div></details>
+      </div>
+      <table id="bills" aria-labelledby="billTitle"></table>
+    </section>
+    <details class="panel" id="sensitivity">
+      <summary data-zh="换一种随机配对或重抽未来，结果还一样吗？" data-en="Does the result persist under other random pairings or future draws?"></summary>
+      <div id="robust"></div>
+    </details>
+    <details class="panel" id="window" hidden>
+      <summary data-zh="事后追踪 1 至 512 步，大偏差持续了多久？" data-en="Post hoc, steps 1–512. How long did large gaps last?"></summary>
+      <div id="timeDetail"></div>
+      <div id="nextWrites" hidden></div>
+    </details>
+  </section>
+  <section id="sample" class="block" tabindex="-1" aria-labelledby="sampleTitle">
+    <div class="heading">
+      <h2 id="sampleTitle" data-zh="把个例放回全部训练种子中" data-en="Put the case in context"></h2>
+      <span id="sampleSize" class="unit"></span>
+    </div>
+    <p class="sub" id="sampleIntro"></p>
+    <div class="pair">
+      <section class="panel" aria-labelledby="byMapTitle">
+        <h3 id="byMapTitle" data-zh="各图的平均绝对偏差" data-en="Mean absolute gap by map"></h3>
+        <p class="note" data-zh="按当前时距汇总。区间为按种子配对重采样的 95% 百分位区间，单位为百分点。" data-en="At the selected horizon, with seed-paired 95% percentile intervals in pp."></p>
+        <table id="byMap" aria-labelledby="byMapTitle"></table>
+        <p class="note" id="leaveOne"></p>
+      </section>
+      <section class="panel" aria-labelledby="tailTitle">
+        <h3 id="tailTitle" data-zh="有多少零值和大偏差？" data-en="How many zeros and large gaps?"></h3>
+        <p class="note" id="tailNote"></p>
+        <div id="tail"></div>
+        <p class="note" id="eligible"></p>
+        <details id="oneRecord">
+          <summary id="screenTitle" data-zh="只用一条固定记录，会漏掉哪些差异？" data-en="What gets missed with a single fixed record?"></summary>
+          <p class="note" id="thresholdNote"></p>
+          <table id="screen" aria-describedby="thresholdNote" aria-labelledby="screenTitle"></table>
+        </details>
+      </section>
+    </div>
+    <details class="panel" id="draws" hidden>
+      <summary id="drawsTitle" data-zh="换许多条未来，逐条偏差会互相抵消吗？" data-en="Can gaps cancel when the future is redrawn?"></summary>
+      <div id="drawsText"></div>
+      <table id="drawsTable" aria-labelledby="drawsTitle"></table>
+      <p class="note" id="drawsNote"></p>
+    </details>
+    <section class="panel" aria-labelledby="atlasTitle">
+      <div class="heading">
+        <h3 id="atlasTitle" data-zh="逐个定位干预" data-en="Find an intervention"></h3>
+        <label class="inline"><span data-zh="筛选" data-en="Filter"></span><select id="filter"></select></label>
+      </div>
+      <p class="note" id="atlasNote"></p>
+      <div id="atlas"></div>
+      <div id="pager"></div>
+    </section>
+  </section>
+  <section id="method" class="block panel" tabindex="-1" aria-labelledby="methodTitle">
+    <h2 id="methodTitle" data-zh="计算方法与记录身份" data-en="Methods and provenance"></h2>
+    <div class="methods">
+      <div>
+        <h3 data-zh="先在同一位置做差" data-en="Compute within each position"></h3>
+        <p data-zh="D = MM − RR。F_M = MM − RM，F_R = MR − RR。F 取两者平均。误差 E = D − F。主指标先逐位置取 |E|，再按图、时点与训练种子等权平均。" data-en="D = MM − RR. F_M = MM − RM and F_R = MR − RR. F is their average. Compute E = D − F and take |E| at each position before averaging equally over maps, times and seeds."></p>
+        <p id="procedure"></p>
+      </div>
+      <div>
+        <h3 data-zh="只解释本实验范围" data-en="Scope of the comparison"></h3>
+        <p data-zh="每格都把学得的表冻结，从地图起点精确递推至成功、失败或超时。精确性只针对给定策略，训练仍受随机数影响。锁流重算每次 TD 目标。" data-en="For each learned table, propagate the frozen policy from the start to success, failure or timeout. Evaluation is exact conditional on that policy. Training remains random. Each replay recomputes its own TD targets."></p>
+        <p data-zh="差异只涉及已付费答案的用法。它无法回答是否值得购买查询，也不能解释为一般的因果中介效应。示例在查看结果后选出。" data-en="This comparison concerns use of a paid answer. It cannot price a new query or establish a general mediation effect. Examples were selected after inspecting outcomes."></p>
+      </div>
+    </div>
+    <details id="provenance">
+      <summary data-zh="配置、原始单元和复核命令" data-en="Configuration, original cells and audit commands"></summary>
+      <div id="identities"></div>
+    </details>
+    <button type="button" data-jump="selector" data-zh="回到个例选择" data-en="Back to the case selector"></button>
+  </section>
+</main>
+<footer class="wrap" data-zh="本文件包含全部四格读数。浏览和下载均在本机完成，不启动训练。" data-en="This file contains all four-cell readings. Browsing and saving a case are local and start no training."></footer>
+<script type="application/json" id="records">@@DATA@@</script>
+<script>@@CODE@@</script>
+</body>
+</html>

@@ -21,6 +21,7 @@ from lab.publication import check_references
 from lab.replay import restore
 from lab.runner import job_path, jobs, verify_record
 from lab.storage import read
+from lab import write_view
 from tests.test_publication import OfflineMarkup
 from tools.check_engine import payload
 from tools.distribution import FIGURES, PROFILES, REPORTS, check_group, public_names
@@ -29,9 +30,19 @@ from tools.milestone import listed
 from tools.tables import verify
 
 
+CONTEXT_CITATIONS = frozenset({
+    "https://arxiv.org/html/2610.28883v1#S3",
+    "https://arxiv.org/html/2612.10058v1",
+    "https://github.com/TakuyaHiraoka/Which-Experiences-Are-Influential-for-RL-Agents/blob/main/loo-main-TH.py#L1371-L1434",
+    "https://github.com/Bowen1911/CEA/blob/main/utils/CEA.py#L436-L524",
+})
+
+
 def check_links(path, published=None):
     hrefs = re.findall(r"\[[^\]\n]*\]\(([^)\n]+)\)", path.read_text(encoding="utf-8"))
     for href in hrefs:
+        if path == ROOT/"docs/write-context.md" and href in CONTEXT_CITATIONS:
+            continue  # Bibliography only. HTML resources are checked independently below.
         name = href.partition("#")[0]
         target = (path.parent / name).resolve()
         require(not Path(name).is_absolute() and ":" not in name and "\\" not in name and
@@ -43,13 +54,46 @@ def check_links(path, published=None):
     return len(hrefs)
 
 
+def local_navigation(markup, name):
+    """One optional user-activated link. Never permit an external resource."""
+    targets = {"index": ("writeLink", "write.html"), "write": ("home", "index.html")}
+    if name not in targets:
+        return not markup.external
+    key, expected = targets[name]
+    tag, attrs = markup.elements.get(key, ("", {}))
+    return (markup.external == [expected] and tag == "a" and attrs.get("href") == expected and
+            not any(k in attrs for k in ("download", "ping", "target")))
+
+
+def check_write_page():
+    data = write_view.payload()
+    html = (REPORT/"write.html").read_bytes()
+    require(html == write_view.page(data).encode("utf-8"), "stale four-cell display")
+    text = html.decode("utf-8")
+    markup = OfflineMarkup()
+    markup.feed(text)
+    markup.close()
+    require(local_navigation(markup, "write") and markup.scripts == 2, "write: resource dependency")
+    require(len(markup.ids) == len(set(markup.ids)) and set(markup.targets) <= set(markup.ids),
+            "write: missing or duplicate target")
+    for directive in ("default-src", "connect-src", "base-uri", "form-action"):
+        require(markup.policy.get(directive) == ["'none'"], f"write: unexpected {directive}")
+    require(all(token not in text for token in ("@@", "fetch(", "@import ", "XMLHttpRequest",
+            "WebSocket(", "localStorage", "import(", "indexedDB", "eval(", "new Worker(")),
+            "write: network, dynamic evaluation or persistence")
+    require({"map", "seed", "time", "horizons", "language", "save", "matrix", "bills",
+             "qTable", "divergence", "impact", "byMap", "atlas", "records"} <= set(markup.ids),
+            "write: missing display controls")
+    print(f"Four-cell display verified against {len(data['events'])} frozen records")
+
+
 def check_page(name):
     path = REPORT / (name + ".html")
     html = path.read_text(encoding="utf-8")
     markup = OfflineMarkup()
     markup.feed(html)
     markup.close()
-    require(not markup.external and markup.scripts == 3, f"{name}: resource dependency")
+    require(local_navigation(markup, name) and markup.scripts == 3, f"{name}: resource dependency")
     for directive in ("default-src", "connect-src", "base-uri", "form-action"):
         require(markup.policy.get(directive) == ["'none'"], f"{name}: unexpected {directive}")
     require(len(markup.ids) == len(set(markup.ids)) and set(markup.targets) <= set(markup.ids),
@@ -129,7 +173,8 @@ def check_distribution():
         require(str(ROOT) not in data and ROOT.as_posix() not in data and
                 not re.search(r"(?i)[a-z]:[\\/]+users[\\/]", data),
                 f"machine-specific path in {p.name}")
-    print(f"{len(paths)} source files, {links} relative links, {len(plots)} SVGs")
+    print(f"{len(paths)} source files, {links} links, {len(plots)} SVGs")
+    check_write_page()
     main = check_page("index")
     require(main.get("study") is not None and "learned-error" in {case["id"] for case in main["cases"]},
             "The distribution needs a complete study index. For a manual build run tools/verify.py --demo.")
@@ -151,7 +196,7 @@ def check_distribution():
     checkpoints = read(REPORT / "drift.json")["checkpoints"]
     require([c["trace"] for c in drift["cases"]] == [p["trace"] for p in checkpoints],
             "drift checkpoints")
-    print("4 offline documents, embedded scripts, all case exports and policy references OK")
+    print("5 offline documents, embedded scripts, all case exports and policy references OK")
     return main["study"]
 
 

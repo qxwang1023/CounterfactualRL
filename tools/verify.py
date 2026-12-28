@@ -72,10 +72,15 @@ def demo(*, python_only):
         run("python", "run.py", "demo", cwd=folder)
         run("python", "run.py", "report", cwd=folder)
         check_manual_pages(folder)
+        from lab import write_view
+        stored = (folder / "report/write.html").read_bytes()
+        if stored != write_view.page(write_view.payload(folder),folder).encode("utf-8"):
+            raise ValueError("Source-only four-cell comparison differs from the portable data.")
         if not python_only:
             run("python", "tools/check_engine.py", cwd=folder)
             run("node", "tests/check_bindings.js", cwd=folder)
-    print("Source-only startup passed, with three manual cases and no training data.")
+            run("node", "tests/check_write_view.js", cwd=folder)
+    print("Source-only startup passed. Three manual cases and the standalone comparison need no raw runs.")
 
 
 def fixture_directory(root: Path, output: str) -> Path:
@@ -90,6 +95,7 @@ def fixture_directory(root: Path, output: str) -> Path:
 
 def check_browser_files(full: bool):
     run("python", "tools/check_engine.py")
+    run("node", "tests/check_write_view.js")
     run("node", "tests/check_acceptance.js")
     output = run("node", "tests/check_bindings.js", "--save-traces", capture=True)
     fixtures = fixture_directory(ROOT, output).relative_to(ROOT)

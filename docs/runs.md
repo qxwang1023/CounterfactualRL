@@ -2,7 +2,11 @@
 
 [English guide](../README.md) · [中文指南](../README.zh-CN.md) · [Study lock](../config/lock.json) · [Audit](../report/audit.json)
 
-Each numbered folder contains one parameter record with a checksum and one JSON file per layout, training seed and raw method. The signatures are content hashes for detecting changes. They do not authenticate an author. The table counts physical training cells. Training and scoring share checkpoints across the two views when possible.
+The table below covers the original runs 001–010. Each contains one parameter record with a checksum and one JSON file per layout, training seed and raw method. The signatures are content hashes for detecting changes. They do not authenticate an author. The table counts physical training cells. Training and scoring share checkpoints across the two views when possible.
+
+For the local single-update study, see the [011–020 record index and reconstruction commands](write-reproduction.md) and the [four-cell results](write-results.md). The 64 training seeds in that study are separate from the earlier development and evaluation seeds. Supplemental checks and repeated futures never increase that seed count.
+
+单次写入分叉实验使用本机编号 011 至 020。见[记录索引与复算步骤](write-reproduction.md)和[四格研究结果](write-results.md)。下表仍只列原研究的 001 至 010。
 
 [Published record digests](../config/records.json) cover all 2,277 files in the ten supplied runs. Each numeric entry counts the files and stores the SHA-256 of a JSON object mapping project-relative POSIX paths to lowercase SHA-256 hashes of file bytes. Keys are sorted, with compact separators, UTF-8 and no trailing newline. Run `python tools/check_release.py` to verify the recorded inputs. Additional local runs are outside that inventory.
 
@@ -25,7 +29,7 @@ Each numbered folder contains one parameter record with a checksum and one JSON 
 
 ## Reading the raw records
 
-The complete dataset has 2,267 cells. The [design](protocol.md) predates the relevant training comparisons. The development split uses 11, 23, 37, 47 and 59. The smoke test uses only 11 and 23. Runs 008 through 010 reuse the same 20 evaluation seeds, 101 through 120. Do not add the sensitivity runs to the independent sample size.
+The original dataset has 2,267 cells. The [design](protocol.md) predates the relevant training comparisons. The development split uses 11, 23, 37, 47 and 59. The smoke test uses only 11 and 23. Runs 008 through 010 reuse the same 20 evaluation seeds, 101 through 120. Do not add the sensitivity runs to the independent sample size.
 
 - `parameters.json` contains the exact config, maps, version, Python major and minor version, map digest, scientific file digests and run signature.
 - `cells/medium-111-C1.json` is an example filename. Its `job.id` binds the run signature, layout, seed and method. The checksum binds the job, result and timings. The scientific equality check excludes timings.

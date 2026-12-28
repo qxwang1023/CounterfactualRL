@@ -212,7 +212,7 @@ def check_references(payload: dict) -> dict:
     return checks
 
 
-def page(payload: dict, *, panel="") -> str:
+def page(payload: dict, *, panel="", write_link=False) -> str:
     # All script and style dependencies are inlined for ordinary file:// browsing.
     def asset(name):
         return (ROOT / "web" / name).read_text(encoding="utf-8")
@@ -222,7 +222,12 @@ def page(payload: dict, *, panel="") -> str:
                                             "report-originals.js", "report-import.js", "app.js"))
     packed = dict(payload, selfCheck=check_references(payload))
     safe = canonical(packed).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
-    return (template.replace("@@STYLE@@", asset("style.css"))
+    # A second line in the metadata pushes the transport below the 320 × 800 viewport.
+    link = ('<a id="writeLink" class="source" href="write.html" title="一次更新的四格对照" '
+            'aria-label="四格对照，检查一次已付费的写入" '
+            'style="padding-inline:4px;text-decoration:underline;text-underline-offset:3px">四格对照</a>'
+            if write_link else "")
+    return (template.replace("@@WRITE@@", link).replace("@@STYLE@@", asset("style.css"))
             .replace("@@ENGINE@@", asset("engine.js")).replace("@@APP@@", scripts)
             .replace("@@DIAGNOSTIC@@", panel).replace("@@DATA@@", safe))
 
@@ -237,10 +242,14 @@ def save_table(path: Path, rows):
 
 
 def build(root: Path = ROOT, *, target: Path | None = None):
+    from . import write_view
     if target is None:
         target = root / "report"
+    has_write = (root / "config" / write_view.DISPLAY).is_file()
     folder = locate("study", root)
     if folder is None:
+        if has_write and not (target / "write.html").exists():
+            write_view.build(root, target=target)
         index = target / "index.html"
         if index.exists():
             print("No complete locked study. Kept the existing index.html without rebuilding it.")
@@ -279,6 +288,8 @@ def build(root: Path = ROOT, *, target: Path | None = None):
     write(target / "intervention.json", dict(case=c, proof=proof, policy=policy, probabilities=exact,
           seed=TAPE_SEED, samples=len(payload["draws"])), pretty=True)
     atomic(target / "branch.html", page(single))
-    atomic(target / "index.html", page(payload))
+    if has_write:
+        write_view.build(root, target=target)
+    atomic(target / "index.html", page(payload, write_link=has_write))
     print(f"runs/{folder.name} -> {target.name}/index.html | {len(study['observations'])} curves | "
           f"{len(payload['cases'])} cases | checks={len(study['checks'])}")

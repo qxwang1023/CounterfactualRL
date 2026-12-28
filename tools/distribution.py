@@ -10,7 +10,7 @@ PROFILES = ("smoke", "validation", "depth", "order", "pooling", "tail", "shared"
             "study", "logged", "clockcheck")
 FIGURES = {key + ext for key in ("fork", "decision", "curves", "effects", "drift", "seeds")
            for ext in (".svg", ".en.svg")}
-PAGES = ("index.html", "manual.html", "branch.html", "drift.html")
+PAGES = ("index.html", "manual.html", "branch.html", "drift.html", "write.html")
 REPORTS = set(PAGES) | FIGURES | {
     "audit.json", "demo.json", "drift.json", "failure.json", "intervention.json",
     "learned-error.json", "learned-win.json", "summary.json", "metrics.csv",

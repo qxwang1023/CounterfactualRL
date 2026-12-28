@@ -1,0 +1,202 @@
+{
+  "design": {
+    "frozen": "2026-12-27T17:18:48+08:00",
+    "engine": {
+      "schema": "paid-write-record/1",
+      "python": [
+        "cpython",
+        3,
+        14
+      ],
+      "inputs": {
+        "config/maps.json": "68f290c977bab65d484f96952ed5097b0904f7cda06ff3a7df09ea753476d034",
+        "config/study.json": "0f3e1f4b7ebcb7258bddc67c291eefe507658f049e1ac41f25f70877d4dfcee2",
+        "config/write-plan.json": "58977edc30a9996f73b4002727c87d33f7dcdfc55377a88b3e53fac9b6cf2ca4",
+        "docs/write-protocol.md": "44358cf00eec54264b00831e79b4852cfaed389d33c68e3baa077139d73518b5",
+        "lab/design.py": "0ee17a415c79b06404f434c8a3e023175f8448f59a7cb4854d68dd45bfb3d84a",
+        "lab/world.py": "1bf26e94687e988594decf115d3534fd94bac3bc7f53bda15cc4cd1d5094248b",
+        "lab/learn.py": "884ebe7db9d226058a355aabf65dc6643ca8c911fec4e8beda9c83b82a31d50d",
+        "lab/probability.py": "bb573021c5e382f7fd4a3a7de7e82aa3be5063e9d3c7431837dad171797c0b5c",
+        "lab/storage.py": "89c405c84fb81df5421b033f145d4fe670800428137d716db9ba45cf1eb154f8",
+        "lab/resources.py": "cf94d76e967ec2b0e1b942561ad513975967960e1fee4fc73093d407aee49305",
+        "lab/runner.py": "49c90c61c1fffc57aa29c9a9516cc8ab7632d3a9cd265f797aa70a7adaa9419b",
+        "lab/write_fork.py": "282de4d3eb2fc8995804574bfaff79dbad67f95fde8f4b0e7f84996d9d3b3dc2",
+        "lab/write_replay.py": "06ea1152a7b217da4d770d3e0206cf39332f0fde212509b68aa32fb7a7b5aa8d",
+        "lab/write_grid.py": "bd211616bf1cd03128ee6625f08f473fad256063f07ede6b7bb6a580309c52a8",
+        "lab/write_records.py": "4bc57be384c15c48f58d2dc2bc77a21465160c87c605ca8cf6b9aaf81b10fe76",
+        "tools/write_runtime.py": "5137f3541cb8803cd71642c1c7373b9b822c80fdd2ee92831c8b6234e1846745"
+      }
+    },
+    "history": {
+      "count": 2267,
+      "seeds": [
+        11,
+        23,
+        37,
+        47,
+        59,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ]
+    },
+    "analysis": {
+      "lab/write_stats.py": "7fdd524f6e7f9bc478c78f2817306d2dd3fd6fcf8f162f142333a795a2fea130",
+      "tools/write_study.py": "07dd681af419733cd2591cb40328363d2a88da09b70e8496e7c321ab08d0b3eb",
+      "tools/write_summary.py": "4a7920935370b6ead63605f18ac5e68a0b3a253d4625435a64c161201455e855"
+    },
+    "timing": {
+      "seeds": {
+        "609991": {
+          "main": {
+            "seconds": 9.652257300040219,
+            "bytes": 26663
+          },
+          "reverse": {
+            "seconds": 3.747124800051097,
+            "bytes": 20841
+          },
+          "future": {
+            "seconds": 16.80001009994885,
+            "bytes": 12059
+          }
+        },
+        "609992": {
+          "main": {
+            "seconds": 10.758924500027206,
+            "bytes": 26672
+          },
+          "reverse": {
+            "seconds": 3.884921299992129,
+            "bytes": 20925
+          },
+          "future": {
+            "seconds": 17.920523099950515,
+            "bytes": 12097
+          }
+        }
+      },
+      "worst": {
+        "main": {
+          "seconds": 10.758924500027206,
+          "bytes": 26672
+        },
+        "reverse": {
+          "seconds": 3.884921299992129,
+          "bytes": 20925
+        },
+        "future": {
+          "seconds": 17.920523099950515,
+          "bytes": 12097
+        }
+      },
+      "receipts": "442d25e73d0cb9b289e914bb126ede0eea83c24b66029c5ee75cb4202664f76c",
+      "maximum_batch": 8.143395899969619,
+      "peak_mib": 34.8
+    },
+    "selection": {
+      "seeds": [
+        610001,
+        610002,
+        610003,
+        610004,
+        610005,
+        610006,
+        610007,
+        610008,
+        610009,
+        610010,
+        610011,
+        610012,
+        610013,
+        610014,
+        610015,
+        610016,
+        610017,
+        610018,
+        610019,
+        610020,
+        610021,
+        610022,
+        610023,
+        610024,
+        610025,
+        610026,
+        610027,
+        610028,
+        610029,
+        610030,
+        610031,
+        610032,
+        610033,
+        610034,
+        610035,
+        610036,
+        610037,
+        610038,
+        610039,
+        610040,
+        610041,
+        610042,
+        610043,
+        610044,
+        610045,
+        610046,
+        610047,
+        610048,
+        610049,
+        610050,
+        610051,
+        610052,
+        610053,
+        610054,
+        610055,
+        610056,
+        610057,
+        610058,
+        610059,
+        610060,
+        610061,
+        610062,
+        610063,
+        610064
+      ],
+      "reverse": true,
+      "block": 8,
+      "repeats": 128,
+      "reserve": 0.25,
+      "allowance": {
+        "seconds": 25692,
+        "bytes": 183657154
+      },
+      "fixed": {
+        "seconds": 900,
+        "bytes": 20000000
+      },
+      "available_seconds": 34256,
+      "available_bytes": 244876206,
+      "prediction": {
+        "seconds": 7113.43121279031,
+        "bytes": 27850048
+      }
+    }
+  },
+  "signature": "858ee919864da08e09d3101e7960023fcc1c8e39e9cd8659b924088756cd8b82"
+}

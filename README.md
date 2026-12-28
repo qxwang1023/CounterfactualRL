@@ -14,6 +14,20 @@ In this [recorded evaluation](report/learned-error.json) on the medium map, seed
 2. In the opening hand-authored example, select **向下** at step 2 to restore the original move. Select **向上** to enter the other room. Pick a numbered action to move the fork, or drag the timeline to inspect another moment.
 3. Open [report/branch.html](report/branch.html) for step 7 above. Use **分叉前** and **分叉后** to inspect the decision. The three strips below the controls jump to the first infeasible frame or the end of the track. The original loses feasibility at step 7, the changed suffix at step 9. Replanning finishes at step 19. The [English guide](docs/replay.md) maps the Chinese controls.
 
+## Can a fixed training record misjudge one update?
+
+Open the [offline four-cell comparison](report/write.html#en/short/610015/1500/128). Both arms pay for the same simulation. M uses the alternative outcome. R replays the original experience from that same source. Compare learning online with replaying each of the two subsequent training records.
+
+<!-- write:begin -->
+
+At 576 positions across 64 training seeds, after 128 more real steps, the online success difference M − R averaged −0.535 percentage points (pp). The two fixed-record contrasts averaged +0.149 pp. Taking the absolute gap at each position before averaging gave **1.010 pp** with a paired 95% seed interval of [0.408, 1.720]. The gap reached 5 pp at 12/576 positions.
+
+<!-- write:end -->
+
+The interval spans the prespecified 1 pp threshold. Whether the average gap exceeds it remains uncertain. Open the [opposite-sign case](report/write.html#en/medium/610015/4500/128) and compare it with **Zero effect**. These examples were selected after viewing outcomes. This experiment cannot tell us whether to buy a simulation.
+
+[Results](docs/write-results.md) · [Protocol](docs/write-protocol.md) · [Reproduction](docs/write-reproduction.md) · [Related work and scope](docs/write-context.md)
+
 ## Does branching help learning?
 
 Each of three known maps has its own tabular Q-learner. C1 simulates one alternative legal action from a previously visited state per real step. B1 replays stored real transitions uniformly. C1 gained normalized learning-curve area at equal real steps. Charging simulator calls reversed the result.
@@ -97,7 +111,7 @@ From the project root, use Python 3.14 and Node.js 24. No third-party packages a
 python tools/verify.py
 ```
 
-Use `--python-only` to skip Node.js. Choose `--demo` for a quick check without training records or `--full` to rebuild the reports and check every fork across all four pages. The standard suite uses control doubles. An [optional browser test](docs/browser-acceptance.md) opens local files in Edge or Chrome and checks real downloads, reloads and saved reports.
+Use `--python-only` to skip Node.js. Choose `--demo` for a quick check without training records or `--full` to rebuild all five pages and check every fork on the four replay pages. Standard checks use control doubles and test the complete four-cell grid. An [optional browser test](docs/browser-acceptance.md) opens local files in Edge or Chrome and checks real downloads, reloads and saved reports.
 
 All data come from synthetic maps and local experiments. Branching assumes an accurate simulator. These results describe the tested layouts and budgets. They do not establish transfer to new maps or real-world causality.
 

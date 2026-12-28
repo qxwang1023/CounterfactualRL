@@ -110,6 +110,7 @@ def offline(files):
         "branch.html  Learned decision at step 7 / 训练得出的第 7 步失败案例\n"
         "manual.html  Three hand-authored cases / 三个手工样例\n"
         "drift.html   Two training checkpoints / 同一策略的两个训练时刻\n"
+        "write.html   One update, four outcomes / 一次更新的四格对照（中英文）\n"
     ).encode("utf-8")
     return result
 

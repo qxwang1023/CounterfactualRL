@@ -1,0 +1,547 @@
+{
+  "body": {
+    "schema": "paid-write-reproduction/1",
+    "main": "858ee919864da08e09d3101e7960023fcc1c8e39e9cd8659b924088756cd8b82",
+    "display": "56cf28fe71e03aae02ebbd4f2a210975a8f016a1c79341f53f176a384069d33c",
+    "manifests": {
+      "016": {
+        "design": {
+          "schema": "paid-write-stress/1",
+          "exploratory": true,
+          "frozen": "2026-12-27T17:46:13+08:00",
+          "timing": {
+            "source": {
+              "docs/write-stress.md": "3c97c32443421b8282c02240c578dc16a63ffcaa723364495b50daca031c6dbf",
+              "tools/write_reference.py": "f5049391337db8f376d1a1e385d4eeed363d240170760fe08e045af9c15000bb",
+              "tools/write_coupling.py": "59aa7c3acb9f4d4b1ea7be9ba7e5365730f83ca20f04df48e79319e3d4256984",
+              "tools/write_stress.py": "59897dd803e08e45f4fd0b7d80e7a334bede1e327c8a1fe34edf354d57c5d606",
+              "tools/check_write_reference.py": "f0416a19a2b738a1660be6a1f26915314f3dbbf7c2033ca27ee342e46977bee3",
+              "config/maps.json": "68f290c977bab65d484f96952ed5097b0904f7cda06ff3a7df09ea753476d034"
+            },
+            "parent": "858ee919864da08e09d3101e7960023fcc1c8e39e9cd8659b924088756cd8b82",
+            "block": 8,
+            "timing_only": true
+          },
+          "limits": {
+            "seconds": 24458,
+            "bytes": 180320355
+          },
+          "forecast": {
+            "seconds": 13327.085363209248,
+            "bytes": 23581184
+          },
+          "horizons": [
+            16,
+            128,
+            512
+          ],
+          "repeats": 128,
+          "training": [
+            610001,
+            610002,
+            610003,
+            610004,
+            610005,
+            610006,
+            610007,
+            610008,
+            610009,
+            610010,
+            610011,
+            610012,
+            610013,
+            610014,
+            610015,
+            610016,
+            610017,
+            610018,
+            610019,
+            610020,
+            610021,
+            610022,
+            610023,
+            610024,
+            610025,
+            610026,
+            610027,
+            610028,
+            610029,
+            610030,
+            610031,
+            610032,
+            610033,
+            610034,
+            610035,
+            610036,
+            610037,
+            610038,
+            610039,
+            610040,
+            610041,
+            610042,
+            610043,
+            610044,
+            610045,
+            610046,
+            610047,
+            610048,
+            610049,
+            610050,
+            610051,
+            610052,
+            610053,
+            610054,
+            610055,
+            610056,
+            610057,
+            610058,
+            610059,
+            610060,
+            610061,
+            610062,
+            610063,
+            610064
+          ],
+          "fields": [
+            "MM",
+            "MR",
+            "RM",
+            "RR",
+            "MR_reverse",
+            "RR_reverse"
+          ],
+          "units": "base64(zlib(unsigned little-endian numerators)) ordered by trial then field; width=ceil(denominator.bit_length()/8)"
+        },
+        "signature": "f09c3e6bd7723eba4a27507eda1370cb0da7f9822312dc2dde0a8e68ce30be03"
+      },
+      "016/inspection": {
+        "design": {
+          "schema": "paid-write-inspection/1",
+          "frozen": "2026-12-28T00:31:12+08:00",
+          "meta": {
+            "signature": "f09c3e6bd7723eba4a27507eda1370cb0da7f9822312dc2dde0a8e68ce30be03",
+            "code": {
+              "docs/write-inspection.md": "9eededad3dc01fa109758bd7470144039b7eea69dfe5103548409b3e98632bcf",
+              "tools/check_write_stress.py": "fd154ed1c3e0b5901757ec1e1ef0f59c10609dce37bfcce1d9b4ed7574753bc5"
+            }
+          },
+          "limits": {
+            "seconds": 6234.356618285179,
+            "bytes": 147750000.0
+          },
+          "forecast": {
+            "seconds": 2553.0044992007315,
+            "bytes": 971552.0
+          },
+          "count": 2
+        },
+        "signature": "c3be082c4ec68e5fbf5d1ebf6a0d1acb7aaf9a0f1c148288744a0951e98b891a"
+      },
+      "017": {
+        "design": {
+          "schema": "paid-write-time/1",
+          "exploratory": true,
+          "frozen": "2026-12-27T22:57:22+08:00",
+          "setup": {
+            "files": {
+              "docs/write-time.md": "a275619278582fb933b72829a3cc381b652f4f606ac37bd8a88247c063e68661",
+              "tools/write_time_engine.py": "05e3b2b3821374d36219fecd4ce49e46ccf7b14f613814ef800b2a1ad2665310",
+              "tools/check_write_time.py": "e4983404838a2033f844ed7b59dd51e10e5daf111d2e22b67540f0589ad8389f",
+              "tools/write_reference.py": "f5049391337db8f376d1a1e385d4eeed363d240170760fe08e045af9c15000bb",
+              "tools/check_write_reference.py": "f0416a19a2b738a1660be6a1f26915314f3dbbf7c2033ca27ee342e46977bee3",
+              "config/maps.json": "68f290c977bab65d484f96952ed5097b0904f7cda06ff3a7df09ea753476d034"
+            },
+            "parent": "858ee919864da08e09d3101e7960023fcc1c8e39e9cd8659b924088756cd8b82",
+            "reference": "e09fd4eaf0a5d3e04e8f8dd69a40d28cbbede6afb2da53fc082110864a25b475"
+          },
+          "examples": [
+            "long/610002/4500",
+            "medium/610015/4500",
+            "medium/610040/4500",
+            "short/610015/1500"
+          ],
+          "training": [
+            610001,
+            610002,
+            610003,
+            610004,
+            610005,
+            610006,
+            610007,
+            610008,
+            610009,
+            610010,
+            610011,
+            610012,
+            610013,
+            610014,
+            610015,
+            610016,
+            610017,
+            610018,
+            610019,
+            610020,
+            610021,
+            610022,
+            610023,
+            610024,
+            610025,
+            610026,
+            610027,
+            610028,
+            610029,
+            610030,
+            610031,
+            610032,
+            610033,
+            610034,
+            610035,
+            610036,
+            610037,
+            610038,
+            610039,
+            610040,
+            610041,
+            610042,
+            610043,
+            610044,
+            610045,
+            610046,
+            610047,
+            610048,
+            610049,
+            610050,
+            610051,
+            610052,
+            610053,
+            610054,
+            610055,
+            610056,
+            610057,
+            610058,
+            610059,
+            610060,
+            610061,
+            610062,
+            610063,
+            610064
+          ],
+          "full": [
+            610002,
+            610015,
+            610040,
+            610001,
+            610005,
+            610009,
+            610013,
+            610017,
+            610021,
+            610025,
+            610029,
+            610033,
+            610037,
+            610041,
+            610045,
+            610049,
+            610053,
+            610057,
+            610061,
+            610003,
+            610004,
+            610006,
+            610007,
+            610008,
+            610010,
+            610011,
+            610012,
+            610014,
+            610016,
+            610018,
+            610019,
+            610020,
+            610022,
+            610023,
+            610024,
+            610026,
+            610027,
+            610028,
+            610030,
+            610031,
+            610032,
+            610034,
+            610035,
+            610036,
+            610038,
+            610039,
+            610042,
+            610043,
+            610044,
+            610046,
+            610047,
+            610048,
+            610050,
+            610051,
+            610052,
+            610054,
+            610055,
+            610056,
+            610058,
+            610059,
+            610060,
+            610062,
+            610063,
+            610064
+          ],
+          "forecast": {
+            "seconds": 5881.38074240461,
+            "bytes": 8221888
+          },
+          "limits": {
+            "seconds": 10456,
+            "bytes": 147750000
+          },
+          "checkpoints": [
+            0,
+            16,
+            128,
+            512
+          ]
+        },
+        "signature": "a1e1049559e8ff21a3c029830520a1258bc78d5a1ef21e8e2de221c11c5aa7b1"
+      },
+      "018": {
+        "design": {
+          "schema": "paid-write-examples/1",
+          "exploratory": true,
+          "frozen": "2026-12-28T01:59:49+08:00",
+          "spec": {
+            "study": "858ee919864da08e09d3101e7960023fcc1c8e39e9cd8659b924088756cd8b82",
+            "parent": "f09c3e6bd7723eba4a27507eda1370cb0da7f9822312dc2dde0a8e68ce30be03",
+            "view": "56cf28fe71e03aae02ebbd4f2a210975a8f016a1c79341f53f176a384069d33c",
+            "files": {
+              "docs/write-inspection.md": "9eededad3dc01fa109758bd7470144039b7eea69dfe5103548409b3e98632bcf",
+              "tools/write_case_paths.py": "667e82ba9922107a2ac65b6a8f0be22455419ba87fec6e715c822d5ab97c70dd",
+              "tools/write_reference.py": "f5049391337db8f376d1a1e385d4eeed363d240170760fe08e045af9c15000bb",
+              "tools/write_stress.py": "59897dd803e08e45f4fd0b7d80e7a334bede1e327c8a1fe34edf354d57c5d606",
+              "tools/write_repeat_analysis.py": "366ceae2d257598ce104e209c88fb578e53d11c6d2cc2fc92a04fbd7ea54dbaf",
+              "tools/write_coupling.py": "59aa7c3acb9f4d4b1ea7be9ba7e5365730f83ca20f04df48e79319e3d4256984"
+            },
+            "size": 128
+          },
+          "cases": {
+            "largest": {
+              "key": "short/610015/1500",
+              "map": "short",
+              "seed": 610015,
+              "t": 1500,
+              "source": "eb968814a723536254842edb76974f5d28e1edc3e730aec90530e13e353f12a9"
+            },
+            "opposite": {
+              "key": "medium/610015/4500",
+              "map": "medium",
+              "seed": 610015,
+              "t": 4500,
+              "source": "c824bb4053e4d0ca6fd2991a6efd06a28b4881c5a08f51a74ea5375a1fc19f0b"
+            },
+            "positive": {
+              "key": "medium/610040/4500",
+              "map": "medium",
+              "seed": 610040,
+              "t": 4500,
+              "source": "f593cde3a47cd3febf69bdbaaf38afb8877c84e8b0fea5085ceb99f7ebe761b5"
+            },
+            "zero": {
+              "key": "long/610002/4500",
+              "map": "long",
+              "seed": 610002,
+              "t": 4500,
+              "source": "49836e0dad65f45b9f71009bdc136026702ca32e79c35e2b242c9919f4c67a77"
+            }
+          },
+          "repeats": 8192,
+          "h": 128,
+          "inherited": 128,
+          "forecast": {
+            "seconds": 1849.0337970010587,
+            "bytes": 3949094
+          },
+          "limits": {
+            "seconds": 2246.511945605278,
+            "bytes": 145500000.0
+          }
+        },
+        "signature": "b8d33628ca0a6d4210b33b0074b03408482690bb1e56a4646a1727a37a695b8f"
+      },
+      "019": {
+        "design": {
+          "schema": "paid-write-same/1",
+          "frozen": "2026-12-28T01:26:22+08:00",
+          "setup": {
+            "parent": "858ee919864da08e09d3101e7960023fcc1c8e39e9cd8659b924088756cd8b82",
+            "files": {
+              "docs/write-controls.md": "ac84453c40bf13e3a7bd112156ecddf22cecf119916db5ff2caa697f13366610",
+              "tools/check_write_equal.py": "9744fe280ae7efffb28deb08cfaf02b13c48b8196514e021dc4958eb79b19aee"
+            }
+          },
+          "training": [
+            610001,
+            610002,
+            610003,
+            610004,
+            610005,
+            610006,
+            610007,
+            610008,
+            610009,
+            610010,
+            610011,
+            610012,
+            610013,
+            610014,
+            610015,
+            610016,
+            610017,
+            610018,
+            610019,
+            610020,
+            610021,
+            610022,
+            610023,
+            610024,
+            610025,
+            610026,
+            610027,
+            610028,
+            610029,
+            610030,
+            610031,
+            610032
+          ],
+          "forecast": {
+            "seconds": 2077.139273600653,
+            "bytes": 877312
+          },
+          "limits": {
+            "seconds": 3751.8287258148193,
+            "bytes": 145500000.0
+          },
+          "exploratory": true
+        },
+        "signature": "07a7d384845db9b32873ddc11a771f3cfdd64ed589191be01e260b2e0c905f21"
+      },
+      "020": {
+        "design": {
+          "schema": "paid-write-rational/1",
+          "post_hoc": true,
+          "frozen": "2026-12-28T01:14:54+08:00",
+          "setup": {
+            "files": {
+              "tools/check_write_precision.py": "8608d5f07c3648f52258dd96dde8e2340cf79913f07dc87c81905453e0358439",
+              "tools/write_time_engine.py": "05e3b2b3821374d36219fecd4ce49e46ccf7b14f613814ef800b2a1ad2665310",
+              "docs/write-precision.md": "e9a4fb93155ed9600e1f6038c987862501324ad9b00db3bc1439a72e559fa552"
+            },
+            "study": "858ee919864da08e09d3101e7960023fcc1c8e39e9cd8659b924088756cd8b82",
+            "reference": "e09fd4eaf0a5d3e04e8f8dd69a40d28cbbede6afb2da53fc082110864a25b475"
+          },
+          "training": [
+            610001,
+            610002,
+            610003,
+            610004,
+            610005,
+            610006,
+            610007,
+            610008,
+            610009,
+            610010,
+            610011,
+            610012,
+            610013,
+            610014,
+            610015,
+            610016,
+            610017,
+            610018,
+            610019,
+            610020,
+            610021,
+            610022,
+            610023,
+            610024,
+            610025,
+            610026,
+            610027,
+            610028,
+            610029,
+            610030,
+            610031,
+            610032,
+            610033,
+            610034,
+            610035,
+            610036,
+            610037,
+            610038,
+            610039,
+            610040,
+            610041,
+            610042,
+            610043,
+            610044,
+            610045,
+            610046,
+            610047,
+            610048,
+            610049,
+            610050,
+            610051,
+            610052,
+            610053,
+            610054,
+            610055,
+            610056,
+            610057,
+            610058,
+            610059,
+            610060,
+            610061,
+            610062,
+            610063,
+            610064
+          ],
+          "forecast": {
+            "seconds": 624.9050623998046,
+            "bytes": 3120384
+          },
+          "limits": {
+            "bytes": 147000000.0,
+            "seconds": 4267.96960580349
+          }
+        },
+        "signature": "b235567aaedd758971e804e3ac419fe6632618f033030cc088f0f76cbaafee59"
+      }
+    },
+    "summaries": {
+      "012/analysis/main.json": "83b4f3a4ca22b95bb502fe3d7380d8230bdc09a1cea6b229ab681f9430c0ad94",
+      "013/analysis/reverse.json": "99c0118eb55190aaf440c7aab6181de112f4b8ad799c05e9382084ebb2712fca",
+      "013/analysis/future.json": "402f44c16416c973b9f2532c4ca35580d3a5eec1c720de72c4a71552dcecb7e8",
+      "014/analysis/main.json": "d79b7528e6398c3fcb26011a7effe980be3942f9f908c09144aa0afb9ee148d2",
+      "014/analysis/reverse.json": "44a6ff18559f474804d7fb87842af747522bbda60d8dbb2f34827fbccdc37ab0",
+      "014/analysis/future.json": "906280805fee927bce804068686df58497959fc46fa55d88c363817ca7c7032b",
+      "015/summary.json": "61f76c7785d9d8054c382fb967b6262066af91098d21e109b73be7e396f4be6d",
+      "016/analysis/h16.json": "eb45abd94cde8a59b2d34410b259a9bb5beead73d77c514457802f2d274302d6",
+      "016/analysis/h128.json": "e9cf99be6bf70b19563450fffd632e7f38d46c9316e824160844e069dcc6c9c8",
+      "016/analysis/h512.json": "0576978e8235d3c629a72899b1972f8eae65f9cd8dfca0c14e041b42390342f7",
+      "016/inspection/summary.json": "961867f76799085572bdd9f23e70290f94066c2c72578726126d4b78ea66f44a",
+      "017/summary.json": "27a5c12cfe2c480b6edb5e0d2ad00aad53bf2a5f77f8a1a9eab9f3fb9a658ce7",
+      "018/summary.json": "0b482b83a4e4a783a73186a5c79cb20f2d30ea5962e206aed620c578e3634bbd",
+      "018/reference.json": "1e956321ac4699e11a74cdb65545ba48de5bfc8fefd1b6a62d9bc4ce0c47e6ad",
+      "019/summary.json": "13ea596d94fb3b48b9f83b649159b914a162fe17149e4b978bc6c3195266c651",
+      "016/analysis/conditioning.json": "fa318093ca9866e668947485488e8707c20e36654dcda35464b98f94f88dd57c",
+      "020/summary.json": "d557fb04767f8178f583d1769fc8a19622ab7c2e5a8863953857c5396435a81e",
+      "012/analysis/main.csv": "2889ca5df62005f85fde464a3c4d9ac982ae07bbfed8646fc21b20dfbf78b54f",
+      "013/analysis/reverse.csv": "f9b37b27af6868bf45e60d63c929f4152da8205cd33322b94607c591884760d8"
+    }
+  },
+  "sha256": "5f51b3584d0c203fe91d39ff37c2336d7703f5a4acd6c80e1e9010c5a262c541"
+}

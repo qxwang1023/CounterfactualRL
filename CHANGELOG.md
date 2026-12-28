@@ -1,5 +1,12 @@
 # Changes
 
+## 021 · Local research candidate
+
+- Compare two uses of one paid C1 simulation at 576 positions across 64 training seeds. Keep the online actions and both crossed training streams distinct. The [study plan](docs/write-protocol.md) fixes the primary horizon, error definition, seed-level uncertainty and stopping rules.
+- Reconstruct the main four-cell table with a second implementation and integer success counts. Keep the two original budget comparisons and the historical B2T example separate. See [results and limitations](docs/write-results.md).
+- Add a bilingual [offline comparison](report/write.html) with case export and a link from the three-track player. The replay and acceptance formats remain at 020. The original ten training runs and their manifests are unchanged.
+- Include a [reproduction guide](docs/write-reproduction.md) for rebuilding one seed from scratch, resuming batches, comparing random couplings and inspecting repeated futures. The local archive keeps source, portable extracts and checksums. Raw observations stay in their numbered directories.
+
 ## 020 · v0.2.0
 
 - Jump to the last shared frame, the action's successor or the end. Three aligned strips show exactly where each trajectory first loses a feasible route. The decision evidence includes the recorded frame margins.

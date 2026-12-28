@@ -94,7 +94,34 @@ def diagnostic(data, zh):
             f"{last['p_before']:.2%} to {last['p_after']:.2%}.")
 
 
+def write_finding(data, zh):
+    """Both language editions use the same cluster estimates and event counts."""
+    plan = data["plan"]
+    h = plan["primary"]
+    g = data["groups"][str(h)]["all"]
+    n, count, tail = g["n"], g["events"], g["counts"]["large"]
+    d, f = (f"{g['mean'][k]*100:+.3f}".replace("-", "−") for k in ("D", "F"))
+    mean = g["mean"]["abs_E"]*100
+    lo, hi = (x*100 for x in g["ci95"]["abs_E"])
+    cutoff = plan["tail"]*100
+    if zh:
+        return (f"在 {n} 颗训练种子的 {count} 个位置上，续训 {h} 个真实步后，"
+                f"在线成功率差 M − R 平均为 {d} 个百分点，两种锁流差的平均值为 {f} 个百分点。"
+                f"逐位置取绝对偏差后再平均，结果为 **{mean:.3f} 个百分点**，"
+                f"95% 种子配对区间为 [{lo:.3f}, {hi:.3f}]。"
+                f"有 {tail}/{count} 个位置的偏差至少为 {cutoff:g} 个百分点。")
+    return (f"At {count} positions across {n} training seeds, after {h} more real steps, the online "
+            f"success difference M − R averaged {d} percentage points (pp). The two fixed-record "
+            f"contrasts averaged {f} pp. Taking the absolute gap at each position before averaging "
+            f"gave **{mean:.3f} pp** with a paired 95% seed interval of [{lo:.3f}, {hi:.3f}]. "
+            f"The gap reached {cutoff:g} pp at {tail}/{count} positions.")
+
+
 def verify(update: bool):
+    from lab.write_view import payload
+    from tools.check_write_tables import verify as check_write_tables
+    write_data = payload()
+    check_write_tables(write_data)
     study = read(ROOT/"report/summary.json")
     drift = read(ROOT/"report/drift.json")
     if drift["signature"] != study["signature"]:
@@ -103,6 +130,7 @@ def verify(update: bool):
         path = ROOT/filename
         contents = path.read_text(encoding="utf-8")
         for begin, end, body in (("<!-- headline:begin -->", "<!-- headline:end -->", headline(study, zh)),
+                                 ("<!-- write:begin -->", "<!-- write:end -->", write_finding(write_data, zh)),
                                  ("<!-- shift:begin -->", "<!-- shift:end -->", budget_shift(study, zh)),
                                  (BEGIN, END, block(study, zh)),
                                  ("<!-- audit:begin -->", "<!-- audit:end -->", diagnostic(drift, zh))):
@@ -116,7 +144,7 @@ def verify(update: bool):
             contents = front+begin+desired+end+back
         if update:
             atomic(path, contents)
-    print("readme tables and diagnostic", "updated" if update else "match summary.json and drift.json")
+    print("readme tables and diagnostics", "updated" if update else "match both studies and drift.json")
 
 
 if __name__ == "__main__":

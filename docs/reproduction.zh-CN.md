@@ -10,7 +10,7 @@
 |---|---|---|
 |快速体验|`python run.py demo`|生成手工页和短图样本|
 |验证纯源码|`python tools/verify.py --demo`|在临时目录中不带训练记录生成手工页和首页，核对动作、轨迹及可恢复绕路的报告跳转|
-|检查已保存的数据|`python tools/verify.py --python-only`|校验研究配置、单测、冒烟、断点、数据、表格和四页内容|
+|检查已保存的数据|`python tools/verify.py --python-only`|校验研究配置、单测、冒烟、断点、数据、表格和五页内容，含[一次更新四格对照](write-reproduction.md)|
 |加入交互检查|`python tools/verify.py`|另用 Node.js 核对 Python 与 JavaScript 的实现、控件、真实磁盘样本和模拟验收报告|
 |逐文件重建|`python tools/check_rebuild.py`|在临时目录重建 27 个报告文件，要求文件名与内容逐字节一致|
 |完整检查|`python tools/verify.py --full`|标准检查、独立重建，按页遍历 1,274 个案例与动作组合|

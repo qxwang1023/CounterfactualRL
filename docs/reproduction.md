@@ -10,7 +10,7 @@ Start in the project root. Use Python 3.14 and Node.js 24 for the complete check
 |---|---|---|
 |Start small|`python run.py demo`|Write a hand-authored page and an example trace.|
 |Test a source-only copy|`python tools/verify.py --demo`|Build two manual pages in a temporary folder without any saved runs. Test their controls, including navigation to the recoverable detour.|
-|Check saved data|`python tools/verify.py --python-only`|Check the study lock, unit tests, smoke run, recovery, data, tables and four pages.|
+|Check saved data|`python tools/verify.py --python-only`|Check the study lock, unit tests, smoke run, recovery, data, tables and five pages including the [four-cell comparison](write-reproduction.md).|
 |Check interactions too|`python tools/verify.py`|Also compare Python and JavaScript and test controls, on-disk traces and simulated reports using Node.js.|
 |Regenerate all outputs|`python tools/check_rebuild.py`|Regenerate the 27 report files in scratch space and compare names and every byte.|
 |Run everything|`python tools/verify.py --full`|Run the standard checks, rebuild and check all 1,274 combinations by page.|
