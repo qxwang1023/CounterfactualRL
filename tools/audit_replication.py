@@ -567,7 +567,59 @@ def check_supplements(panels, sel, sig, den):
     return dict(checked)
 
 
-def check_originals(grid, exact, signature, seeds, p, csv_hash):
+def first_columns(event, observation):
+    source = event["source"]
+    before = source["before"]
+    original, proposed = source["original"][1], source["proposed"][1]
+    q = [before[original], source["R"][original], before[proposed], source["M"][proposed]]
+    for side, action in (("before", None), ("M", proposed), ("R", original)):
+        table = source[side]
+        demand(table.keys() == before.keys() and
+               all(table[k] == v for k, v in before.items() if k != action), "unchanged Q entries")
+        best = max(table.values())
+        q.append(sorted(k for k, v in table.items() if v == best))
+    demand(q == observation["q"], "first Q columns")
+    step = event["first"]["action"]
+    decision = event["decision"]
+    demand((step is None) == (decision is None), "decision onset")
+    expected = None
+    if step is not None:
+        state = decision["state"]
+        demand(decision["h"] == step and decision["real"] == event["t"] + step and
+               decision["M"] != decision["R"], "decision clock")
+        expected = [*state[:2], state[-2], decision["M"], decision["R"]]
+    demand(expected == observation["decision"], "first decision columns")
+
+
+def check_csv_row(row, event, first):
+    """Check every displayed column independently of the writer and its file digest."""
+    h = int(row["h"])
+    y = [float(row[k]) for k in COLUMNS]
+    demand(y == event["y"][H.index(h)], "CSV probability")
+    a, b, c, d = y
+    online, lock_m, lock_r = a-d, a-c, b-d
+    fixed, error = ((a-c)+(b-d))/2, ((a-b)+(c-d))/2
+    metrics = dict(D=online, FM=lock_m, FR=lock_r, F=fixed, E=error, EM=c-d, ER=a-b,
+                   abs_EM=abs(c-d), abs_ER=abs(a-b), abs_E=abs(error))
+    fields = ["seed", "map", "t", "h", *COLUMNS, *metrics, "large", "screen",
+              "screen_M", "screen_R", *("first_"+k for k in first)]
+    demand(list(row) == fields, "CSV columns")
+    for key, value in metrics.items():
+        close(float(row[key]), value)
+    demand(row["large"] == str(int(abs(online-fixed) >= .05)), "CSV large-error flag")
+    for key, value in (("screen",fixed), ("screen_M",lock_m), ("screen_R",lock_r)):
+        if abs(online) < .01:
+            label = "neither" if abs(value) < .01 else "false_alarm"
+        elif abs(value) < .01:
+            label = "miss"
+        else:
+            label = "same" if (value > 0) == (online > 0) else "reversal"
+        demand(row[key] == label, "CSV screen category")
+    for key, t in zip(first, event["first"], strict=True):
+        demand(row["first_"+key] == ("" if t is None else str(t)), "CSV onset")
+
+
+def check_originals(grid, exact, signature, seeds, p, csv_hash, reference_units):
     """Additional local checks on uncompressed receipts, independent of extraction code."""
     keys = set()
     maps = raw_json(ROOT / "config/maps.json")
@@ -587,6 +639,7 @@ def check_originals(grid, exact, signature, seeds, p, csv_hash):
                other["science"] == hash_object([signature, other["task"], ref]), "reference science")
         demand(other["checksum"] == hash_object([other["science"], other["runtime"]]), "reference cost")
         demand(record["science"] == p["units"][f"main-{seed}-{name}"], "original map digest")
+        demand(other["science"] == reference_units[f"reference-{seed}-{name}"], "reference map digest")
         demand(ref["denominator"] == 600**maps[name]["limit"], "reference denominator")
         start, = [(row.index("S"), y) for y, row in enumerate(maps[name]["grid"]) if "S" in row]
         for t, e, audit in zip(TIMES, data["events"], ref["exact"], strict=True):
@@ -606,6 +659,7 @@ def check_originals(grid, exact, signature, seeds, p, csv_hash):
             ticket = [slot, source["inserted"], *source["original"][0][:-1],
                       source["original"][1], source["proposed"][1], reset]
             demand(ticket == grid[key]["ticket"], "ticket extraction")
+            first_columns(e, grid[key])
             for role, item in (("M", "proposed"), ("R", "original")):
                 _, action, reward, after = source[item]
                 boot = source["bootstrap"][role]
@@ -632,17 +686,15 @@ def check_originals(grid, exact, signature, seeds, p, csv_hash):
     path = ROOT / "runs/022/analysis/main.csv"
     demand(sha256(path.read_bytes()).hexdigest() == csv_hash, "CSV identity")
     with path.open(encoding="utf-8", newline="") as file:
-        for i, row in enumerate(csv.DictReader(file)):
+        reader = csv.DictReader(file)
+        demand(reader.fieldnames and len(set(reader.fieldnames)) == len(reader.fieldnames), "CSV header")
+        for i, row in enumerate(reader):
             if i % 512 == 0:
                 guard()
             s, m, t, h = int(row["seed"]), row["map"], int(row["t"]), int(row["h"])
+            demand((s,m,t,h) in keys, "unexpected or repeated CSV position")
             keys.remove((s, m, t, h))
-            y = [float(row[k]) for k in COLUMNS]
-            demand(y == grid[f"{m}/{s}/{t}"]["y"][H.index(h)], "CSV probability")
-            a, b, c, d = y
-            close(float(row["F"]), ((a-c)+(b-d))/2)
-            close(float(row["D"]), a-d)
-            close(float(row["abs_E"]), abs((a-b)+(c-d))/2)
+            check_csv_row(row, grid[f"{m}/{s}/{t}"], p["fields"]["first"])
     demand(not keys, "incomplete CSV grid")
     return dict(units=len(seeds)*3, csv_rows=len(seeds)*36)
 
@@ -684,7 +736,7 @@ def audit(*, full=True, local=False):
     result["future"] = compare_futures(future["events"],sel["future"],den,summary["future"])
     result["screening"] = summary["current"]["tables"]["128"]["overall"]["screening"]["F"]
     if local:
-        result["raw"] = check_originals(grid, exact, sig, seeds, main, summary["primary_csv"])
+        result["raw"] = check_originals(grid, exact, sig, seeds, main, summary["primary_csv"], ref["units"])
         roles = dict(anchor=anchor,future=future,dense=dense)
         result["raw"]["secondary"] = check_supplements(roles,sel,sig,den)
     return result
