@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from zipfile import ZipFile
 
+from lab.storage import canonical, digest, read
 from lab.world import ROOT
 from tools import bundle
 
@@ -32,6 +33,35 @@ class BundleTests(unittest.TestCase):
                 bundle.check_content("sample.md", value.encode())
             self.assertNotIn(value, str(err.exception))
         bundle.check_content("example.md", "A relative [link](docs/protocol.md) · 测试".encode())
+
+    def test_compressed_series_need_a_matching_integer_digest_and_a_clean_envelope(self):
+        name = "config/replication-dense.json"
+        key = "long/7310084/3000"
+        event = read(ROOT / name)["body"]["events"][key]
+
+        def sample(**extra):
+            body = dict(events={key: event}, **extra)
+            return (canonical(dict(body=body, sha256=digest(body)))+"\n").encode()
+
+        # An actual, reproducible collision of a mixed-case pattern in zlib output.
+        self.assertIsNotNone(bundle.PRIVATE.search(event["whole"].encode()))
+        bundle.check_content(name, sample())
+        with self.assertRaisesRegex(ValueError, "sample.md"):
+            bundle.check_content("sample.md", sample())
+        for value in ("AkIa"+"b"*16, "AKIA"+"A"*16, "ghp_"+"d"*35):
+            with self.assertRaisesRegex(ValueError, "replication-dense"):
+                bundle.check_content(name, sample(comment=value))
+        old = event["sha256"]
+        event["sha256"] = "0"*64
+        with self.assertRaises(ValueError):
+            bundle.check_content(name, sample())
+        event["sha256"] = old
+        event["whole"] += "AAAA"
+        with self.assertRaises(ValueError):
+            bundle.check_content(name, sample())
+        event["whole"] = "abc"+"AKIA"+"T"*16+"test"
+        with self.assertRaises(ValueError):
+            bundle.check_content(name, sample())
 
     def test_archives_have_fixed_metadata_and_sorted_entries(self):
         inputs = {"doc/notes.md": "试验\n".encode(), "README.md": b"read\n"}

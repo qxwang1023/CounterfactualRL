@@ -4,17 +4,19 @@ from __future__ import annotations
 import argparse
 import hashlib
 import io
+import json
 import os
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
 import sys
+import zlib
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from lab.storage import atomic
+from lab.storage import atomic, canonical, digest
 from tools.distribution import PAGES, public_names
 
 ROOT_BYTES = (str(ROOT).encode("utf-8"), ROOT.as_posix().encode("utf-8"))
@@ -50,8 +52,42 @@ PRIVATE = re.compile(
 )
 
 
+def verified_counts(name, data):
+    """Disambiguate mixed-case substrings of compressed integer series, never free text."""
+    if name not in {"config/replication-dense.json", "config/replication-illustrations.json"}:
+        return False
+    from tools.replication_engine import decode_path
+    try:
+        document = json.loads(data)
+        if (canonical(document)+"\n").encode("utf8") != data:
+            return False
+        body = document["body"]
+        if digest(body) != document["sha256"]:
+            return False
+        for key, row in body["events"].items():
+            value = row["whole"].encode("ascii")
+            matches = list(PRIVATE.finditer(value))
+            if not matches:
+                continue
+            for match in matches:
+                # An upper-case key ID, any other signal, or an isolated match still blocks.
+                if (not re.fullmatch(rb"(?i)AKIA[A-Z0-9]{16}", match[0])
+                        or match[0].isupper() or match.start() == 0 or match.end() == len(value)):
+                    return False
+            limit = {"short": 16, "medium": 20, "long": 25}[key.split("/")[0]]
+            counts = decode_path(value, 600**limit)
+            if digest(counts) != row["sha256"]:
+                return False
+            row["whole"] = row["sha256"]
+        # Inspect every remaining byte, including free text next to a verified series.
+        return not PRIVATE.search(canonical(document).encode("utf8"))
+    except (KeyError, TypeError, ValueError, AttributeError, zlib.error):
+        return False
+
+
 def check_content(name, data):
-    if b"\x00" in data or PRIVATE.search(data) or any(p in data for p in ROOT_BYTES):
+    if (b"\x00" in data or any(p in data for p in ROOT_BYTES)
+            or PRIVATE.search(data) and not verified_counts(name, data)):
         raise ValueError(f"Review {name} for binary data, private paths or credentials.")
     try:
         data.decode("utf-8")
