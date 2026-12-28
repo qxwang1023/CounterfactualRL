@@ -21,7 +21,7 @@ from lab.publication import check_references
 from lab.replay import restore
 from lab.runner import job_path, jobs, verify_record
 from lab.storage import read
-from lab import write_view
+from lab import replication_view, write_view
 from tests.test_publication import OfflineMarkup
 from tools.check_engine import payload
 from tools.distribution import FIGURES, PROFILES, REPORTS, check_group, public_names
@@ -55,14 +55,22 @@ def check_links(path, published=None):
 
 
 def local_navigation(markup, name):
-    """One optional user-activated link. Never permit an external resource."""
-    targets = {"index": ("writeLink", "write.html"), "write": ("home", "index.html")}
-    if name not in targets:
-        return not markup.external
-    key, expected = targets[name]
-    tag, attrs = markup.elements.get(key, ("", {}))
-    return (markup.external == [expected] and tag == "a" and attrs.get("href") == expected and
-            not any(k in attrs for k in ("download", "ping", "target")))
+    """Only the named, user-activated links to sibling documents are allowed."""
+    targets = {"index": [("writeLink", "write.html")], "write": [("home", "index.html")],
+               "replication": [("home", "index.html"), ("archive", "write.html")]}
+    if "replicationLink" in markup.elements:
+        targets["write"].append(("replicationLink", "replication.html"))
+    if "replicationStudy" in markup.elements:
+        targets["index"].append(("replicationStudy", "replication.html"))
+    wanted = targets.get(name, [])
+    if markup.external != [v for k, v in wanted]:
+        return False
+    for key, expected in wanted:
+        tag, attrs = markup.elements.get(key, ("", {}))
+        if (tag != "a" or attrs.get("href") != expected or
+                any(k in attrs for k in ("download", "ping", "target"))):
+            return False
+    return True
 
 
 def check_write_page():
@@ -81,10 +89,37 @@ def check_write_page():
     require(all(token not in text for token in ("@@", "fetch(", "@import ", "XMLHttpRequest",
             "WebSocket(", "localStorage", "import(", "indexedDB", "eval(", "new Worker(")),
             "write: network, dynamic evaluation or persistence")
-    require({"map", "seed", "time", "horizons", "language", "save", "matrix", "bills",
+    require({"replicationLink", "map", "seed", "time", "horizons", "language", "save", "matrix", "bills",
              "qTable", "divergence", "impact", "byMap", "atlas", "records"} <= set(markup.ids),
             "write: missing display controls")
     print(f"Four-cell display verified against {len(data['events'])} frozen records")
+
+
+def check_replication_page():
+    from lab.replication_plot import preview as comparison
+    data = replication_view.payload()
+    for zh, name in ((True,"replication.svg"), (False,"replication.en.svg")):
+        require((REPORT / name).read_bytes() == comparison(data,zh).encode("utf-8"),
+                "stale replication preview " + name)
+    html = (REPORT / replication_view.REPORT).read_bytes()
+    require(html == replication_view.page(data).encode("utf-8"), "stale replication reader")
+    text = html.decode("utf-8")
+    markup = OfflineMarkup()
+    markup.feed(text)
+    markup.close()
+    require(local_navigation(markup, "replication") and markup.scripts == 2, "timeline resource")
+    require(len(markup.ids) == len(set(markup.ids)) and set(markup.targets) <= set(markup.ids),
+            "replication: missing or duplicate target")
+    for directive in ("default-src", "connect-src", "base-uri", "form-action"):
+        require(markup.policy.get(directive) == ["'none'"], f"replication: unexpected {directive}")
+    require(all(token not in text for token in ("@@", "fetch(", "@import ", "XMLHttpRequest",
+            "WebSocket(", "localStorage", "import(", "indexedDB", "eval(", "new Worker(")),
+            "replication: network, dynamic evaluation or persistence")
+    require({"language", "fresh", "prior", "map", "time", "seed", "matrix", "effects",
+             "save", "csv", "export", "filter", "timeline", "scrub", "screening", "duration",
+             "groups", "spacing", "schedules", "recovery", "coupling", "trace",
+             "components", "showSevere", "replicationData"} <= set(markup.ids), "replication: missing controls")
+    print(f"Replication reader verified against {len(data['curves'])} complete trajectories")
 
 
 def check_page(name):
@@ -94,6 +129,8 @@ def check_page(name):
     markup.feed(html)
     markup.close()
     require(local_navigation(markup, name) and markup.scripts == 3, f"{name}: resource dependency")
+    if name == "index":
+        require("replicationStudy" in markup.ids, "index: missing timeline link")
     for directive in ("default-src", "connect-src", "base-uri", "form-action"):
         require(markup.policy.get(directive) == ["'none'"], f"{name}: unexpected {directive}")
     require(len(markup.ids) == len(set(markup.ids)) and set(markup.targets) <= set(markup.ids),
@@ -175,6 +212,7 @@ def check_distribution():
                 f"machine-specific path in {p.name}")
     print(f"{len(paths)} source files, {links} links, {len(plots)} SVGs")
     check_write_page()
+    check_replication_page()
     main = check_page("index")
     require(main.get("study") is not None and "learned-error" in {case["id"] for case in main["cases"]},
             "The distribution needs a complete study index. For a manual build run tools/verify.py --demo.")
@@ -196,7 +234,7 @@ def check_distribution():
     checkpoints = read(REPORT / "drift.json")["checkpoints"]
     require([c["trace"] for c in drift["cases"]] == [p["trace"] for p in checkpoints],
             "drift checkpoints")
-    print("5 offline documents, embedded scripts, all case exports and policy references OK")
+    print("6 offline documents, embedded scripts, all case exports and policy references OK")
     return main["study"]
 
 

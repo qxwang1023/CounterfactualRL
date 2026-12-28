@@ -8,9 +8,9 @@ from tools.milestone import ROOT, TOP_FILES, listed
 
 PROFILES = ("smoke", "validation", "depth", "order", "pooling", "tail", "shared",
             "study", "logged", "clockcheck")
-FIGURES = {key + ext for key in ("fork", "decision", "curves", "effects", "drift", "seeds")
+FIGURES = {key + ext for key in ("fork", "decision", "curves", "effects", "drift", "seeds", "replication")
            for ext in (".svg", ".en.svg")}
-PAGES = ("index.html", "manual.html", "branch.html", "drift.html", "write.html")
+PAGES = ("index.html", "manual.html", "branch.html", "drift.html", "write.html", "replication.html")
 REPORTS = set(PAGES) | FIGURES | {
     "audit.json", "demo.json", "drift.json", "failure.json", "intervention.json",
     "learned-error.json", "learned-win.json", "summary.json", "metrics.csv",

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>CounterfactualRL · 固定后续经验的误差</title>
+<style>@@STYLE@@</style>
+</head>
+<body>
+<a href="#case" class="skip" data-zh="跳到四格个例" data-en="Skip to the four-cell case">跳到四格个例</a>
+<header class="mast">
+  <div class="shell bar">
+    <a id="home" href="index.html">
+      <svg viewBox="0 0 36 36" width="30" height="30" aria-hidden="true">
+        <rect width="36" height="36" rx="9" fill="#14394a"/>
+        <path d="M7 18H14C21 18 18 8 25 8H28" stroke="#95e6cc" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <path d="M14 18C21 18 18 28 25 28H28" stroke="#ffb093" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <circle cx="14" cy="18" r="3" fill="white"/>
+      </svg>
+      CounterfactualRL
+    </a>
+    <nav aria-label="Sections">
+      <a href="#overview" data-zh="结果" data-en="Findings"></a>
+      <a href="#case" data-zh="四格与时间轴" data-en="Case explorer"></a>
+      <a href="#misses" data-zh="漏报" data-en="Misses"></a>
+      <a href="#spacing" data-zh="时距" data-en="Timing"></a>
+      <a href="#method" data-zh="方法" data-en="Method"></a>
+    </nav>
+    <button type="button" id="language" lang="en">English</button>
+  </div>
+</header>
+<main class="shell">
+  <noscript>此离线文件需要启用 JavaScript 才能查看数据。 This offline reader requires JavaScript.</noscript>
+  <p id="error" role="alert" hidden></p>
+  <section class="opening" id="overview" aria-labelledby="question" tabindex="-1">
+    <div class="topic">
+      <p class="kicker" data-zh="C1　/　一次已支付的模拟" data-en="C1　/　A PAID SIMULATION"></p>
+      <h1 id="question" data-zh="固定后续经验，估计会差多少？" data-en="How far off is a fixed training record?"></h1>
+      <p class="lede" data-zh="两边都已付费。M 写入模拟答案，R 丢弃答案并回放原经验。固定之后的训练记录，会怎样改变我们对这次写入的判断？" data-en="Both arms pay. M writes the simulator answer. R discards it and replays the original experience. What changes when we hold the subsequent training record fixed?"></p>
+      <div id="cohorts" role="group" aria-label="Training sample">
+        <button type="button" id="fresh" data-cohort="022"></button>
+        <button type="button" id="prior" data-cohort="021"></button>
+      </div>
+    </div>
+    <div class="headline" id="headline" aria-live="polite" aria-atomic="true"></div>
+  </section>
+  <div class="overview-rows">
+    <div id="intervals"></div>
+    <div id="distribution"></div>
+  </div>
+  <details id="estimates">
+    <summary data-zh="对照有符号误差和两种单流估计" data-en="Compare signed errors and each single-stream estimate"></summary>
+    <div id="signed"></div>
+  </details>
+  <section class="block" id="case" tabindex="-1" aria-labelledby="caseTitle">
+    <p class="kicker" data-zh="01　/　定位一个位置" data-en="01　/　ONE INTERVENTION"></p>
+    <div class="sectiontitle">
+      <h2 id="caseTitle" data-zh="把四个结果放在一起看" data-en="Compare four outcomes"></h2>
+      <div class="downloads">
+        <button type="button" id="save" data-zh="个例 JSON ↓" data-en="Case JSON ↓"></button>
+        <button type="button" id="csv" data-zh="轨迹 CSV ↓" data-en="Path CSV ↓"></button>
+      </div>
+    </div>
+    <p class="caption" data-zh="快捷按钮选取事后个例。换地图、种子或干预步即可查看任意位置。时距 h 从首笔写入后开始计数。" data-en="Shortcuts select illustrative cases after analysis. Choose any map, seed and intervention. Horizon h counts further real steps after the write."></p>
+    <div id="examples" class="chips"></div>
+    <p id="sharedExample" class="small" hidden></p>
+    <div class="toolbar">
+      <label><span data-zh="地图" data-en="Map"></span><select id="map"></select></label>
+      <label><span data-zh="训练种子" data-en="Training seed"></span><select id="seed"></select></label>
+      <label><span data-zh="干预步 t" data-en="Intervention t"></span><select id="time"></select></label>
+      <fieldset>
+        <legend data-zh="原四个检查点 h" data-en="Four original checks h"></legend>
+        <div id="horizons" class="segment"></div>
+      </fieldset>
+    </div>
+    <p id="selection" aria-live="polite" aria-atomic="true"></p>
+    <div class="reading">
+      <article class="matrixblock">
+        <h3 data-zh="从起点出发的成功概率" data-en="Success probability from the start"></h3>
+        <p class="caption" data-zh="行是首笔写入，列是后续经验来源。深色对角格为在线续训。" data-en="Rows give the first write, columns the later record. Dark diagonal cells use online training."></p>
+        <div id="matrix"></div>
+      </article>
+      <article class="calculations">
+        <h3 data-zh="一次写入带来的差异" data-en="Effect of a single write"></h3>
+        <p class="caption" data-zh="差异以百分点表示。D 和各个 F 为正时，M 的成功概率更高。E 为正时，锁流低估了 D。" data-en="Values in percentage points. Positive D and F estimates favor M. A positive E means F understates D."></p>
+        <div id="effects"></div>
+      </article>
+    </div>
+    <article class="plotblock">
+      <div class="plot-heading">
+        <h3 data-zh="误差随续训变化" data-en="Error over continued training"></h3>
+        <p id="scope"></p>
+      </div>
+      <p class="caption" id="pathNote"></p>
+      <div class="plotframe" id="timeline"></div>
+      <div class="sliderrow">
+        <button type="button" id="back" aria-label="Previous">−</button>
+        <label for="scrub" class="sr" data-zh="选择已记录的续训时距" data-en="Select an observed horizon"></label>
+        <input type="range" id="scrub" min="0" max="512" step="1" value="128">
+        <button type="button" id="forward" aria-label="Next">+</button>
+        <output id="h" for="scrub"></output>
+      </div>
+      <div id="timeActions" class="chips"></div>
+      <div id="duration"></div>
+    </article>
+    <details id="trace">
+      <summary data-zh="追溯模拟来源、首笔 Q 更新、费用和首次分歧" data-en="Inspect the query, first Q update, budget and divergence"></summary>
+      <div class="tracebody">
+        <div id="board"></div>
+        <div id="write"></div>
+        <div id="divergence"></div>
+      </div>
+      <div id="cost"></div>
+      <div id="components" hidden></div>
+      <div id="command"></div>
+    </details>
+  </section>
+  <section class="block" id="misses" tabindex="-1" aria-labelledby="missTitle">
+    <p class="kicker" data-zh="02　/　检查在线差异" data-en="02　/　SCREENING AT A FIXED TIME"></p>
+    <h2 id="missTitle" data-zh="锁住经验后，哪些差异消失了？" data-en="Which online effects disappear?"></h2>
+    <p class="intro" data-zh="同看第 128 步。在线差的绝对值达到 1 点而锁流差不到 1 点，记作漏报。反向要求两者都达到 1 点且方向相反。" data-en="At h = 128, a miss means the online effect reaches 1 point in magnitude while the fixed estimate does not. A reversal requires both to reach 1 point with opposite signs."></p>
+    <div id="screening"></div>
+    <button id="showSevere" type="button" aria-controls="catalog"></button>
+    <div id="groups"></div>
+    <details id="catalog">
+      <summary data-zh="按误差、漏报或反向查找记录" data-en="Find cases by error, miss or reversal"></summary>
+      <div class="filter">
+        <label><span data-zh="筛选第 128 步" data-en="Filter at h = 128"></span><select id="filter"></select></label>
+        <button type="button" id="export" data-zh="筛选结果 CSV ↓" data-en="Filtered CSV ↓"></button>
+      </div>
+      <div id="cases"></div>
+      <div id="pager">
+        <button type="button" id="previous" data-zh="上一页" data-en="Previous"></button>
+        <output id="range" aria-live="polite"></output>
+        <button type="button" id="next" data-zh="下一页" data-en="Next"></button>
+      </div>
+    </details>
+  </section>
+  <section class="block" id="spacing" tabindex="-1" aria-labelledby="timeTitle">
+    <p class="kicker" data-zh="03　/　仅限 022 的预选子集" data-en="03　/　PRESELECTED 022 SUBSET ONLY"></p>
+    <h2 id="timeTitle" data-zh="只看四次，错过了什么？" data-en="What slips between four checks?"></h2>
+    <p class="intro" data-zh="这里的漏检指整个窗口内 |D − F| 曾达到 5 点，但在第 0、16、128、512 步都不到 5 点。每个位置最多计一次。" data-en="A timing miss reaches |D − F| of at least 5 points somewhere in the window, yet stays below that line at steps 0, 16, 128 and 512. Count each intervention at most once."></p>
+    <div class="timegrid">
+      <div id="captured"></div>
+      <div id="frequency"></div>
+    </div>
+    <div id="hidden"></div>
+    <div class="downloads">
+      <button type="button" id="timingCSV" data-zh="022 预选时距表 CSV ↓" data-en="022 timing data CSV ↓"></button>
+    </div>
+    <p class="small" data-zh="每行对应一个预选位置，包含首次分歧、峰值、持续步数和四点检出情况。误差按概率差导出，乘以 100 即为百分点。空白表示窗口内没有观察到该时刻。" data-en="One row per preselected intervention with first divergence, peaks, duration and capture. Multiply exported probability gaps by 100 for percentage points. Blank times mean the event was not observed in the window."></p>
+    <details>
+      <summary data-zh="比较等距、随机与更频繁的检查" data-en="Compare evenly spaced, random and more frequent checks"></summary>
+      <div id="schedules"></div>
+    </details>
+    <details>
+      <summary data-zh="追踪行动分歧、状态重合和大误差回落" data-en="Follow action splits, state returns and the end of large errors"></summary>
+      <div id="recovery"></div>
+    </details>
+  </section>
+  <section class="block" id="method" tabindex="-1" aria-labelledby="methodTitle">
+    <p class="kicker" data-zh="04　/　估计边界" data-en="04　/　INTERPRETATION"></p>
+    <h2 id="methodTitle" data-zh="怎样读这些数？" data-en="How to read these estimates"></h2>
+    <div id="coupling"></div>
+    <div class="notes">
+      <article>
+        <h3 data-zh="独立单位是训练种子" data-en="The training seed is the unit"></h3>
+        <p data-zh="在每个位置取绝对值，先平均同一种子的九个位置，再等权平均各颗种子。95% 区间来自整颗种子配对重采样 20,000 次。只有新样本第 128 步的平均绝对误差与 1 点线作预定比较。" data-en="Take absolute values at each intervention, average the nine positions of each seed, then average seeds equally. The 95% intervals resample whole paired seeds 20,000 times. Only mean absolute error at h = 128 in the new cohort is judged against 1 point."></p>
+      </article>
+      <article>
+        <h3 data-zh="冻结评估与训练分开" data-en="Evaluation freezes the learner"></h3>
+        <p data-zh="在三张固定的 keys/1 地图上运行 C1。冻结评估从地图起点出发，探索率为 0.02。前向概率与反向递推相互核对。M 和 R 在交叉回放中各自重算目标，调用和写入次数相等。" data-en="C1 runs on three fixed keys/1 maps. Evaluation starts at the map entrance with exploration 0.02. Forward probability and backward recursion cross-check each other. Each crossed replay recomputes its own learning targets. Charges and write counts match."></p>
+      </article>
+      <article>
+        <h3 data-zh="只研究已付费答案的使用" data-en="Only the use of a paid answer"></h3>
+        <p data-zh="这些数字不能判定购买一次模拟是否划算，也不能推广到新地图。图上的个例经过事后选择。重复未来、时距和位置均不增加独立训练种子数。" data-en="These estimates cannot price a new simulation or generalize to new maps. Illustrations were selected after analysis. Repeated futures, horizons and interventions add no independent training seeds."></p>
+      </article>
+    </div>
+    <details>
+      <summary data-zh="在源码副本中独立核算" data-en="Independently check the evidence in a source copy"></summary>
+      <div id="provenance"></div>
+    </details>
+  </section>
+</main>
+<footer class="shell">
+  <span data-zh="本文件包含全部图表数据，可断网阅读。" data-en="This file contains all its chart data and works offline."></span>
+  <a id="archive" href="write.html" data-zh="021 原报告与重抽实验 ↗" data-en="021 report and repeated futures ↗"></a>
+</footer>
+<script type="application/json" id="replicationData">@@DATA@@</script>
+<script>@@CODE@@</script>
+</body>
+</html>

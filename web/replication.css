@@ -1,0 +1,374 @@
+:root {
+  --ink:#163749; --muted:#496573; --weak:#647887; --paper:#f9faf7; --teal:#08695f;
+  --wash:#e6f3ee; --edge:#cedbd8; --red:#a74025; --navy:#103547;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,"Liberation Mono",monospace;
+  --serif:Georgia,"Songti SC","Noto Serif CJK SC","SimSun",serif;
+  font-family:Inter,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  color:var(--ink); background:var(--paper); font-size:16px; line-height:1.6;
+  font-variant-numeric:tabular-nums; text-rendering:optimizeLegibility;
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,h4,p,dl,dd,fieldset,legend {margin:0; padding:0}
+body {min-width:0}
+h1,h2 {line-height:1.19; text-wrap:balance; letter-spacing:-.033em}
+h1 {font-size:clamp(2.25rem,4.1vw,3.6rem); max-width:12em; font-weight:730}
+h2 {font-size:clamp(1.75rem,3.2vw,2.55rem); font-weight:690}
+h3 {font-size:1.13rem; line-height:1.42; font-weight:680}
+:lang(en) h1,:lang(en) h2 {font-family:var(--serif); font-weight:600; letter-spacing:-.04em}
+:lang(en) h1 {max-width:13em; line-height:1.05; font-size:clamp(2.35rem,4.75vw,4rem)}
+strong,b,th,dt {font-weight:650}
+a {color:var(--teal); text-decoration-thickness:1px; text-underline-offset:4px}
+a:hover {color:var(--red)}
+p {text-wrap:pretty}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible {
+  outline:3px solid #385acc; outline-offset:3px; z-index:2;
+}
+[tabindex="-1"]:focus {outline:none}
+button,select,input {font:inherit; font-variant-numeric:inherit; color:inherit}
+button,select {border:1px solid #a8bfbe; border-radius:7px; min-height:42px; min-width:0; background:white;
+  line-height:1.27; padding:.55rem .88rem; font-size:.92rem; cursor:pointer; font-weight:590}
+button:hover:not(:disabled),select:hover {border-color:var(--teal); color:var(--teal); background:#f1faf6}
+button:disabled {opacity:.45; cursor:default}
+button[aria-pressed="true"],button[aria-pressed="true"]:hover {background:var(--navy); color:white; border-color:var(--navy)}
+[hidden] {display:none!important}
+.shell {width:min(1120px,91%); margin-inline:auto}
+.skip,.sr {position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0}
+.skip:focus {clip-path:none; top:10px; left:10px; height:auto; width:auto; background:white; z-index:5; padding:.6rem}
+.mast {border-bottom:1px solid var(--edge); background:#fff}
+.bar,#home,nav,.sectiontitle,.downloads,.toolbar,.sliderrow,.plot-heading,.chips,.filter,#pager,footer {display:flex; align-items:center}
+.bar {min-height:70px; gap:2.1rem}
+#home {gap:.65rem; text-decoration:none; color:var(--navy); font-weight:710; font-size:1.08rem; letter-spacing:-.02em}
+nav {margin-left:auto; gap:clamp(.85rem,2.5vw,2.15rem); font-size:.92rem}
+nav a {text-decoration:none; color:var(--muted); font-weight:600}
+#language {min-height:36px; padding:.38rem .8rem; font-size:.87rem}
+#error {padding:.65rem 1rem; background:#ffe0d3; color:var(--red); margin-top:1.25rem}
+.opening,.overview-rows,.reading,.tracebody,.timegrid,.notes {display:grid; align-items:start}
+.opening,.overview-rows,.reading {grid-template-columns:1.16fr 1fr; gap:clamp(1.25rem,5.5vw,5.3rem)}
+.opening {align-items:center; padding:clamp(2rem,5vw,4rem) 0 clamp(1.9rem,4vw,3.35rem)}
+.opening>*,.overview-rows>*,.reading>*,.tracebody>*,.timegrid>*,.notes>* {min-width:0}
+.kicker,.overline {color:var(--teal); font-size:.79rem; font-weight:700; letter-spacing:.095em; margin-bottom:.78rem}
+.lede,.intro {font-size:1.05rem; color:var(--muted); line-height:1.8; max-width:52rem; margin-top:1.15rem}
+#cohorts,.segment {display:inline-flex}
+#cohorts {margin-top:1.65rem; padding:4px; background:#e4ece9; border-radius:11px; gap:4px}
+#cohorts button {background:transparent; border:1px solid transparent; min-height:40px; color:#344f5b}
+#cohorts [aria-pressed="true"] {background:white; color:var(--teal); border-color:#b2cec9; box-shadow:0 1px 3px #123c3510}
+#cohorts [aria-pressed="false"]:hover {background:#f2faf6}
+.headline {position:relative; overflow:hidden; border-radius:21px; padding:clamp(1.4rem,3.3vw,2.8rem);
+  color:white; background:var(--navy)}
+.headline::before {content:""; position:absolute; inset:0; pointer-events:none; background:
+  repeating-linear-gradient(105deg,transparent 0 15px,#a8dcd833 15px 16px);
+  mask-image:linear-gradient(225deg,#000 0%,transparent 35%)}
+.overline {color:#abdfd2; font-size:.88rem; letter-spacing:.05em}
+.value,.capture {font-family:var(--serif); line-height:1.12; font-size:clamp(3.5rem,6.8vw,5.9rem);
+  letter-spacing:-.045em; margin:1rem 0 .6rem}
+.value span,.capture small {font:.31em/1.4 "Segoe UI","Microsoft Yahei",sans-serif; letter-spacing:0}
+.bounds {font-size:1rem; font-weight:510}
+.headline .bounds {color:#d0e8eb}
+.conclusion {border-top:1px solid #86aaa88a; margin-top:1.2rem; padding-top:1rem; color:white}
+.overview-rows {border-top:1px solid var(--edge); padding:2rem 0}
+.caption,.small,#selection,footer {font-size:.925rem; color:var(--muted); line-height:1.65}
+.caption,.small {margin-top:.5rem}
+.metrics {display:flex; align-items:stretch; flex-wrap:wrap; row-gap:1.1rem; margin:1.2rem 0}
+.metric {flex:1; display:flex; flex-direction:column; min-width:0; line-height:1.36; border-left:2px solid #c0d6d0; padding:0 .9rem}
+.metric:first-child {padding-left:0; border:0}
+.metric:last-child {padding-right:0}
+.metric strong {font-size:1.45rem; letter-spacing:-.04em; font-weight:620}
+.metric span {margin-top:.37rem; font-size:.87rem; color:var(--muted)}
+.forest {margin-top:1.3rem}
+.forest-row {display:grid; grid-template-columns:2.2rem minmax(60px,1fr) auto; align-items:center; gap:.83rem; color:var(--muted); min-height:48px}
+.forest-row.selected {color:var(--teal); font-weight:700}
+.forest-row>span {font-family:var(--mono); font-size:.92rem}
+.estimate {width:11.7rem; text-align:right; white-space:nowrap}
+.estimate small {font-size:.85rem}
+.track {position:relative; height:1px; background:#ceded9}
+.line,.segmentbar,.dot {position:absolute; display:block}
+.line {border-left:1px dashed var(--red); height:46px; top:-23px}
+.segmentbar {background:currentColor; height:3px; transform:translateY(-1px)}
+.dot {width:12px; height:12px; border:2px solid white; border-radius:50%; background:currentColor; transform:translate(-50%,-50%)}
+.selected .dot {width:15px; height:15px}
+.axis {min-height:34px}
+.axis .track {background:transparent}
+.axis .track span {position:absolute; transform:translate(-50%,-50%); font-size:.81rem}
+.axis .track span:nth-child(2) {color:var(--red); font-weight:650}
+.axis .track span:last-child {left:100%}
+.axis>span:last-child {width:11.7rem; font-size:.81rem; text-align:right}
+details {border:1px solid var(--edge); background:white; border-radius:12px; padding:0 1.25rem; margin:1rem 0}
+details[open] {padding-bottom:1.5rem}
+summary {cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:.6rem;
+  font-size:.99rem; line-height:1.5; font-weight:620; list-style:none; padding:1rem 0}
+summary::-webkit-details-marker {display:none}
+summary::after {content:"+"; color:var(--teal); font-size:1.35rem; font-weight:400; line-height:1; flex-shrink:0}
+details[open]>summary::after {content:"−"}
+summary:hover {color:var(--teal)}
+.block {margin-top:clamp(3.4rem,6vw,5rem); padding-top:2rem; border-top:2px solid var(--ink); scroll-margin-top:1rem}
+#overview {scroll-margin-top:.8rem}
+.sectiontitle,.plot-heading,footer {justify-content:space-between; flex-wrap:wrap; gap:1rem}
+.downloads,.chips,.filter,#pager {gap:.55rem; flex-wrap:wrap}
+.downloads button,.chips button {font-size:.875rem; padding:.52rem .75rem; min-height:38px}
+.downloads button {color:var(--teal); background:none; border-color:var(--edge)}
+.chips {margin-top:1.22rem}
+.chips:empty {margin:0}
+.chips button {border-radius:30px}
+#examples button[aria-pressed="true"] {background:var(--wash); color:var(--teal); border-color:var(--teal)}
+.toolbar {gap:1.25rem; flex-wrap:wrap; align-items:flex-end; background:#eaf0ee; padding:1.15rem; border-radius:14px; margin:1.15rem 0 .65rem}
+.toolbar label {flex:1; min-width:130px}
+.toolbar label span,legend,.filter span {display:block; color:var(--muted); font-weight:600; font-size:.86rem; margin-bottom:.35rem}
+.toolbar select {display:block; width:100%}
+fieldset {border:0; min-width:0; max-width:100%}
+.segment button {min-width:3.8rem; border-radius:0}
+.segment button:first-child {border-radius:7px 0 0 7px}
+.segment button:last-child {border-radius:0 7px 7px 0}
+.segment button+button {margin-left:-1px}
+#selection {font-weight:600; margin:1rem 0; color:var(--teal)}
+.reading {gap:clamp(1.65rem,4.5vw,4.2rem); background:white; border:1px solid var(--edge);
+  padding:clamp(1.1rem,2.5vw,2rem); border-radius:14px 14px 0 0}
+table {border-spacing:0; border-collapse:collapse; width:100%; margin:.8rem 0; font-size:.96rem}
+th,td {text-align:right; padding:.68rem .55rem; vertical-align:middle; border-bottom:1px solid var(--edge)}
+th {font-weight:600; text-align:left}
+thead th {color:var(--muted); background:#f0f4f2; text-align:right; font-size:.88rem}
+thead th:first-child {text-align:left}
+#matrix table {border-collapse:separate; border-spacing:.4rem; margin:1.3rem 0 0}
+#matrix th {border:0; padding:.2rem; background:transparent; font-size:.89rem; text-align:center}
+#matrix th:first-child {text-align:left; width:22%}
+#matrix td {padding:1rem .4rem; background:#edf6f1; border:0; border-radius:10px; width:39%; text-align:center}
+#matrix td.online {background:var(--navy); color:white}
+#matrix td span {display:block; font:620 .85rem/1.5 var(--mono); color:var(--teal)}
+#matrix td.online span {color:#a7e0cf}
+#matrix td strong {font-size:clamp(1.35rem,2.05vw,1.76rem); font-weight:620; letter-spacing:-.035em}
+dl div {display:flex; align-items:center; justify-content:space-between; gap:.5rem; padding:.54rem 0; border-bottom:1px solid var(--edge)}
+#effects dl {margin-top:1rem}
+#effects dl div {display:grid; grid-template-columns:1.16fr 1fr .7fr}
+#effects dt {font-size:.94rem; font-weight:550}
+#effects dt b {display:inline-block; min-width:1.65rem}
+#effects dd:first-of-type {color:var(--muted); font-size:.88rem}
+#effects dd:last-of-type {text-align:right; font-family:var(--mono)}
+#effects dl div:last-child {font-weight:650; color:var(--teal); border-color:transparent}
+.verdict {margin-top:.42rem; background:var(--wash); border-radius:6px; text-align:center; padding:.45rem; color:var(--teal); font-size:.92rem; font-weight:630}
+.verdict.large {background:#ffede5; color:#8a331e}
+.plotblock {padding:1.5rem clamp(1.1rem,2.5vw,2rem); border:1px solid var(--edge); border-top:0; background:#fff; border-radius:0 0 14px 14px}
+#scope {font-size:.875rem; color:var(--teal); font-weight:630}
+.plotframe {margin-top:1rem; position:relative; cursor:crosshair}
+svg {display:block; max-width:100%; overflow:visible}
+.plotframe svg,#frequency svg {width:100%}
+svg text {font:12px var(--mono); fill:var(--muted)}
+svg .gridline {stroke:var(--edge)}
+svg .checkpoint {stroke:#7e989c; stroke-dasharray:2 4}
+svg .zero {stroke:#738990}
+svg .threshold {stroke:var(--red); stroke-dasharray:5 4}
+svg .shade {fill:#f5d6bf; fill-opacity:.38}
+svg .series {stroke:var(--teal); stroke-width:2; fill:none; stroke-linejoin:round}
+svg .observed {stroke:#fff; stroke-width:1.5; fill:var(--navy)}
+svg .cursor {stroke:var(--red); stroke-width:1.5}
+svg .now {stroke:white; stroke-width:2; fill:var(--red)}
+.sliderrow {gap:1rem; margin:.4rem 0}
+.sliderrow button {font-size:1.15rem; padding:.3rem; width:42px; flex-shrink:0}
+.sliderrow output {min-width:4.5rem; text-align:right; font-family:var(--mono); font-weight:630}
+input[type=range] {display:block; flex:1; min-width:0; margin:0; min-height:42px; cursor:pointer; accent-color:var(--teal)}
+#duration {margin-top:1.3rem; border-top:1px solid var(--edge); padding-top:.25rem}
+#duration .chips {margin-top:.6rem; gap:.4rem}
+#duration button {border-radius:6px; font: .86rem var(--mono); min-height:36px}
+.tracebody {grid-template-columns:minmax(150px,.8fr) 1.65fr 1.35fr; gap:clamp(1rem,3vw,2.6rem); margin:1rem 0}
+#board svg {width:166px; margin:1rem 0}
+#board .floor {fill:#ebf3ef}
+#board .wall {fill:#baccce}
+#board .mark {fill:#f7dcbe}
+#board .ring {fill:none; stroke:var(--red); stroke-width:2}
+#board .decision {stroke:var(--teal); stroke-width:3}
+#board text {font-weight:bold; fill:var(--navy)}
+#divergence dl {margin-top:.75rem}
+#divergence dl div {padding:.16rem 0; font-size:.875rem}
+#divergence dd {font-family:var(--mono)}
+#write td,#write th {padding:.34rem; font-size:.875rem}
+code {display:block; font:.9rem/1.6 var(--mono); padding:.8rem; border-radius:7px; background:#edf3f1;
+  overflow-wrap:anywhere; margin:.65rem 0 0}
+#screening,#groups,#coupling,.notes {margin-top:1.7rem}
+#screening {margin-bottom:.85rem}
+#showSevere {padding:.62rem .95rem}
+#components {margin:1rem 0; padding:1rem; border-left:3px solid var(--teal); background:var(--wash)}
+#components .metrics {margin:.85rem 0}
+#components .metric strong {font-size:1.08rem}
+#components .metric {overflow-wrap:anywhere}
+#groups {margin-bottom:1.6rem}
+#screening td,.limits td,.case-list td {font-family:var(--mono)}
+.limits {max-width:52rem; margin-inline:auto}
+.limits td:last-child {white-space:nowrap}
+.limits tbody tr:last-child {background:#eaf6f0}
+.groups {table-layout:fixed}
+.groups td,.groups th {text-align:center; padding:.28rem; border:0}
+.groups th:first-child {width:15%; text-align:left}
+.groups td button {width:100%; padding:.8rem .4rem; border:1px solid #dde6e0; background:linear-gradient(to right,#70bcaa var(--amount),#e9f1ed var(--amount)) no-repeat bottom/100% 4px,white; font-size:1.05rem}
+.groups td button:hover {background-color:var(--wash)}
+.groups small,.case-list small {display:block; color:var(--muted); font-size:.82rem; margin-top:.2rem; font-weight:500}
+.filter {align-items:flex-end; margin:.5rem 0}
+.filter select {width:min(100%,25rem)}
+.filter label {min-width:0}
+.case-list button {text-align:left; padding:.2rem 0; min-height:42px; font-size:.95rem; border:0; color:var(--teal); text-decoration:underline; text-underline-offset:3px}
+.case-list th {padding:.4rem}
+#pager {justify-content:center; margin-top:1.4rem}
+#range {margin-inline:.4rem; font-size:.92rem}
+.timegrid {grid-template-columns:.9fr 1.1fr; gap:clamp(1.2rem,4vw,3.4rem); margin:1.75rem 0; padding:clamp(1rem,2.5vw,1.75rem); background:white; border:1px solid var(--edge); border-radius:14px}
+.capture {font-size:clamp(2.7rem,5.8vw,4.5rem); color:var(--teal)}
+.capture small {color:var(--muted)}
+#frequency svg {margin-top:.9rem}
+.open {margin:.75rem 0; background:var(--navy); color:white; border-color:var(--navy); padding:.8rem 1.15rem}
+#hidden {margin-bottom:1.55rem}
+#coupling {padding:clamp(1rem,2.6vw,2rem); background:white; border-left:4px solid var(--teal)}
+#coupling p {margin-top:.8rem; color:var(--muted)}
+#coupling table {margin:1.2rem 0}
+.notes {grid-template-columns:repeat(3,1fr); gap:2rem; padding:.7rem 0}
+.notes p {margin-top:.65rem; color:var(--muted); line-height:1.8}
+#provenance code {margin:.7rem 0 1rem}
+footer {border-top:1px solid var(--edge); margin-top:3rem; padding:2rem 0 4rem}
+@media (max-width:1030px) {
+  .opening,.overview-rows {grid-template-columns:1.08fr 1fr; gap:2.1rem}
+  .estimate,.axis>span:last-child {width:7.55rem}
+  .estimate small {display:block}
+  .forest-row {gap:.55rem}
+  .reading {grid-template-columns:1fr 1fr; gap:1.7rem}
+  .toolbar {gap:.85rem}
+  #effects dl div {grid-template-columns:1fr .85fr auto}
+  #effects dt b {min-width:1.3rem}
+  #effects dd:first-of-type {font-size:.8rem}
+  #effects dt {font-size:.875rem}
+  #effects dd:last-of-type {font-size:.92rem}
+  .tracebody {grid-template-columns:1fr 2fr}
+  #divergence {grid-column:1/-1}
+  #divergence dl {display:grid; grid-template-columns:1fr 1fr; gap:0 2rem}
+  .notes {gap:1.15rem}
+}
+@media (max-width:870px) {
+  .shell {width:min(93%,730px)}
+  .bar {flex-wrap:wrap; gap:.8rem; padding:.9rem 0 .65rem}
+  nav {order:3; justify-content:space-between; width:100%; padding-top:.6rem; border-top:1px solid #e9efed}
+  #language {margin-left:auto}
+  .opening {grid-template-columns:1fr 1fr; gap:1.3rem}
+  .headline {padding:1.45rem}
+  .lede {font-size:.97rem}
+  h1 {font-size:2rem}
+  #cohorts button {padding:.5rem; font-size:.85rem}
+  .overview-rows {grid-template-columns:1fr; gap:1.6rem; padding:1.5rem 0 .7rem}
+  .estimate,.axis>span:last-child {width:11.7rem}
+  .estimate small {display:inline}
+  #distribution {border-top:1px solid var(--edge); padding-top:1.45rem}
+  .reading {grid-template-columns:1fr; gap:1.6rem}
+  #matrix td strong {font-size:1.52rem}
+  #effects dt,#effects dd:first-of-type {font-size:.97rem}
+  #effects dt b {min-width:1.7rem}
+  .toolbar {display:grid; grid-template-columns:repeat(3,minmax(0,1fr))}
+  .toolbar label {min-width:0}
+  .toolbar fieldset {grid-column:1/-1}
+  .segment {display:flex}
+  .segment button {flex:1; min-width:0}
+  .notes {grid-template-columns:1fr; gap:1.45rem}
+  .timegrid {grid-template-columns:1fr; padding:1.3rem}
+  .capture {font-size:3.6rem}
+  .tracebody {gap:1.5rem 1rem}
+}
+@media (max-width:665px) {
+  .shell {width:calc(100% - 2rem)}
+  .opening {grid-template-columns:1fr; gap:1.5rem}
+  .kicker {margin-bottom:.62rem}
+  h1 {font-size:clamp(1.9rem,8.4vw,2.6rem)}
+  h2 {font-size:clamp(1.5rem,6.2vw,2rem)}
+  #cohorts {margin-top:1.1rem}
+  #cohorts button {font-size:.91rem; padding:.4rem .8rem}
+  .intro {font-size:1rem}
+  .headline {border-radius:15px}
+  .value {margin:.6rem 0; font-size:3.6rem}
+  .conclusion {margin-top:.95rem; padding-top:.85rem}
+  .estimate,.axis>span:last-child {width:7.5rem}
+  .estimate small {display:block}
+  .forest-row {min-height:50px}
+  .axis {min-height:35px}
+  nav {font-size:.84rem; gap:.4rem}
+  .block {margin-top:3rem; padding-top:1.45rem}
+  .sectiontitle {align-items:start; gap:.8rem}
+  .downloads button,.chips button {padding:.5rem .65rem}
+  details {padding:0 .86rem}
+  .toolbar {padding:.85rem; gap:.6rem; grid-template-columns:.93fr 1.35fr 1fr}
+  .toolbar select {font-size:.88rem; padding:.43rem .25rem}
+  .reading,.plotblock {padding:1rem}
+  .plot-heading {gap:.35rem}
+  .sliderrow {gap:.6rem}
+  .sliderrow output {font-size:.89rem; min-width:3.8rem}
+  .tracebody {grid-template-columns:1fr}
+  #divergence dl {display:block}
+  #duration .metric,#hidden .metric,#recovery .metric {min-width:50%}
+  .metric:nth-child(odd) {border:0; padding:0 .6rem 0 0}
+  .metric strong {font-size:1.33rem}
+  .groups td,.groups th {padding:.13rem}
+  .groups td button {font-size:.93rem; padding:.75rem .1rem}
+  .groups small {font-size:.73rem}
+  .groups th:first-child {width:12%}
+  .groups th {overflow-wrap:anywhere}
+  .caption,.small,#selection,footer {font-size:.88rem}
+  table,thead th {font-size:.84rem}
+  th,td {padding:.55rem .28rem}
+  #screening td,.limits td,.case-list td {font-family:inherit; font-weight:500}
+  .limits td:last-child {white-space:normal}
+  .case-list button {font-size:.86rem}
+  .screen th:first-child {width:35%}
+  #matrix td strong {font-size:clamp(1rem,4.4vw,1.36rem)}
+  #matrix th {font-size:.82rem}
+  #matrix td {padding:.7rem .2rem}
+  #effects dt,#effects dd:first-of-type {font-size:.84rem}
+  #effects dt b {min-width:1.2rem}
+  #effects dd {font-size:.85rem}
+  .timegrid {padding:1rem}
+  .capture {font-size:3.3rem}
+  .open {padding:.65rem .8rem}
+  .bar {gap:.7rem .35rem}
+  #home {font-size:1rem; gap:.5rem}
+  #language {padding:.38rem .62rem}
+  #pager button {padding:.5rem .68rem}
+}
+@media (max-width:390px) {
+  .shell {width:calc(100% - 1.5rem)}
+  #home {font-size:.91rem; gap:.38rem}
+  #home svg {width:26px; height:26px}
+  #language,nav {font-size:.77rem}
+  nav {gap:.25rem}
+  .headline {padding:1.18rem}
+  .forest-row {grid-template-columns:1.85rem minmax(50px,1fr) auto; gap:.5rem}
+  .estimate,.axis>span:last-child {width:6.6rem}
+  .forest-row>span {font-size:.82rem}
+  .estimate small {font-size:.77rem}
+  #cohorts button {font-size:.845rem; padding:.45rem .52rem}
+  details {padding:0 .65rem}
+  summary {font-size:.92rem}
+  .toolbar {padding:.65rem; gap:.44rem}
+  .toolbar label span {font-size:.78rem}
+  .toolbar select {font-size:.82rem; padding-inline:.12rem}
+  .toolbar fieldset {margin-top:.45rem}
+  .reading,.plotblock {padding:.76rem}
+  #matrix td {padding:.65rem .1rem}
+  #matrix th {font-size:.75rem}
+  #matrix td strong {font-size:.98rem}
+  #effects dd:last-of-type {font-size:.83rem}
+  #effects dt,#effects dd:first-of-type {font-size:.78rem}
+  #effects dt b {min-width:.95rem}
+  .metric strong {font-size:1.18rem}
+  .metric span {font-size:.8rem}
+  table,thead th,#write td,#write th,.case-list button {font-size:.77rem}
+  th,td {padding:.48rem .17rem}
+  .groups td button {font-size:.82rem; padding:.6rem 0}
+  .groups small {font-size:.68rem; line-height:1.4}
+  .case-list th {padding:.22rem 0}
+  .capture {font-size:3rem}
+  .sliderrow {gap:.4rem}
+  #range,#pager button {font-size:.81rem}
+  #pager {gap:.3rem}
+}
+@media (forced-colors:active) {
+  button[aria-pressed="true"] {outline:2px solid Highlight; outline-offset:-3px}
+  svg .series,svg .zero,.gridline {stroke:CanvasText}
+  svg .threshold,svg .now,svg .observed {stroke:Highlight}
+}
+@media print {
+  .shell {width:100%}
+  .mast,.downloads,.chips,.sliderrow,#catalog,footer,.toolbar,#cohorts {display:none}
+  .headline {background:white; color:var(--ink); border:1px solid var(--edge)}
+  .headline p,.overline,#matrix td.online,#matrix td.online span {color:var(--ink); background:white}
+  .opening,.reading,.timegrid {break-inside:avoid}
+  .block {margin-top:1.5rem}
+}

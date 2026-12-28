@@ -242,14 +242,17 @@ def save_table(path: Path, rows):
 
 
 def build(root: Path = ROOT, *, target: Path | None = None):
-    from . import write_view
+    from . import replication_view, write_view
     if target is None:
         target = root / "report"
     has_write = (root / "config" / write_view.DISPLAY).is_file()
+    has_replication = (root / "config" / replication_view.SUMMARY).is_file()
     folder = locate("study", root)
     if folder is None:
         if has_write and not (target / "write.html").exists():
             write_view.build(root, target=target)
+        if has_replication and not (target / replication_view.REPORT).exists():
+            replication_view.build(root, target=target)
         index = target / "index.html"
         if index.exists():
             print("No complete locked study. Kept the existing index.html without rebuilding it.")
@@ -290,6 +293,9 @@ def build(root: Path = ROOT, *, target: Path | None = None):
     atomic(target / "branch.html", page(single))
     if has_write:
         write_view.build(root, target=target)
-    atomic(target / "index.html", page(payload, write_link=has_write))
+    if has_replication:
+        replication_view.build(root, target=target)
+    link = replication_view.entry_link() if has_replication else ""
+    atomic(target / "index.html", page(payload, panel=link, write_link=has_write))
     print(f"runs/{folder.name} -> {target.name}/index.html | {len(study['observations'])} curves | "
           f"{len(payload['cases'])} cases | checks={len(study['checks'])}")

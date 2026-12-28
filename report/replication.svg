@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 328" role="img" aria-labelledby="title desc">
+<title id="title">固定后续经验的绝对误差与四次检查的检出比例</title>
+<desc id="desc">022 · 512 · 0.669 [0.485, 0.868] · 021 · 64 · 1.010 [0.408, 1.720] · 预选子集有 218 个位置曾达 5 点，漏掉 99 个。</desc>
+<style>
+text{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;fill:#163749}
+.title{font-size:24px;font-weight:650}.small{font-size:16px;fill:#496573}
+.value{font-size:19px;font-weight:650}.big{font:bold 46px Georgia,serif;fill:#08695f}
+.note{font-size:16px;fill:#a74025}.accent{font-size:18px;fill:#08695f;font-weight:650}
+</style>
+<rect x="1" y="1" width="1078" height="326" rx="20" fill="#fafbf8" stroke="#cedbd8"/>
+<path d="M660 34 V294" fill="none" stroke="#cedbd8"/>
+<text x="34" y="49" class="title" text-anchor="start">第 128 步 · 平均绝对误差</text>
+<text x="34" y="81" class="small" text-anchor="start">按整颗训练种子重采样，单位为百分点</text>
+<text x="696" y="49" class="title" text-anchor="start">四点检查捕获了多少？</text>
+<text x="696" y="81" class="small" text-anchor="start">022 预选子集 · 256 颗种子</text>
+<path d="M326.50 104 V236" stroke="#a74025" stroke-width="2" stroke-dasharray="5 5"/>
+<text x="34" y="132" class="accent" text-anchor="start">022</text>
+<text x="34" y="155" class="small" text-anchor="start">512 颗种子</text>
+<path d="M170 135 H483" stroke="#c8d8d7" stroke-width="1.5"/>
+<path d="M245.90 135 H305.86" stroke="#08695f" stroke-linecap="round" stroke-width="5"/>
+<circle cx="274.67" cy="135" r="8.5" fill="#08695f" stroke="white" stroke-width="2"/>
+<text x="630" y="133" class="value" text-anchor="end">0.669</text>
+<text x="630" y="156" class="small" text-anchor="end">[0.485, 0.868]</text>
+<text x="34" y="204" class="value" text-anchor="start">021</text>
+<text x="34" y="227" class="small" text-anchor="start">64 颗种子</text>
+<path d="M170 207 H483" stroke="#c8d8d7" stroke-width="1.5"/>
+<path d="M233.87 207 H439.24" stroke="#496573" stroke-linecap="round" stroke-width="5"/>
+<circle cx="328.04" cy="207" r="8.5" fill="#496573" stroke="white" stroke-width="2"/>
+<text x="630" y="205" class="value" text-anchor="end">1.010</text>
+<text x="630" y="228" class="small" text-anchor="end">[0.408, 1.720]</text>
+<text x="170" y="258" class="small" text-anchor="middle">0</text>
+<text x="326.50" y="258" class="note" text-anchor="middle">1</text>
+<text x="483" y="258" class="small" text-anchor="middle">2</text>
+<text x="34" y="294" class="small" text-anchor="start">虚线为 1 点关注线。两组样本分别计算。</text>
+<text x="696" y="149" class="big" text-anchor="start">54.6%</text>
+<text x="1038" y="147" class="value" text-anchor="end">119 / 218</text>
+<rect x="696" y="172" width="344" height="15" fill="#efad8c" rx="4"/>
+<rect x="696" y="172" width="187.78" height="15" fill="#08695f" rx="4"/>
+<text x="696" y="222" class="accent" text-anchor="start">检出 119</text>
+<text x="1038" y="222" class="note" text-anchor="end">漏检 99</text>
+<text x="696" y="262" class="small" text-anchor="start">分母为窗口内误差曾达 5 点的位置。</text>
+<text x="696" y="294" class="small" text-anchor="start">观测步为 0、16、128、512。</text>
+</svg>
