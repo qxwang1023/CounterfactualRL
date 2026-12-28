@@ -9,10 +9,10 @@ Start in the project root. Use Python 3.14 and Node.js 24 for the complete check
 |Goal|Command|What it does|
 |---|---|---|
 |Start small|`python run.py demo`|Write a hand-authored page and an example trace.|
-|Test a source-only copy|`python tools/verify.py --demo`|Build two manual pages in a temporary folder without any saved runs. Test their controls, including navigation to the recoverable detour.|
-|Check saved data|`python tools/verify.py --python-only`|Check the study lock, unit tests, smoke run, recovery, data, tables and five pages including the [four-cell comparison](write-reproduction.md).|
+|Test a source-only copy|`python tools/verify.py --demo`|Build the manual examples and both paid-write readers without any original run directories. Check the detour controls and all published timelines.|
+|Check saved data|`python tools/verify.py --python-only`|Check the study lock, tests, smoke run, recovery, data, tables and six pages, including the [original comparison](write-reproduction.md) and [replication](replication-reproduction.md).|
 |Check interactions too|`python tools/verify.py`|Also compare Python and JavaScript and test controls, on-disk traces and simulated reports using Node.js.|
-|Regenerate all outputs|`python tools/check_rebuild.py`|Regenerate the 27 report files in scratch space and compare names and every byte.|
+|Regenerate all outputs|`python tools/check_rebuild.py`|Regenerate the 31 report files in scratch space and compare names and every byte.|
 |Run everything|`python tools/verify.py --full`|Run the standard checks, rebuild and check all 1,274 combinations by page.|
 
 Rebuilding the diagnostics requires the original Python minor version, 3.14. The verification commands leave the supplied reports and training records intact. Combine `--full` with `--python-only` to omit Node.js. The page tests print a new fixture directory. For native browser checks, use the [replay guide](replay.md). See [contributing](../CONTRIBUTING.md) before intentionally changing published outputs.
@@ -23,7 +23,7 @@ The audit saves progress locally every 100 records. Each batch has up to 165 sec
 
 | What was interrupted | How to continue |
 |---|---|
-| Temporary rebuild, including the audit stage of `verify.py --full` | `python tools/check_rebuild.py --resume` rebuilds all 27 files in a new temporary directory and compares them. |
+| Temporary rebuild, including the audit stage of `verify.py --full` | `python tools/check_rebuild.py --resume` rebuilds all 31 files in a new temporary directory and compares them. |
 | Direct regeneration with `tools/audit.py` | `python tools/audit.py --resume` writes the audit JSON and CSV after all profiles pass. |
 
 The two commands keep separate checkpoints in `.local/audit/`. Only resume your own local work. Both recheck every record, timing and curve. Reuse requires the same program, interpreter, configuration, record checksum and budget axis. A damaged checkpoint can be bypassed by omitting `--resume`. A successful audit clears its saved endpoints. The regular `verify.py --full` command always starts fresh and also exercises the page controls.

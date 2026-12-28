@@ -119,9 +119,11 @@ def write_finding(data, zh):
 
 def verify(update: bool):
     from lab.write_view import payload
+    from tools.replication_report import check as check_replication, finding as replication_finding
     from tools.check_write_tables import verify as check_write_tables
     write_data = payload()
     check_write_tables(write_data)
+    replicated = check_replication(update)
     study = read(ROOT/"report/summary.json")
     drift = read(ROOT/"report/drift.json")
     if drift["signature"] != study["signature"]:
@@ -130,6 +132,7 @@ def verify(update: bool):
         path = ROOT/filename
         contents = path.read_text(encoding="utf-8")
         for begin, end, body in (("<!-- headline:begin -->", "<!-- headline:end -->", headline(study, zh)),
+                                 ("<!-- replication:begin -->", "<!-- replication:end -->", replication_finding(replicated, zh)),
                                  ("<!-- write:begin -->", "<!-- write:end -->", write_finding(write_data, zh)),
                                  ("<!-- shift:begin -->", "<!-- shift:end -->", budget_shift(study, zh)),
                                  (BEGIN, END, block(study, zh)),

@@ -7,7 +7,8 @@ authors:
 abstract: >-
   An offline laboratory for replaying decisions in deterministic grid worlds.
   Includes a tabular Q-learning comparison of uniform replay and simulated
-  actions under two different transition budgets.
+  actions under two different transition budgets. A paired study of a paid
+  simulation compares online learning with replay of fixed experience streams.
 keywords:
   - reinforcement learning
   - counterfactual replay

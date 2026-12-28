@@ -1,6 +1,15 @@
 # Changes
 
-## 021 · Local research candidate
+## 022 · Fresh training seeds and missed peaks
+
+- Repeat the [paid-write comparison](docs/replication-results.md) on 512 new C1 training seeds. The mean absolute gap at 128 further steps was 0.669 percentage points, with a paired 95% interval of [0.485, 0.868]. Both fixed records can report zero when the online effects are large. The [earlier sample](docs/write-results.md) remains separate.
+- Track every complete step through 512 for a [preselected subset](docs/replication-protocol.md). Compare four checkpoints with the full trajectory and count how many large gaps, spells and peaks they miss. Record unfinished spells at the window boundary.
+- Switch between samples in the [offline reader](report/replication.html), compare the four cells and their contrasts, and follow the first differing action back to the paid write. Export positions, individual cases and the complete timing table. The older three-track replay still works offline.
+- Rebuild one position or [check the public observations](docs/replication-reproduction.md) from a fresh copy. The [independent audit](tools/audit_replication.py) uses integer probability counts, whole-seed resampling and the original case identifiers. Separate checks cover random-stream pairing, same-write controls and recovery after interruption.
+- Report [conditional intervals](docs/replication-screening.md) for missed effects and opposite signs, with each draw carrying all nine positions of a seed. Trace [real and simulated updates](docs/replication-diagnostics.md) and the frozen decisions that contribute to each gap. Validate every field in the local training CSV against its source records.
+- Publish a numbered local archive or restored source tree only after its files pass verification. Check for stop requests while reading large historical result indexes. The original study runs and replay formats remain unchanged.
+
+## 021 · One paid write
 
 - Compare two uses of one paid C1 simulation at 576 positions across 64 training seeds. Keep the online actions and both crossed training streams distinct. The [study plan](docs/write-protocol.md) fixes the primary horizon, error definition, seed-level uncertainty and stopping rules.
 - Reconstruct the main four-cell table with a second implementation and integer success counts. Keep the two original budget comparisons and the historical B2T example separate. See [results and limitations](docs/write-results.md).

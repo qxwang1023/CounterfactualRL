@@ -72,15 +72,19 @@ def demo(*, python_only):
         run("python", "run.py", "demo", cwd=folder)
         run("python", "run.py", "report", cwd=folder)
         check_manual_pages(folder)
-        from lab import write_view
+        from lab import replication_view, write_view
         stored = (folder / "report/write.html").read_bytes()
         if stored != write_view.page(write_view.payload(folder),folder).encode("utf-8"):
             raise ValueError("Source-only four-cell comparison differs from the portable data.")
+        reader = (folder / "report" / replication_view.REPORT).read_bytes()
+        if reader != replication_view.page(replication_view.payload(folder),folder).encode("utf-8"):
+            raise ValueError("Source-only timelines differ from the compact evidence.")
         if not python_only:
             run("python", "tools/check_engine.py", cwd=folder)
             run("node", "tests/check_bindings.js", cwd=folder)
             run("node", "tests/check_write_view.js", cwd=folder)
-    print("Source-only startup passed. Three manual cases and the standalone comparison need no raw runs.")
+            run("node", "tests/check_replication.js", cwd=folder)
+    print("Source-only startup passed. Manual cases and both comparisons need no raw runs.")
 
 
 def fixture_directory(root: Path, output: str) -> Path:
@@ -96,6 +100,7 @@ def fixture_directory(root: Path, output: str) -> Path:
 def check_browser_files(full: bool):
     run("python", "tools/check_engine.py")
     run("node", "tests/check_write_view.js")
+    run("node", "tests/check_replication.js")
     run("node", "tests/check_acceptance.js")
     output = run("node", "tests/check_bindings.js", "--save-traces", capture=True)
     fixtures = fixture_directory(ROOT, output).relative_to(ROOT)
@@ -120,6 +125,12 @@ def check(*, python_only: bool, full: bool):
         run("node", "--version")
     run("python", "tools/verify_lock.py")
     run("python", "-m", "unittest", "discover")
+    run("python", "tools/audit_replication.py", *([] if full else ["--quick"]))
+    run("python", "tools/replication_components.py")
+    run("python", "tools/replication_screening.py", *([] if full else ["--quick"]))
+    if full:
+        run("python", "tools/replication_summary.py")
+        run("python", "tools/replication_lattice.py")
     demo(python_only=python_only)
     run("python", "run.py", "smoke")
     run("python", "tools/recovery_check.py")

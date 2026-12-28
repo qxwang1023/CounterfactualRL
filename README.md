@@ -14,7 +14,27 @@ In this [recorded evaluation](report/learned-error.json) on the medium map, seed
 2. In the opening hand-authored example, select **向下** at step 2 to restore the original move. Select **向上** to enter the other room. Pick a numbered action to move the fork, or drag the timeline to inspect another moment.
 3. Open [report/branch.html](report/branch.html) for step 7 above. Use **分叉前** and **分叉后** to inspect the decision. The three strips below the controls jump to the first infeasible frame or the end of the track. The original loses feasibility at step 7, the changed suffix at step 9. Replanning finishes at step 19. The [English guide](docs/replay.md) maps the Chinese controls.
 
-## Can a fixed training record misjudge one update?
+## How far off is a fixed training record?
+
+Open the [bilingual comparison](report/replication.html) and choose **English**. Both arms pay for the same simulation. M writes its answer. R replays the source experience. When the learner continues online, the write can change later actions. We hold each later record fixed in turn, average the two estimates and compare that average with the online fork.
+
+<!-- replication:begin -->
+
+Across 4,608 positions on 512 new training seeds, the mean absolute error after 128 more real steps was **0.669 percentage points (pp)**. Its whole-seed paired 95% interval was [0.485, 0.868]. The upper limit is below 1 pp.
+
+The error reached 5 pp at 56/4608 positions. Among online effects of at least 5 pp in magnitude, 35/62 had a symmetric fixed-record estimate under 1 pp in magnitude. [Inspect the largest error](report/replication.html#en/022/medium/7310502/4500/128).
+
+We observed every complete step from 0 to 512 on 256 preselected seeds. Checks at 0, 16, 128 and 512 caught 119/218 positions that ever reached 5 pp and missed 99.
+
+<!-- replication:end -->
+
+![Seed intervals at 128 further steps and capture by four checks on the preselected subset](report/replication.en.svg)
+
+Run `python tools/audit_replication.py` in the source directory to recompute the primary result and timing counts from compact evidence. The training seed is the independent unit. The estimates concern C1 on these three maps under the specified pairing of random draws. They cannot tell us whether to buy a simulation.
+
+[Findings](docs/replication-results.md) · [Numerical tables](docs/replication-tables.md) · [Protocol](docs/replication-protocol.md) · [Reproduction and tracing](docs/replication-reproduction.md)
+
+## Historical comparison from 021
 
 Open the [offline four-cell comparison](report/write.html#en/short/610015/1500/128). Both arms pay for the same simulation. M uses the alternative outcome. R replays the original experience from that same source. Compare learning online with replaying each of the two subsequent training records.
 
@@ -111,7 +131,7 @@ From the project root, use Python 3.14 and Node.js 24. No third-party packages a
 python tools/verify.py
 ```
 
-Use `--python-only` to skip Node.js. Choose `--demo` for a quick check without training records or `--full` to rebuild all five pages and check every fork on the four replay pages. Standard checks use control doubles and test the complete four-cell grid. An [optional browser test](docs/browser-acceptance.md) opens local files in Edge or Chrome and checks real downloads, reloads and saved reports.
+Use `--python-only` to skip Node.js. Choose `--demo` to test a source-only startup or `--full` to rebuild all six pages, check every replay fork and recompute the paired intervals. Standard checks test controls and compare the timeline against exact integers. Optional browser checks cover [replays](docs/browser-acceptance.md) and [the timeline](docs/replication-reproduction.md) in Edge or Chrome.
 
 All data come from synthetic maps and local experiments. Branching assumes an accurate simulator. These results describe the tested layouts and budgets. They do not establish transfer to new maps or real-world causality.
 

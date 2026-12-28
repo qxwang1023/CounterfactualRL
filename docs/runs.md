@@ -8,6 +8,10 @@ For the local single-update study, see the [011–020 record index and reconstru
 
 单次写入分叉实验使用本机编号 011 至 020。见[记录索引与复算步骤](write-reproduction.md)和[四格研究结果](write-results.md)。下表仍只列原研究的 001 至 010。
 
+The [replication guide](replication-reproduction.md) maps local records 021–026 to a separate pilot and five studies on 512 fresh training seeds or their preselected subsets. Additional diagnostics start at 027. Portable evidence is in [config](../config/). Local run numbers and project version numbers have different meanings.
+
+[新样本指南](replication-reproduction.md)列出计时编号 021、正式运行 022 至 026 和 027 起的补充核验。新样本共 512 颗训练种子，密集检查、同写入对照与未来重抽都使用其中的预选子集。运行编号与项目版本分别管理。
+
 [Published record digests](../config/records.json) cover all 2,277 files in the ten supplied runs. Each numeric entry counts the files and stores the SHA-256 of a JSON object mapping project-relative POSIX paths to lowercase SHA-256 hashes of file bytes. Keys are sorted, with compact separators, UTF-8 and no trailing newline. Run `python tools/check_release.py` to verify the recorded inputs. Additional local runs are outside that inventory.
 
 [原始记录摘要](../config/records.json)按运行编号核对随附的 2,277 份文件，包含参数、训练结果和耗时。请保留 LF 换行。新编号的本机实验默认不随仓库提交。

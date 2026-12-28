@@ -20,7 +20,7 @@ See [reproduction](docs/reproduction.md) for details. The [verification workflow
 
 Use a clean Git checkout. Run `python tools/bundle.py --check` to compare the committed file set and bytes with the public inventory. The scan also flags common machine paths and credential patterns. Review the diff and commit history separately before sharing.
 
-After `python tools/verify.py --full` passes, `python tools/bundle.py 20` builds the full project ZIP, an offline-only ZIP and `SHA256SUMS` under `.local/dist/020/`. The number names the local distribution. Use a new number for a new distribution. Existing folders are preserved. Only the four self-contained pages, a text guide and the license go into the offline ZIP. No command creates a tag or uploads files.
+After `python tools/verify.py --full` passes, `python tools/bundle.py 22` builds the full project ZIP, an offline-only ZIP and `SHA256SUMS` under `.local/dist/022/`. Use a new number for a new distribution. Existing folders are preserved. Only the six self-contained pages, a text guide and the license go into the offline ZIP. Bundling stays local.
 
 ## 中文说明
 
@@ -32,4 +32,4 @@ After `python tools/verify.py --full` passes, `python tools/bundle.py 20` builds
 4. 用 Python 3.14 和 Node.js 24 运行 `python tools/verify.py`。加 `--full` 可独立重建并遍历所有分叉。详见[复现指南](docs/reproduction.zh-CN.md)。
 5. 提交说明请列出命令、结果和未验证项，把浏览器实测与控件模拟分开。工作流仅读取仓库，无发布步骤。
 
-在干净的 Git 检出中运行 `python tools/bundle.py --check` 核对公开文件范围、提交字节和常见的个人路径、凭据格式。公开前还应单独检查提交历史。完整验证通过后可用 `python tools/bundle.py 20` 在 `.local/dist/020/` 生成完整包、离线体验包和校验表。已有目录不会被覆盖，命令不会创建标签或上传文件。
+在干净的 Git 检出中运行 `python tools/bundle.py --check` 核对公开文件范围、提交字节和常见的个人路径、凭据格式。公开前还应单独检查提交历史。完整验证通过后可用 `python tools/bundle.py 22` 在 `.local/dist/022/` 生成完整包、六页离线体验包和校验表。已有目录不会被覆盖，命令不会创建标签或上传文件。
