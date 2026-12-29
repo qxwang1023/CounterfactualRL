@@ -71,3 +71,36 @@ class MemoTests(unittest.TestCase):
                     self.assertEqual(probability.step(state, action), memo.TRANSITION(state, action))
             self.assertEqual(cache.reset()["step_reused"], 2*len(self.actions))
             self.assertEqual(cache.reset()["step_calls"], 0)
+
+
+class ExecutionLedger(unittest.TestCase):
+    def test_interruptions_do_not_count_prior_units_twice(self):
+        from tools.check_screen_memo import attempts
+        log = [dict(prefix=0, end=1, seconds=3, timeout=2, reuse=False),
+               dict(prefix=1, end=1, seconds=2, timeout=2, reuse=True),
+               dict(prefix=1, end=2, seconds=4, timeout=None, reuse=True)]
+        self.assertEqual(attempts(log, 1, [1, 4]), ([2, 2], 9))
+        for replacement in (dict(prefix=0), dict(reuse=False), dict(seconds=3), dict(timeout=3)):
+            with self.assertRaises(ValueError):
+                attempts(log[:-1]+[{**log[-1], **replacement}], 1, [1, 4])
+
+    def test_reuse_counts_are_strict(self):
+        from tools.check_screen_memo import verify_stats
+        row = dict(calls=864, reused=640, step_calls=3000, step_reused=2300)
+        verify_stats(row)
+        for field, value in (("calls", 863), ("reused", True), ("reused", 864), ("step_calls", 2300)):
+            with self.assertRaisesRegex(ValueError, "counts"):
+                verify_stats({**row, field: value})
+
+    def test_cold_proof_binds_only_the_correct_pair(self):
+        from tools.check_screen_memo import cold_proof
+        task = dict(number=7, part=1)
+        changes = [[17, 9], [18, 12], [35, 6], [36, 11]]
+        data = dict(registration="x", inputs={"seal": "y"}, blocks={"7": {"changed": changes}})
+        info = dict(cold="a"*64, worst=0.)
+        proof = cold_proof(task, data, info)
+        changes[0][1] = changes[-1][1] = 0
+        self.assertEqual(cold_proof(task, data, info), proof)
+        self.assertNotEqual(cold_proof(task, data, {**info, "cold": "b"*64}), proof)
+        changes[2][1] = 0
+        self.assertNotEqual(cold_proof(task, data, info), proof)
