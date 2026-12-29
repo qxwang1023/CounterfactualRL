@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>CounterfactualRL · 先查哪几处？</title>
+<style>@@STYLE@@</style>
+</head>
+<body>
+<a href="#queue" class="skip" data-zh="跳到抽查名单" data-en="Skip to the queue">跳到抽查名单</a>
+<header>
+  <div class="shell mast">
+    <a id="home" href="index.html">
+      <svg viewBox="0 0 36 36" width="30" height="30" aria-hidden="true">
+        <rect width="36" height="36" rx="9" fill="#14394a"/>
+        <path d="M7 18H14C21 18 18 8 25 8H28" stroke="#95e6cc" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <path d="M14 18C21 18 18 28 25 28H28" stroke="#ffb093" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <circle cx="14" cy="18" r="3" fill="white"/>
+      </svg>
+      CounterfactualRL
+    </a>
+    <a id="previous" href="replication.html" data-zh="022 · 四格复验" data-en="022 · Four-cell study"></a>
+    <button type="button" id="language" lang="en">English</button>
+  </div>
+</header>
+<main class="shell">
+  <noscript>此离线页需要启用 JavaScript 和大整数支持。 This offline reader needs JavaScript and BigInt.</noscript>
+  <div id="problem" role="alert" hidden>
+    <p id="error"></p>
+    <button type="button" id="retry" data-zh="返回初始名单" data-en="Return to the first queue"></button>
+  </div>
+  <section class="lead" aria-labelledby="headline">
+    <div>
+      <p class="kicker" data-zh="023　/　有限预算下发现漏报" data-en="023　/　AUDITING MISSED EFFECTS"></p>
+      <h1 id="headline" data-zh="先查哪几处？" data-en="Where would you look first?">先查哪几处？</h1>
+      <p class="intro" data-zh="同一次付费模拟，M 写入答案，R 回放原经验。读完 M 的后续 128 步，把单流差绝对值小于 1 点的位置排成抽查名单。能找出多少线上差距至少 5 点的漏报？" data-en="Both arms pay for the same simulation. M writes the answer. R replays the source experience. After 128 more M steps, rank M-only gaps under 1 percentage point in magnitude. How many online gaps of at least 5 points can you find?"></p>
+    </div>
+    <div class="switch">
+      <p id="mode"></p>
+      <button type="button" id="reveal" class="primary" aria-expanded="false" aria-controls="overview findings"></button>
+    </div>
+  </section>
+  <section id="overview" aria-labelledby="outcomeTitle" hidden>
+    <h2 id="outcomeTitle" class="sr" data-zh="预登记主结果" data-en="Registered main result"></h2>
+    <div id="result"></div>
+    <nav id="navigation">
+      <a href="#queue" data-zh="当前块" data-en="This block"></a>
+      <a href="#budgets" data-zh="预算与对照" data-en="Budgets and controls"></a>
+      <a href="#examples" data-zh="追踪个例" data-en="Trace a case"></a>
+      <a href="#costs" data-zh="成本与边界" data-en="Costs and limits"></a>
+    </nav>
+  </section>
+  <section id="queue" tabindex="-1" aria-labelledby="queueTitle">
+    <h2 id="queueTitle" class="sr" data-zh="当前块抽查名单" data-en="Audit decisions in this block"></h2>
+    <div class="toolbar">
+      <div>
+        <label for="block" data-zh="训练块 · 共 512 块" data-en="Block · 512 in total"></label>
+        <div class="stepper">
+          <button type="button" id="prevBlock">←</button>
+          <select id="block"></select>
+          <button type="button" id="nextBlock">→</button>
+        </div>
+      </div>
+      <div>
+        <label for="rule" data-zh="筛查规则" data-en="Screening rule"></label>
+        <select id="rule" aria-describedby="meaning"></select>
+      </div>
+      <div>
+        <label for="rate" data-zh="名义预算" data-en="Nominal budget"></label>
+        <select id="rate" aria-describedby="paid"></select>
+      </div>
+      <div class="capacity">
+        <span data-zh="名额 / 候选" data-en="Seats / pool"></span>
+        <strong id="seats"></strong>
+        <span id="floor"></span>
+      </div>
+    </div>
+    <div class="workspace">
+      <div class="roster">
+        <p id="meaning"></p>
+        <div id="matrixWrap">
+          <table id="matrix" role="grid" aria-labelledby="matrixTitle" aria-describedby="legend moveHelp" aria-readonly="true">
+            <caption id="matrixTitle" class="sr" data-zh="每行一颗独立训练种子。每格为该位置在全块候选池中的名次。" data-en="One training seed per row. Cell numbers are ranks in the whole block’s pool."></caption>
+            <colgroup><col></colgroup><colgroup span="3"></colgroup><colgroup span="3"></colgroup><colgroup span="3"></colgroup>
+            <thead id="matrixHead"></thead>
+            <tbody id="cells"></tbody>
+          </table>
+        </div>
+        <div id="legend"></div>
+        <p id="moveHelp" class="small" data-zh="每行一颗种子。列标是真实步。格内为全块名次。点选一格或按方向键查看。" data-en="Each row is one seed. Columns show real steps. Numbers give ranks across the block. Pick a cell or use the arrow keys."></p>
+        <p id="paid" class="small"></p>
+        <p id="blockResult" hidden></p>
+      </div>
+      <aside id="inspect" aria-labelledby="position">
+        <div class="position">
+          <h3 id="position"></h3>
+          <span id="status"></span>
+        </div>
+        <div id="explain"></div>
+        <div id="observed" hidden></div>
+        <details id="precision">
+          <summary data-zh="精确分数与动作列表" data-en="Exact fractions and menus"></summary>
+          <div id="fractions"></div>
+        </details>
+      </aside>
+    </div>
+    <div class="actions">
+      <button type="button" id="save" data-zh="导出本块决策 JSON" data-en="Save decisions · JSON"></button>
+      <button type="button" id="saveTruth" data-zh="导出本块含真值 JSON" data-en="Save with truth · JSON" hidden></button>
+      <button type="button" id="reset" data-zh="重置" data-en="Reset"></button>
+      <span id="fileNote"></span>
+    </div>
+    <p id="live" class="sr" role="status" aria-live="polite" aria-atomic="true"></p>
+  </section>
+  <details id="method">
+    <summary data-zh="只看 M，为什么能算出分歧概率？" data-en="How can we estimate a split from M alone?"></summary>
+    <div class="explanation">
+      <article>
+        <h3 data-zh="首笔写入" data-en="The first write"></h3>
+        <p data-zh="在同一快照上，一张表用模拟答案，另一张用原经验。接着将 M 已有的 128 步经验按顺序写入两张表，各自重算学习目标。从起点以 ε = 0.02 冻结评分，成功率差 Fₘ = MM − RM。严格要求 |Fₘ| &lt; 1 点，包含零。" data-en="Start from one snapshot. Write the paid answer in one table and the source experience in the other. Replay the next 128 observed M steps into both tables. Each recomputes its own learning targets. Freeze both and score success from the start at ε = 0.02. Keep |Fₘ| &lt; 1 pp including zero, where Fₘ = MM − RM."></p>
+      </article>
+      <article>
+        <h3 data-zh="动作能否分开" data-en="Could their actions differ?"></h3>
+        <p data-zh="每步有 m 对行为随机数能产生已见的 M 动作，其中 c 对也让另一张表选中它。在每步兼容的数对中独立均匀重抽，至少分开一次的概率是 p = 1 − ∏(c/m)。它只衡量这项重抽实验中的动作分歧。p 较高时，线上差仍可能为零。" data-en="At each step m behavior-rank pairs reproduce the observed M action. Of these, c give the same action in both tables. Redraw independently and uniformly from each compatible set. The chance of at least one split is p = 1 − ∏(c/m). Even a high p can accompany a zero online gap."></p>
+      </article>
+      <article>
+        <h3 data-zh="地图和时点" data-en="Map and time"></h3>
+        <p data-zh="主规则按 p × w 排序。每层的 w =（旧漏报数 + 1）/（旧候选中 p &gt; 0 的个数 + 16）。旧数据只用 021 和 022。精确同分用事前抽签。每块独立向下取整，入选才花一个名额跑 R。线上差 D = MM − RR，|D| ≥ 5 点才算目标。" data-en="The primary rule ranks by p × w. In each stratum, w = (past targets + 1) / (past candidates with p &gt; 0 + 16), using only 021 and 022. A prespecified draw breaks exact ties. Round down in each block. Each selected position costs one R branch. A target has |D| ≥ 5 pp, with D = MM − RR."></p>
+      </article>
+    </div>
+    <div id="proof"></div>
+  </details>
+  <div id="findings" hidden>
+    <section id="budgets" tabindex="-1" aria-labelledby="budgetTitle">
+      <p class="kicker" data-zh="全部 512 块　/　每块重新取整" data-en="ALL 512 BLOCKS　/　FLOOR IN EACH BLOCK"></p>
+      <h2 id="budgetTitle" data-zh="多查一次，能多找到多少？" data-en="What does a larger budget buy?"></h2>
+      <div id="comparison"></div>
+      <div id="curve"></div>
+      <div id="alternatives"></div>
+      <div id="strata"></div>
+    </section>
+    <section id="examples" tabindex="-1" aria-labelledby="caseTitle">
+      <p class="kicker" data-zh="轨迹复查　/　已揭示线上结果" data-en="PATH REVIEW　/　ONLINE RESULTS REVEALED"></p>
+      <h2 id="caseTitle" data-zh="从一次动作分歧追到终点" data-en="Follow a split to the final score"></h2>
+      <div id="caseControls"></div>
+      <div id="trace"></div>
+      <div id="impact"></div>
+      <div id="redraw"></div>
+    </section>
+    <section id="costs" tabindex="-1" aria-labelledby="costTitle">
+      <p class="kicker" data-zh="计算账单　/　敏感性分析" data-en="COMPUTE LEDGER　/　SENSITIVITY ANALYSIS"></p>
+      <h2 id="costTitle" data-zh="抽查之外还要花多少？" data-en="What does screening itself cost?"></h2>
+      <div id="bills"></div>
+      <div id="sensitivity"></div>
+      <div id="checks"></div>
+    </section>
+  </div>
+</main>
+<footer class="shell">
+  <span data-zh="本页可离线阅读。切换真值只改变显示，源码中包含结果。" data-en="Works offline. Reveal changes the display. The file contains the outcomes."></span>
+  <a href="#headline" data-zh="回到顶部 ↑" data-en="Back to top ↑"></a>
+</footer>
+<script type="application/json" data-sha="@@BEFORE_SHA@@" id="screenData">@@DATA@@</script>
+<template data-sha="@@AFTER_SHA@@" id="afterAudit">@@TRUTH@@</template>
+<script>@@CODE@@</script>
+</body>
+</html>
