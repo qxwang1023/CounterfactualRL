@@ -1,0 +1,20 @@
+{
+  "schema": "paired-forecast-reuse/1",
+  "reason": "Three two-seed batches reached the 150 second guard on a loaded host. This is a post-outcome execution supplement, fixed after testing reuse on completed unit 68.",
+  "registration": "759814b9556be76f43e6343de7faa4fd4d8521b91615f20aac420fff554265f4",
+  "job_sha256": "fa4783d0f1fb711c921d4b8b01ec2c04257cda3995dcabc87d5ef2b105fa5209",
+  "prefix_units": 71,
+  "prefix_chain": "2363c801d9d37f279ad1dce58bdf294a5db660f4a232cff6414bc8b61b2d7f0f",
+  "timeouts_before_reuse": [68, 70, 72],
+  "precheck": {
+    "unit": 68,
+    "cold": "ae78d6201e2a5a5a2a166aa76c2355e1cc8f575a6ea09f66fcedb95ae8484d1e",
+    "proof": "a310fce8ed229f4bf0673cb60588253011362c8559d5851dcd6c62362a212177",
+    "calls": 864,
+    "reused": 704
+  },
+  "source_sha256": "7e7c8278bcb3a78191dbb55c6ef9d652d521250c88864394d3ba7a38846c67a6",
+  "scope": "Supplement 040 only. Use process-local caches on units 72 through 256. Keys include full start state, policy clock, every ordered preference, direction and epsilon. The transition cache uses complete state and action. Clear both new caches between units.",
+  "immutable": ["registered cohort and all queue selections", "trainer, tape, coupling and paid writes", "cold integer evaluation at every checkpoint", "two seeds per receipt", "150 second guard", "850 MiB guard", "all primary evidence and clocks"],
+  "verification": "Keep every prior receipt. Reproduce the first unit after the change without reuse. Withhold the supplemental claim on any mismatch."
+}
