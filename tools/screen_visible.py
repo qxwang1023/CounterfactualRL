@@ -65,7 +65,7 @@ def risk(step, differences, *, reverse=False):
     return 1 - survival
 
 
-def replay(before: Table, tape: Tape, horizons, guard):
+def replay(before: Table, tape: Tape, horizons, guard, *, meter=None):
     """Recompute TD targets using each table's own current values.
 
     Return the two integer success numerators and only those joint decisions
@@ -78,9 +78,14 @@ def replay(before: Table, tape: Tape, horizons, guard):
             horizons[0] > 0 and horizons[-1] == len(tape.frames), "visible horizon")
     graph = before.graph
     require(before.writes == 2 * tape.step - 1, "snapshot clock")
-    mm, rm = before.copy(), before.copy()
+    started = perf_counter()
+    mm = before.copy()
     mm.update(tape.answer)
+    mid = perf_counter()
+    rm = before.copy()
     rm.update(tape.source)
+    mm_seconds, rm_seconds = mid-started, perf_counter()-mid
+    menus_seconds = mm_frozen = rm_frozen = 0.
     state = tape.resume
     differences, points = [], {}
     resets = 0
@@ -90,18 +95,34 @@ def replay(before: Table, tape: Tape, horizons, guard):
         a, b = frame.real, frame.model
         require(a.src == state and graph.rows[state][a.action] == a and
                 graph.rows[b.src][b.action] == b, "tape transition or reset")
+        start = perf_counter()
         left, right = mm.best(state), rm.best(state)
         if left != right:
             menu = graph.options[state]
             differences.append([h, len(menu), mask(menu, left), mask(menu, right), menu.index(a.action)])
-        for sample in (a, b):
-            mm.update(sample)
-            rm.update(sample)
+        menus_seconds += perf_counter() - start
+        start = perf_counter()
+        mm.update(a)
+        mm.update(b)
+        mid = perf_counter()
+        rm.update(a)
+        rm.update(b)
+        mm_seconds += mid-start
+        rm_seconds += perf_counter()-mid
         resets += int(not graph.is_live[a.dst])
         state = graph.reset[a.dst]
         if h in horizons:
             require(mm.writes == rm.writes == 2 * (tape.step + h), "replay updates")
-            points[h] = (graph.success(mm), graph.success(rm))
+            start = perf_counter()
+            left_success = graph.success(mm)
+            mid = perf_counter()
+            right_success = graph.success(rm)
+            mm_frozen += mid-start
+            rm_frozen += perf_counter()-mid
+            points[h] = left_success, right_success
+    if meter is not None:
+        meter.update(mm_updates=mm_seconds, rm_updates=rm_seconds, menus=menus_seconds,
+                     mm_frozen=mm_frozen, rm_frozen=rm_frozen)
     return points, differences, resets, mm, rm
 
 
@@ -126,7 +147,8 @@ def observe(graph, before, records, t, horizons, guard):
     start = perf_counter()
     tape = project(graph, records, t, length)
     projected = perf_counter()
-    points, differences, resets, mm, rm = replay(before[t], tape, horizons, guard)
+    parts = {}
+    points, differences, resets, mm, rm = replay(before[t], tape, horizons, guard, meter=parts)
     replayed = perf_counter()
     expected = before[t + length].copy()
     expected.update(records[t + length].model)
@@ -138,5 +160,5 @@ def observe(graph, before, records, t, horizons, guard):
                          [x.packed(graph) for x in records[t + 1:t + length + 1]],
                          before[t].fingerprint(), mm.fingerprint(), rm.fingerprint()])
     timings = dict(project=projected-start, replay=replayed-projected,
-                   verify=perf_counter()-replayed)
+                   verify=perf_counter()-replayed, **parts)
     return points, differences, resets, proof, timings
