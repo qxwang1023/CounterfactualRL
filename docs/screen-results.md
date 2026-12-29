@@ -58,6 +58,12 @@
 
 **并列会改变个别规则的名次。** 主规则在 36 块遇到跨越入选线的并列，改变同分顺序时这些块的主命中数都不变。“标记 × 历史漏报率”在封存名单上查到 392 个。固定这批样本，重新均匀打破边界并列，它的期望为 389.896 个。主规则与它的平均差仅 0.104 个目标。详见[共用抽签的探索](screen-ties.md)和[精确分布](../config/screen-ties.json)。它只改变并列次序，与重抽训练块回答的问题不同。
 
+### 同一场景里，精确的分数能帮多少忙
+
+[事后核对](screen-resolution.md)把名额限制和分数次序分开。假设已知所有标签，只保留各块的名额，406 个目标都放得下。再保留每块分给各地图和时点的名额，最多能找到 **397** 个。中图 1,500 步少 3 个名额，3,000 步少 6 个。名额不能跨块调剂。再按动作有无分歧可能固定名额，上限仍为 397 个。因此 16 个遗漏中，至少 9 个需要调整场景名额才能挽回。即使场景内排序完美，最多也只能多找 7 个。
+
+只在同一块、同一场景、p > 0 的候选里，取一个真例和一个非真例，共有 509 对。真例的分歧概率在 320 对里更高（62.87%），另 189 对更低。406 个真例中只有 308 个在组内找得到对手。若比较的是动作实际分开与否，分开一方的 p 在 361 对中有 273 对更高（75.62%）。只看已经分开的记录，真例在 482 对中有 300 对更高（62.24%）。这些配对可以共用同一个位置，不能当作独立试验。许多次序变化都不跨过抽查线，按对的胜率无法直接换算成额外发现数。
+
 ## 从入选或落选追到动作
 
 打开解压后的离线页。每个链接默认隐藏结果。先看名次、同分范围和本块名额，再点“揭示线上真值”，到案例区点击首次动作分歧。文件本身含有结果。真正的盲排由独立进程和事前封存保证。
@@ -198,6 +204,12 @@ Holding the primary seat allocation by map and clock fixed, the sealed within-st
 The 36 partial cutoff ties of the primary rule cannot change its 390 discoveries on this sample. When we average over shared tie permutations, the historical-rate flag has an expectation of 389.896. The [tie analysis](screen-ties.md) holds these labels fixed and varies only the order within ties. It is separate from resampling training blocks.
 
 The short map at step 1,500 contributed 188 targets and 186 hits. The medium map at steps 3,000 and 4,500 contributed 101 and 114 targets, with 90 and 114 hits. Earlier medium-map training produced three targets in a stratum with no historical targets. The main rule missed all three. The long map used 903 seats and produced no targets in this sample. Overall, 394 seeds across 285 blocks contributed targets. The five largest blocks accounted for 3.94%. Leaving out any one block gave 9.749 to 9.830 additional finds per 100. All 512 blocks, including the 227 with no targets, remained in the primary estimate.
+
+### How much can ordering within a scene achieve?
+
+A [post-hoc check](screen-resolution.md) separates the limits of the seat allocation from the ordering of cases. Given perfect knowledge of outcomes, all 406 targets could fit within the block budgets. Holding the original seat count for each map and clock within each block lowers that ceiling to **397**. The medium map accounts for the shortfall of three at step 1,500 and six at step 3,000. Seats cannot move between blocks. Preserving the split flag as well leaves the ceiling at 397. At least nine of the 16 misses would require reallocating seats across scenes. Perfect ranking within scenes could recover at most seven.
+
+Among candidates with p > 0, compare a target and a non-target in the same block, map and step. The target had higher p in 320 of 509 pairs (62.87%) and lower p in 189. Only 308 of the 406 targets had a comparison partner. When comparing an actual action split with no split, the split had higher p in 273 of 361 pairs (75.62%). Among actual splits alone, the target had higher p in 300 of 482 pairs (62.24%). Pairs may share a position and are dependent. A rank change can leave both positions on the same side of the cutoff, so these fractions do not quantify additional discoveries.
 
 ### Inspect the successes and failures
 

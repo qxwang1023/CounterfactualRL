@@ -146,9 +146,11 @@ def check(*, python_only: bool, full: bool):
     run("python", "tools/check_screen_ties.py")
     run("python", "tools/screen_tables.py")
     run("python", "tools/screen_omissions.py")
+    run("python", "-I", "-S", "tools/check_screen_resolution.py")
     run("python", "tools/check_screen_work.py")
     run("python", "tools/screen_menus.py")
     if full:
+        run("python", "tools/screen_resolution.py")
         run("python", "tools/replication_summary.py")
         run("python", "tools/replication_lattice.py")
     demo(python_only=python_only)

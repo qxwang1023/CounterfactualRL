@@ -32,6 +32,8 @@ python tools/check_screen_memo.py
 python tools/check_screen_ties.py
 python tools/screen_tables.py
 python tools/screen_omissions.py
+python tools/screen_resolution.py
+python -I -S tools/check_screen_resolution.py
 node --single-threaded tests/check_screen_review.js
 ```
 
@@ -40,6 +42,8 @@ node --single-threaded tests/check_screen_review.js
 另见[共用并列抽签的推导](screen-ties.md)。这项探索固定所有训练块，只改变同一块内各规则共用的并列顺序。
 
 [数值表](screen-tables.md)和两个 README 的主要结果由同一份证据生成。[逐例遗漏清单](screen-omissions.md)还核对三条队列的名次、交换名额和各自漏掉的目标。两项脚本默认只核验。完整的隐藏字段挑战用 `python tools/check_screen_mask.py --all`，会重建 512 块的 M 与在线记录，逐块核对三次独立进程的输入和决定。对应摘要见[研究结果](screen-results.md)。
+
+[名额与排序](screen-resolution.md)是事后描述。第一个 `screen_resolution.py` 命令把每组的名额和真例数取较小值，逐对核算分数。第二个命令直接从稀疏数据重排原队列，逐组数出可交换的错误位置，按负例分数排序后用二分查找核对全部 44 行。不读本机训练批次。
 
 ### 检查实际中断与恢复
 
@@ -133,6 +137,8 @@ Use a writable checkout with LF line endings. The reader opens from disk. Run th
 The stricter `python tools/screen_evidence.py --verify` checks the original timing ledger and the byte index of the original receipts. Only the host that retained those files can perform this check. The pilot and supplementary raw batches are also local. None are needed to reconstruct a selected block or case.
 
 The table checks regenerate both README summaries and the [target-level comparison](screen-omissions.md) in memory. Run `python tools/check_screen_mask.py --all` to rebuild the factual and online records for every block and compare three fresh workers per block. The [findings](screen-results.md) include the expected digest.
+
+For the exploratory [seat and ranking tables](screen-resolution.md), `python tools/screen_resolution.py` sums the smaller of each cell's seat and target counts and compares scores pair by pair. The independent `python -I -S tools/check_screen_resolution.py` reconstructs the primary selections from sparse data, counts possible exchanges and searches sorted negative scores. It checks all 44 rows without training records.
 
 ### An execution change confined to the reversal supplement
 
