@@ -107,7 +107,7 @@ def check_browser_files(full: bool):
     run("node", "tests/check_write_view.js")
     run("node", "tests/check_replication.js")
     run("node", "tests/check_screen_sheet.js")
-    run("node", "tests/check_screen_review.js")
+    run("node", "tests/check_screen_review.js", "--links")
     run("python", "tools/check_screen_browser.py")
     run("node", "tests/check_acceptance.js")
     output = run("node", "tests/check_bindings.js", "--save-traces", capture=True)

@@ -34,7 +34,7 @@ python tools/screen_tables.py
 python tools/screen_omissions.py
 python tools/screen_resolution.py
 python -I -S tools/check_screen_resolution.py
-node --single-threaded tests/check_screen_review.js
+node --single-threaded tests/check_screen_review.js --links
 ```
 
 [独立算术](../tools/check_screen_math.py)现在会读取在线差，与排序结合，重算每块的入选、命中、随机期望、主区间与固定样本下的抽签分布。[研究汇总](../tools/screen_results.py)另从公开证据重建，`--full` 包括描述性区间。[补充核对](../tools/screen_checks.py)检查更换的名额、两种计时情景、配对、兼容重赋与单步替换。Node 核对揭示后的页面、整数阈值与案例路径。这里都不需要旧机器的训练目录。
@@ -44,6 +44,8 @@ node --single-threaded tests/check_screen_review.js
 [数值表](screen-tables.md)和两个 README 的主要结果由同一份证据生成。[逐例遗漏清单](screen-omissions.md)还核对三条队列的名次、交换名额和各自漏掉的目标。两项脚本默认只核验。完整的隐藏字段挑战用 `python tools/check_screen_mask.py --all`，会重建 512 块的 M 与在线记录，逐块核对三次独立进程的输入和决定。对应摘要见[研究结果](screen-results.md)。
 
 [名额与排序](screen-resolution.md)是事后描述。第一个 `screen_resolution.py` 命令把每组的名额和真例数取较小值，逐对核算分数。第二个命令直接从稀疏数据重排原队列，逐组数出可交换的错误位置，按负例分数排序后用二分查找核对全部 44 行。不读本机训练批次。
+
+加 `--links` 后，页面检查还用实际路由读取说明中的案例链接，核对中英文入口、各队列名次、首次动作分歧和有符号差值。只带网页的离线 ZIP 中没有这些测试文件。
 
 ### 检查实际中断与恢复
 
@@ -139,6 +141,8 @@ The stricter `python tools/screen_evidence.py --verify` checks the original timi
 The table checks regenerate both README summaries and the [target-level comparison](screen-omissions.md) in memory. Run `python tools/check_screen_mask.py --all` to rebuild the factual and online records for every block and compare three fresh workers per block. The [findings](screen-results.md) include the expected digest.
 
 For the exploratory [seat and ranking tables](screen-resolution.md), `python tools/screen_resolution.py` sums the smaller of each cell's seat and target counts and compares scores pair by pair. The independent `python -I -S tools/check_screen_resolution.py` reconstructs the primary selections from sparse data, counts possible exchanges and searches sorted negative scores. It checks all 44 rows without training records.
+
+Use `--links` on the Node review command above to follow the documented case links with the page's own router. This checks both languages, the ranks in the omission list, first action splits and signed differences. The offline-only ZIP omits the test files.
 
 ### An execution change confined to the reversal supplement
 

@@ -105,7 +105,7 @@ function counterfeit() {
   assert.deepEqual(empty,blank());
 }
 
-function published() {
+function published(links=false) {
   const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
   const html=read("report/screen.html");
   function packet(id,tag) {
@@ -175,14 +175,15 @@ function published() {
   }
   assert.equal(total,report.stats.primary.targets);
   assert.equal(misses,report.stats.primary.missed);
+  const docs=links ? require("./check_screen_links.js")({data,checked,S,F}) : undefined;
   return {blocks:512,methods:Q.rules.length,budgets:Q.rates.length,targets:total,missed:misses,
-    paths:Object.keys(paths).length};
+    paths:Object.keys(paths).length,docs};
 }
 
 if (require.main===module) {
   formatting();
   counterfeit();
-  const result=process.argv.includes("--synthetic") ? {} : published();
+  const result=process.argv.includes("--synthetic") ? {} : published(process.argv.includes("--links"));
   console.log(JSON.stringify({display:true,synthetic:true,...result}));
 }
 module.exports={formatting,counterfeit,published};
