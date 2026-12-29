@@ -1,0 +1,15 @@
+{
+  "schema": "menu-cost-plan/1",
+  "status": "Exploratory after reading the main findings. Timing plan fixed before this supplementary run.",
+  "cohort": "All 64 diagnostic blocks in the original registered hash order",
+  "window": 128,
+  "rules": ["weighted", "weighted_flag", "history_flag", "history"],
+  "cycles": [[0, 1, 3, 2], [1, 2, 0, 3], [2, 3, 1, 0], [3, 0, 2, 1]],
+  "passes_per_block_and_rule": 1,
+  "clocks_ns": ["perf_counter_ns", "process_time_ns"],
+  "included": ["copy tables and apply paid writes", "all updates on both M-tape replays", "rule-specific menu checks", "exact frozen scoring", "eligibility", "scores and stable sorting"],
+  "excluded": ["factual trajectory generation", "projection", "shuffling", "validation", "serialization and process launch", "all online R continuations"],
+  "accept": ["exact M scores", "identical gaps and complete weighted menus", "same pools, rational scores and full orders as sealed"],
+  "report": ["sums for each clock", "median within-block wall-time differences against weighted", "strict wall-time wins"],
+  "interpretation": "In-memory kernels on a shared CPU. No new discovery test, change to the queues or estimate of total deployment time."
+}
