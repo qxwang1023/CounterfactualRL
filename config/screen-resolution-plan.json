@@ -1,0 +1,94 @@
+{
+  "schema": "post-hoc-resolution/1",
+  "scope": "Exploratory after the registered results, omissions, and tie review. This fixes the arithmetic before this additional tabulation. No new orders, audits, training, effect tests or intervals.",
+  "inputs": {
+    "queues": "config/screen-queues.json",
+    "outcomes": "config/screen-outcomes.json",
+    "summary": "config/screen-results.json",
+    "blocks": 512,
+    "positions_per_block": 72,
+    "pool": "abs(F_M)<1 point including zero",
+    "target": "abs(D)>=5 points in pool",
+    "horizon": 128,
+    "coupling": "native",
+    "rule": "weighted",
+    "budget_percent": 10,
+    "identity": {
+      "queues": "d559b94b7ff9dbfb1e737b44dd6a4cd48b0584e2a9dd25c29489bd40142a498d",
+      "outcomes": "8c3141835042291b1ba9c0a0cc342ae923ab22518def2c73beedcbf9c4d989f8",
+      "summary": "f05426e95034814b656c1a8b9cbfb526fd7e9ae906e16cec124dfa117602503c"
+    }
+  },
+  "ceilings": {
+    "description": "Given omniscient labels, retain the number of original primary seats in each cell. Sum min(targets, seats) over cells. Report nesting differences as counts, never probabilities or prospective policies.",
+    "nested_cells": [
+      [
+        "block"
+      ],
+      [
+        "block",
+        "map",
+        "clock"
+      ],
+      [
+        "block",
+        "map",
+        "clock",
+        "p>0"
+      ]
+    ],
+    "report": [
+      "actual targets",
+      "three ceilings",
+      "actual discoveries",
+      "adjacent differences down to actual",
+      "by map and clock below the block level"
+    ]
+  },
+  "concordance": {
+    "group": [
+      "block",
+      "map",
+      "clock"
+    ],
+    "risk": "exact probability p, positive only. Positive historical smoothing makes its order identical to primary score within a group.",
+    "comparisons": [
+      [
+        "split",
+        "p>0",
+        "at least one different native action"
+      ],
+      [
+        "target",
+        "p>0",
+        "target"
+      ],
+      [
+        "after_split",
+        "native action split observed",
+        "target"
+      ]
+    ],
+    "count": "Within each group count all pairs with opposite labels. Count higher p on the positive side as one, a tie as half, lower as zero. Keep integer counts and pool by pair, with no pairs undefined. No use of tie tickets here.",
+    "report": [
+      "eligible rows",
+      "positive rows",
+      "positive rows with a negative in the same group",
+      "blocks with pairs",
+      "higher",
+      "equal",
+      "lower",
+      "pair-weighted fraction",
+      "range deleting one of all 512 whole blocks at a time",
+      "equal weight per informative group",
+      "all nine strata separately"
+    ],
+    "caveats": "Descriptive on the observed blocks. Pairs can share a case and are dependent. Conditioning on observed splits uses truth. The last row is a post-outcome diagnostic only. These are not estimates of additional discoveries at a budget."
+  },
+  "checks": [
+    "compare exact probability and original weighted order signs",
+    "check pool, split and target totals, seats and hits against source",
+    "independent recount by an alternative implementation without the report builder",
+    "small cases with ties, no contrast and marginal cells"
+  ]
+}
