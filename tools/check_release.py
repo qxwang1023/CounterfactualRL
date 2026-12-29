@@ -57,11 +57,14 @@ def check_links(path, published=None):
 def local_navigation(markup, name):
     """Only the named, user-activated links to sibling documents are allowed."""
     targets = {"index": [("writeLink", "write.html")], "write": [("home", "index.html")],
-               "replication": [("home", "index.html"), ("archive", "write.html")]}
+               "replication": [("home", "index.html"), ("archive", "write.html")],
+               "screen": [("home", "index.html"), ("previous", "replication.html")]}
     if "replicationLink" in markup.elements:
         targets["write"].append(("replicationLink", "replication.html"))
     if "replicationStudy" in markup.elements:
         targets["index"].append(("replicationStudy", "replication.html"))
+    if "screenStudy" in markup.elements:
+        targets["index"].append(("screenStudy", "screen.html"))
     wanted = targets.get(name, [])
     if markup.external != [v for k, v in wanted]:
         return False
@@ -122,6 +125,38 @@ def check_replication_page():
     print(f"Replication reader verified against {len(data['curves'])} complete trajectories")
 
 
+def check_screen_page():
+    from lab import screen_plot, screen_view
+    data = screen_view.payload()
+    stats = data["after"]["stats"]
+    for zh, name in ((True, "screen.svg"), (False, "screen.en.svg")):
+        require((REPORT/name).read_bytes() == screen_plot.preview(stats, zh).encode("utf-8"),
+                "stale screen preview " + name)
+    html = (REPORT/screen_view.REPORT).read_bytes()
+    require(html == screen_view.page(data).encode("utf-8"), "stale audit reader")
+    text = html.decode("utf-8")
+    markup = OfflineMarkup()
+    markup.feed(text)
+    markup.close()
+    require(local_navigation(markup, "screen") and markup.scripts == 2, "audit reader dependency")
+    require(len(markup.ids) == len(set(markup.ids)) and set(markup.targets) <= set(markup.ids),
+            "missing or duplicate audit control")
+    for key in ("default-src", "connect-src", "base-uri", "form-action"):
+        require(markup.policy.get(key) == ["'none'"], f"screen: unexpected {key}")
+    require(all(token not in text for token in ("@@", "fetch(", "@import ", "XMLHttpRequest",
+            "WebSocket(", "localStorage", "import(", "indexedDB", "eval(", "new Worker(", "innerHTML")),
+            "screen: network, persistence or dynamic interpretation")
+    require({"language", "prevBlock", "nextBlock", "block", "rule", "rate", "cells", "precision",
+             "status", "matrix", "save", "saveTruth", "reveal", "overview", "findings", "curve",
+             "examples", "costs", "problem", "screenData", "afterAudit"} <= set(markup.ids),
+            "incomplete audit reader")
+    require(all("hidden" in markup.elements[k][1] for k in ("overview", "findings", "observed", "saveTruth"))
+            and markup.elements["afterAudit"][0] == "template"
+            and markup.elements["screenData"][1]["type"] == "application/json"
+            and markup.elements["reveal"][1]["aria-expanded"] == "false", "bad initial audit display")
+    print(f"Verified audit reader for {len(data['before']['blocks'])} whole blocks")
+
+
 def check_page(name):
     path = REPORT / (name + ".html")
     html = path.read_text(encoding="utf-8")
@@ -131,6 +166,7 @@ def check_page(name):
     require(local_navigation(markup, name) and markup.scripts == 3, f"{name}: resource dependency")
     if name == "index":
         require("replicationStudy" in markup.ids, "index: missing timeline link")
+        require("screenStudy" in markup.ids, "index: missing audit link")
     for directive in ("default-src", "connect-src", "base-uri", "form-action"):
         require(markup.policy.get(directive) == ["'none'"], f"{name}: unexpected {directive}")
     require(len(markup.ids) == len(set(markup.ids)) and set(markup.targets) <= set(markup.ids),
@@ -213,6 +249,7 @@ def check_distribution():
     print(f"{len(paths)} source files, {links} links, {len(plots)} SVGs")
     check_write_page()
     check_replication_page()
+    check_screen_page()
     main = check_page("index")
     require(main.get("study") is not None and "learned-error" in {case["id"] for case in main["cases"]},
             "The distribution needs a complete study index. For a manual build run tools/verify.py --demo.")
@@ -234,7 +271,7 @@ def check_distribution():
     checkpoints = read(REPORT / "drift.json")["checkpoints"]
     require([c["trace"] for c in drift["cases"]] == [p["trace"] for p in checkpoints],
             "drift checkpoints")
-    print("6 offline documents, embedded scripts, all case exports and policy references OK")
+    print("7 offline documents, embedded scripts, all case exports and policy references OK")
     return main["study"]
 
 

@@ -123,6 +123,26 @@ function published() {
   for (let i=0;i<512;i++) assert.equal(task.advance(),i+1);
   const checked=task.finish();
   const paths=R.verify(data,checked);
+  const changed=Object.keys(report.oneStep).find(id=>report.oneStep[id].first_label_change);
+  assert(changed);
+  function corrupt(record,field,bad,message) {
+    const previous=record[field];
+    try {
+      record[field]=bad;
+      assert.throws(()=>R.verify(data,checked),message);
+    } finally {
+      record[field]=previous;
+    }
+  }
+  const draws=report.conditional[changed], single=report.oneStep[changed];
+  corrupt(draws,"negative",draws.negative+1,/trace\/redraw/);
+  corrupt(draws,"mean_pp",draws.mean_pp+1,/trace\/redraw/);
+  corrupt(draws,"first",{"129":draws.splits},/trace\/redraw-lag/);
+  corrupt(single,"changing_lags",[0],/trace\/one-step/);
+  corrupt(single,"flip_exact_hex","1/0",/trace\/one-step-mass/);
+  corrupt(single.first_label_change,"original","BAD",/trace\/one-step-label/);
+  corrupt(single.first_label_change,"lag",129,/trace\/one-step-label/);
+  assert.deepEqual(R.verify(data,checked),paths);
   for (const item of Object.values(report.examples.cases)) {
     const frame=item.trace.frames[0], original=frame[1];
     frame[1]++;

@@ -148,6 +148,7 @@ def offline(files):
         "drift.html   Two training checkpoints / 同一策略的两个训练时刻\n"
         "write.html   One update, four outcomes / 一次更新的四格对照（中英文）\n"
         "replication.html   New and earlier samples, errors across time / 新旧样本、误差与时间轴（中英文）\n"
+        "screen.html   Choose audit seats, then reveal online effects / 先看抽查名单，再揭示线上差距（中英文）\n"
     ).encode("utf-8")
     return result
 

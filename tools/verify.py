@@ -72,19 +72,24 @@ def demo(*, python_only):
         run("python", "run.py", "demo", cwd=folder)
         run("python", "run.py", "report", cwd=folder)
         check_manual_pages(folder)
-        from lab import replication_view, write_view
+        from lab import replication_view, screen_view, write_view
         stored = (folder / "report/write.html").read_bytes()
         if stored != write_view.page(write_view.payload(folder),folder).encode("utf-8"):
             raise ValueError("Source-only four-cell comparison differs from the portable data.")
         reader = (folder / "report" / replication_view.REPORT).read_bytes()
         if reader != replication_view.page(replication_view.payload(folder),folder).encode("utf-8"):
             raise ValueError("Source-only timelines differ from the compact evidence.")
+        audits = (folder / "report" / screen_view.REPORT).read_bytes()
+        if audits != screen_view.page(screen_view.payload(folder),folder).encode("utf-8"):
+            raise ValueError("Source-only audit decisions or outcomes differ from the portable evidence.")
         if not python_only:
             run("python", "tools/check_engine.py", cwd=folder)
             run("node", "tests/check_bindings.js", cwd=folder)
             run("node", "tests/check_write_view.js", cwd=folder)
             run("node", "tests/check_replication.js", cwd=folder)
-    print("Source-only startup passed. Manual cases and both comparisons need no raw runs.")
+            run("node", "tests/check_screen_sheet.js", cwd=folder)
+            run("node", "tests/check_screen_review.js", cwd=folder)
+    print("Source-only startup passed. Manual cases and all three comparisons need no raw runs.")
 
 
 def fixture_directory(root: Path, output: str) -> Path:
@@ -101,6 +106,9 @@ def check_browser_files(full: bool):
     run("python", "tools/check_engine.py")
     run("node", "tests/check_write_view.js")
     run("node", "tests/check_replication.js")
+    run("node", "tests/check_screen_sheet.js")
+    run("node", "tests/check_screen_review.js")
+    run("python", "tools/check_screen_browser.py")
     run("node", "tests/check_acceptance.js")
     output = run("node", "tests/check_bindings.js", "--save-traces", capture=True)
     fixtures = fixture_directory(ROOT, output).relative_to(ROOT)
@@ -128,6 +136,18 @@ def check(*, python_only: bool, full: bool):
     run("python", "tools/audit_replication.py", *([] if full else ["--quick"]))
     run("python", "tools/replication_components.py")
     run("python", "tools/replication_screening.py", *([] if full else ["--quick"]))
+    run("python", "tools/check_screen_registration.py")
+    run("python", "tools/check_screen_continuity.py")
+    run("python", "tools/check_screen_prefix.py")
+    run("python", "-I", "-S", "tools/check_screen_math.py")
+    run("python", "tools/screen_results.py", *(["--full"] if full else []))
+    run("python", "tools/screen_checks.py")
+    run("python", "tools/check_screen_memo.py")
+    run("python", "tools/check_screen_ties.py")
+    run("python", "tools/screen_tables.py")
+    run("python", "tools/screen_omissions.py")
+    run("python", "tools/check_screen_work.py")
+    run("python", "tools/screen_menus.py")
     if full:
         run("python", "tools/replication_summary.py")
         run("python", "tools/replication_lattice.py")

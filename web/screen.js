@@ -106,6 +106,8 @@
     generation++;
     busy=false;
     review=dashboard=cases=null;
+    // Reset and link navigation must also retire the screen reader announcement.
+    set("live","");
     for (const id of ["result","comparison","curve","alternatives","strata","caseControls","trace","impact",
       "redraw","bills","sensitivity","checks","blockResult","observed"]) get(id).replaceChildren();
     mode();
@@ -129,8 +131,8 @@
     get("problem").scrollIntoView({block:"nearest"});
   }
 
-  function change(changes,{local=false,translate=false}={}) {
-    problem("");
+  function change(changes,{local=false,translate=false,keepProblem=false}={}) {
+    if (!keepProblem) problem("");
     view={...view,...changes};
     try {
       if (local) {
@@ -212,7 +214,7 @@
 
   function handlers() {
     get("language").addEventListener("click",()=>{
-      if (sheet) change({lang:L("en","zh")},{translate:true});
+      if (sheet) change({lang:L("en","zh")},{translate:true,keepProblem:true});
       else { view.lang=L("en","zh"); translate(); mode(); }
     });
     get("block").addEventListener("change",e=>change({block:+e.target.value,slot:null}));
@@ -243,6 +245,12 @@
     get("reveal").addEventListener("click",toggle);
     get("reset").addEventListener("click",reset);
     get("retry").addEventListener("click",reset);
+    window.addEventListener("pagehide",()=>{
+      // A back/forward cache may keep this entire document, including a pending reveal.
+      if (!sheet || (!review && !busy)) return;
+      hide();
+      grid.paint(sheet,view);
+    });
     window.addEventListener("hashchange",()=>{
       if (!data || ["#queue","#examples","#budgets","#costs","#headline"].includes(location.hash)) return;
       const requested=F.route(location.hash,view.lang);

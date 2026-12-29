@@ -89,21 +89,53 @@ const AuditReplay = (W,Q,S) => {
   }
 
   function distribution(row,c) {
-    let hits=0, n=0, previous=null;
+    let hits=0, n=0, previous=null, negative=0, total=0n;
     for (const [raw,v] of c.distribution) {
       const delta=BigInt(raw);
       check(Q.abs(delta)<=row.den && Number.isInteger(v) && v>0
         && (previous===null || delta>previous),"draw");
       previous=delta;
       n+=v;
-      if (Q.abs(delta)*20n>=row.den) hits+=v;
+      total+=delta*BigInt(v);
+      if (Q.abs(delta)*20n>=row.den) {
+        hits+=v;
+        if (delta<0n) negative+=v;
+      }
+    }
+    let splits=0;
+    for (const [lag,v] of Object.entries(c.first)) {
+      check(Number.isInteger(+lag) && String(+lag)===lag && +lag>=1 && +lag<=128
+        && Number.isInteger(v) && v>0,"redraw-lag");
+      splits+=v;
     }
     check(c.p===S.ratio(row.values.split) && n===4096 && c.trials===n && hits===c.hits
-      && hits<=c.splits && c.splits<=n,"redraw");
+      && hits<=c.splits && c.splits<=n && c.splits===splits && c.hit_fraction===hits/n
+      && c.negative===negative && c.positive===hits-negative && c.distinct===c.distribution.length
+      && BigInt(c.minimum)===BigInt(c.distribution[0][0]) && BigInt(c.maximum)===previous
+      && Math.abs(c.mean_pp-100*Number(total)/Number(row.den)/n)<1e-10,"redraw");
+  }
+
+  function singleStep(board,row,y,trace,a) {
+    const lags=a.changing_lags, first=a.first_label_change;
+    const count=v=>Number.isInteger(v) && v>=0 && v<=128;
+    check(count(a.variable_actions) && Array.isArray(lags) && a.variable_labels===lags.length
+      && lags.length<=a.variable_actions && lags.every((v,i)=>count(v) && v>(lags[i-1] || 0))
+      && count(a.minimum_for_same_actions) && (a.minimum_for_same_actions===0)===(y.first===null)
+      && BigInt(a.no_split_gap)===row.numerator,"one-step");
+    check(/^[0-9a-f]+\/[0-9a-f]+$/.test(a.flip_exact_hex),"one-step-format");
+    const [n,d]=a.flip_exact_hex.split("/").map(x=>BigInt("0x"+x));
+    check(d>0n && (lags.length ? n>0n && 128n*n<BigInt(lags.length)*d : n===0n)
+      && (first===null)===(lags.length===0),"one-step-mass");
+    if (!first) return;
+    const [source,action]=trace.frames[lags[0]-1][3];
+    const delta=BigInt(first.delta);
+    check(first.lag===lags[0] && action===first.original && first.original!==first.other
+      && W.step(board,object(trace.states[source]),first.other).event!=="invalid"
+      && Q.abs(delta)<=row.den && (20n*Q.abs(delta)>=row.den)!==y.target,"one-step-label");
   }
 
   function verify(data,review) {
-    const {examples,conditional,maps}=review.report;
+    const {examples,conditional,oneStep,maps}=review.report;
     const checked={};
     for (const [key,item] of Object.entries(examples.cases)) {
       const {block,slot,trace}=item;
@@ -119,8 +151,10 @@ const AuditReplay = (W,Q,S) => {
       checked[key]=walk(maps[trace.map],trace);
       checkProfile(row,y,trace);
       distribution(row,conditional[key]);
+      singleStep(maps[trace.map],row,y,trace,oneStep[key]);
     }
-    check(Object.keys(checked).length===Object.keys(conditional).length,"roster");
+    check(Object.keys(checked).length===Object.keys(conditional).length
+      && Object.keys(checked).length===Object.keys(oneStep).length,"roster");
     return checked;
   }
   return {walk,verify,checkProfile,distribution};

@@ -49,6 +49,32 @@ def chart(n=3):
 
 
 class PresentationTests(unittest.TestCase):
+    def test_audit_navigation_only_accepts_named_sibling_links(self):
+        from tools.check_release import local_navigation
+
+        def valid(text, name="screen"):
+            markup = OfflineMarkup()
+            markup.feed(text)
+            markup.close()
+            return local_navigation(markup, name)
+
+        home = '<a id="home" href="index.html">Home</a>'
+        prior = '<a id="previous" href="replication.html">Prior</a>'
+        self.assertTrue(valid(home+prior))
+        self.assertTrue(valid(home+'<a href="#queue">Queue</a>'+prior))
+        self.assertFalse(valid(prior+home))
+        self.assertFalse(valid(home))
+        self.assertFalse(valid(home+prior+prior))
+        self.assertFalse(valid(home+'<img id="previous" src="replication.html">'))
+        for change in ('target="_blank"', 'download', 'ping="out"'):
+            self.assertFalse(valid(home+prior.replace("<a ", "<a "+change+" ")))
+        for destination in ("../replication.html", "//example.invalid/", "replication.html?x"):
+            self.assertFalse(valid(home+prior.replace("replication.html", destination)))
+        entry = '<a id="writeLink" href="write.html">Four cells</a>'+screen_view.entry_link()
+        self.assertTrue(valid(entry, "index"))
+        self.assertFalse(valid(entry.replace('id="screenStudy"', 'id="other"'), "index"))
+        self.assertFalse(valid(entry.replace("screen.html", "missing.html"), "index"))
+
     def test_html_placeholders_do_not_reprocess_packets_or_activate_markup(self):
         # Include literal delimiters. Payloads are inserted once, never used as HTML.
         packets = dict(before={"order": "M</script><i>visible</i>&+@@"},

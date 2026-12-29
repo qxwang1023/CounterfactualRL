@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 530" role="img" aria-labelledby="title detail">
+<title id="title">How many more missed effects can the same audits find?</title>
+<desc id="detail">406 targets in 36,608 candidates. At 10%, 390 found versus 39.64 expected under uniform sampling. Extra per 100 audits +9.81, 95% interval [8.91, 10.70].</desc>
+<style>text{font:18px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;fill:#123747}.title{font-size:31px;font-weight:650}.meta{font-size:16px;font-weight:650;fill:#08665e}.large{font-size:58px;font-weight:700;fill:#08665e}.bold{font-weight:650;font-size:20px}.small{font-size:17px;fill:#456271}.tick{font-size:16px;fill:#456271}</style>
+<rect width="1160" height="530" fill="#fff"/>
+<path d="M30 102H1130M30 464H1130" fill="none" stroke="#bdd0d8"/>
+<text x="32" y="46" class="title" text-anchor="start">How many more missed effects can the same audits find?</text>
+<text x="33" y="80" class="small" text-anchor="start">406 targets in 36,608 candidates. At 10%, 390 found versus 39.64 expected under uniform sampling.</text>
+<rect x="30" y="126" width="350" height="320" fill="#f3f8fb" rx="6"/>
+<text x="52" y="161" class="meta" text-anchor="start">REGISTERED  ·  10% BUDGET</text>
+<text x="52" y="221" class="large" text-anchor="start">+9.81</text>
+<text x="52" y="253" class="bold" text-anchor="start">Extra per 100 vs uniform</text>
+<text x="52" y="283" class="small" text-anchor="start">95% [8.91, 10.70]</text>
+<path d="M52 304H358" stroke="#bdd0d8"/>
+<text x="52" y="332" class="bold" text-anchor="start">3,573 audits · 96.1% covered</text>
+<text x="52" y="358" class="small" text-anchor="start">16 targets left</text>
+<text x="52" y="396" class="meta" text-anchor="start">Versus the same-weight flag</text>
+<text x="52" y="423" class="small" text-anchor="start">-0.03   [-0.20, 0.14]</text>
+<text x="425" y="140" class="bold" text-anchor="start">Targets found</text>
+<rect x="669" y="171" width="58" height="274" rx="5" fill="#eaf1fa"/>
+<path d="M449 405.0H1101" stroke="#d8e5e9"/>
+<text x="435" y="410.0" class="tick" text-anchor="end">0</text>
+<path d="M449 350.75H1101" stroke="#d8e5e9"/>
+<text x="435" y="355.75" class="tick" text-anchor="end">102</text>
+<path d="M449 296.5H1101" stroke="#d8e5e9"/>
+<text x="435" y="301.5" class="tick" text-anchor="end">204</text>
+<path d="M449 242.25H1101" stroke="#d8e5e9"/>
+<text x="435" y="247.25" class="tick" text-anchor="end">306</text>
+<path d="M449 188.0H1101" stroke="#d8e5e9"/>
+<text x="435" y="193.0" class="tick" text-anchor="end">408</text>
+<text x="464" y="434" class="tick" text-anchor="middle">0%</text>
+<text x="542" y="434" class="tick" text-anchor="middle">2%</text>
+<text x="620" y="434" class="tick" text-anchor="middle">5%</text>
+<text x="698" y="434" class="meta" text-anchor="middle">10%</text>
+<text x="776" y="434" class="tick" text-anchor="middle">15%</text>
+<text x="854" y="434" class="tick" text-anchor="middle">20%</text>
+<text x="932" y="434" class="tick" text-anchor="middle">25%</text>
+<text x="1010" y="434" class="tick" text-anchor="middle">50%</text>
+<text x="1088" y="434" class="tick" text-anchor="middle">100%</text>
+<polyline points="464,405.0 542,401.98 620,395.95 698,383.92 776,374.83 854,362.79 932,351.76 1010,297.49 1088,189.06" fill="none" stroke="#556e7d" stroke-dasharray="3 6" stroke-width="3"/>
+<rect x="929" y="128" width="12" height="12" fill="white" stroke="#556e7d" stroke-width="2"/>
+<rect x="458" y="399.0" width="12" height="12" fill="white" stroke="#556e7d" stroke-width="2"/>
+<rect x="536" y="395.98" width="12" height="12" fill="white" stroke="#556e7d" stroke-width="2"/>
+<rect x="614" y="389.95" width="12" height="12" fill="white" stroke="#556e7d" stroke-width="2"/>
+<rect x="692" y="377.92" width="12" height="12" fill="white" stroke="#556e7d" stroke-width="2"/>
+<rect x="770" y="368.83" width="12" height="12" fill="white" stroke="#556e7d" stroke-width="2"/>
+<rect x="848" y="356.79" width="12" height="12" fill="white" stroke="#556e7d" stroke-width="2"/>
+<rect x="926" y="345.76" width="12" height="12" fill="white" stroke="#556e7d" stroke-width="2"/>
+<rect x="1004" y="291.49" width="12" height="12" fill="white" stroke="#556e7d" stroke-width="2"/>
+<rect x="1082" y="183.06" width="12" height="12" fill="white" stroke="#556e7d" stroke-width="2"/>
+<text x="951" y="140" class="small" text-anchor="start">Uniform mean</text>
+<polyline points="464,405.0 542,365.64 620,282.14 698,197.04 776,190.13 854,189.06 932,189.06 1010,189.06 1088,189.06" fill="none" stroke="#71459b" stroke-dasharray="10 6" stroke-width="3"/>
+<path d="M750 125l8 14h-16Z" fill="white" stroke="#71459b" stroke-width="2"/>
+<path d="M464 396.0l8 14h-16Z" fill="white" stroke="#71459b" stroke-width="2"/>
+<path d="M542 356.64l8 14h-16Z" fill="white" stroke="#71459b" stroke-width="2"/>
+<path d="M620 273.14l8 14h-16Z" fill="white" stroke="#71459b" stroke-width="2"/>
+<path d="M698 188.04l8 14h-16Z" fill="white" stroke="#71459b" stroke-width="2"/>
+<path d="M776 181.13l8 14h-16Z" fill="white" stroke="#71459b" stroke-width="2"/>
+<path d="M854 180.06l8 14h-16Z" fill="white" stroke="#71459b" stroke-width="2"/>
+<path d="M932 180.06l8 14h-16Z" fill="white" stroke="#71459b" stroke-width="2"/>
+<path d="M1010 180.06l8 14h-16Z" fill="white" stroke="#71459b" stroke-width="2"/>
+<path d="M1088 180.06l8 14h-16Z" fill="white" stroke="#71459b" stroke-width="2"/>
+<text x="766" y="140" class="small" text-anchor="start">Flag × weight</text>
+<polyline points="464,405.0 542,355.54 620,272.03 698,197.57 776,189.6 854,189.06 932,189.06 1010,189.06 1088,189.06" fill="none" stroke="#08665e" stroke-width="3"/>
+<circle cx="606" cy="134" r="4.8" fill="#08665e"/>
+<circle cx="464" cy="405.0" r="4.8" fill="#08665e"/>
+<circle cx="542" cy="355.54" r="4.8" fill="#08665e"/>
+<circle cx="620" cy="272.03" r="4.8" fill="#08665e"/>
+<circle cx="698" cy="197.57" r="4.8" fill="#08665e"/>
+<circle cx="776" cy="189.6" r="4.8" fill="#08665e"/>
+<circle cx="854" cy="189.06" r="4.8" fill="#08665e"/>
+<circle cx="932" cy="189.06" r="4.8" fill="#08665e"/>
+<circle cx="1010" cy="189.06" r="4.8" fill="#08665e"/>
+<circle cx="1088" cy="189.06" r="4.8" fill="#08665e"/>
+<text x="622" y="140" class="small" text-anchor="start">Primary</text>
+<text x="32" y="503" class="small" text-anchor="start">512 block quotas rounded down · 20,000 paired block resamples · Equally spaced budgets · Only 10% is confirmatory</text>
+</svg>

@@ -1,6 +1,6 @@
 /* Optional native, network-disabled browser tests. No server or user profile.
    node tests/browser_screen.js chrome controls
-   Suites: controls, layout, paths, faults, links. A fourth argument can point
+   Suites: controls, layout, paths, faults, links, transitions. A fourth argument can point
    to a byte-identical extracted offline report directory under .local/. */
 "use strict";
 const fs=require("node:fs");
@@ -77,7 +77,11 @@ async function inspect(page,dir) {
 
   async function hidden() {
     for (const id of ["#overview","#findings","#observed","#saveTruth","#blockResult"]) assert(await find(id).isHidden());
-    for (const id of ["#result","#observed","#trace","#bills"]) assert.equal(await find(id).textContent(),"");
+    for (const id of ["#result","#observed","#trace","#bills","#caseControls","#comparison",
+      "#alternatives","#strata","#curve","#impact","#redraw","#sensitivity","#checks","#blockResult"]) {
+      assert.equal(await find(id).textContent(),"");
+    }
+    assert.equal(await find("#cells .hit, #cells .miss, #legend .hit, #legend .miss").count(),0);
     assert.equal(await find("#reveal").getAttribute("aria-expanded"),"false");
   }
 
@@ -224,6 +228,9 @@ async function inspect(page,dir) {
       assert.deepEqual(record.reassignments,conditional[key]);
       assert.deepEqual(record.one_pair,report.oneStep[key]);
       assert.equal(record.role,role);
+      const focus=record.one_pair.changing_lags[0] ?? sample.trace.first.action ?? 1;
+      const replay="screen_witness_run.py --replay "+key+" --part "+(Math.ceil(focus/16)-1);
+      assert((await find("#redraw").textContent()).includes(replay));
       await click("#atStart");
       assert.equal(await find("#lag").inputValue(),"0");
       await click("#nextStep");
@@ -239,6 +246,7 @@ async function inspect(page,dir) {
       await click("#language");
       assert.equal(await find("#example").inputValue(),role);
       assert.equal(await find("#lag").inputValue(),position);
+      assert((await find("#redraw").textContent()).includes(replay));
       assert.deepEqual(await download("saveCase"),record);
       await click("#locate");
       assert.equal(+await find("#block").inputValue(),sample.block);
@@ -253,6 +261,25 @@ async function inspect(page,dir) {
       assert.equal(b.separately_audited,ref.percent===10);
       evidence.cases.push({role,key,h:+position});
     }
+    // Following a shared hit or omission must start blind, then open the corresponding path.
+    const miss=planned.omission ? "omission" : "smaller_budget_omission";
+    for (const tag of ["hit",miss].filter(t=>roles.includes(t))) {
+      const r=planned[tag] ? {row:planned[tag],percent:10} : supplementary[tag];
+      const [block,slot]=r.row;
+      const link=F.address({block,slot,rule:"weighted",rate:r.percent,lang:"zh"});
+      await page.goto(url+link);
+      await page.reload();
+      await visible("#cells button[aria-current=true]");
+      await hidden();
+      assert.equal(await find("#example").count(),0);
+      await reveal();
+      const selected=await find("#example").inputValue();
+      const current=planned[selected] ? {row:planned[selected],percent:10} : supplementary[selected];
+      assert.deepEqual([current.row,current.percent],[r.row,r.percent]);
+      const detail=await download("saveCase");
+      assert.deepEqual(detail.item,examples.cases[r.row.join("/")]);
+      assert.equal(detail.item.rank<=detail.item.slots[r.percent],tag==="hit");
+    }
   }
 
   async function faults() {
@@ -262,7 +289,7 @@ async function inspect(page,dir) {
     await hidden();
     await click("#retry");
     await hidden();
-    for (const which of ["decision","bytes","outcome","claim","path"]) {
+    for (const which of ["decision","bytes","outcome","claim","path","redraw","witness"]) {
       guard();
       const early=which==="decision";
       const id=early ? "screenData" : "afterAudit";
@@ -271,6 +298,8 @@ async function inspect(page,dir) {
       if (which==="outcome") packet.records[0].first.push([72,1]);
       if (which==="claim") packet.stats.primary.hits++;
       if (which==="path") Object.values(packet.examples.cases)[0].trace.frames[0][1]++;
+      if (which==="redraw") Object.values(packet.conditional)[0].negative++;
+      if (which==="witness") Object.values(packet.oneStep)[0].variable_labels++;
       const replacement=JSON.stringify(packet).replaceAll("&","\\u0026").replaceAll("<","\\u003c").replaceAll(">","\\u003e");
       const key='id="'+id+'">';
       const prefix=html.slice(0,html.indexOf(key));
@@ -318,14 +347,65 @@ async function inspect(page,dir) {
     await hidden();
   }
 
-  await ({controls,layout,paths,faults,links})[suite]();
+  async function transitions() {
+    await visit("#b=0&rule=weighted&k=10&s=23&lang=en");
+    const initial=await find("#cells").ariaSnapshot();
+    const noAnnouncement=async()=>{
+      await hidden();
+      assert.equal(await find("#live").textContent(),"");
+    };
+    await reveal();
+    assert.equal(await find("#live").textContent(),await find("#result").textContent());
+    await click("#reset");
+    await noAnnouncement();
+    await reveal();
+    await page.goto(url+"#b=511&rule=history&k=2&s=71&lang=zh");
+    await visible("#cells button[aria-current=true][data-slot='71']");
+    assert.equal(await find("#block").inputValue(),"511");
+    await noAnnouncement();
+    await page.goto(url+"#b=0&rule=weighted&k=10&s=23&lang=en");
+    await visible("#cells button[aria-current=true][data-slot='23']");
+    assert.equal(await find("#cells").ariaSnapshot(),initial);
+    await reveal();
+    await click("#previous");
+    await visible("#language");
+    await page.goBack();
+    await visible("#cells button[aria-current=true][data-slot='23']");
+    await noAnnouncement();
+    assert.equal(await find("#cells").ariaSnapshot(),initial);
+    // Cancel while the outcome verifier has yielded and ensure it cannot publish later.
+    const canceled=await page.evaluate(()=>{
+      const reveal=document.getElementById("reveal");
+      reveal.click();
+      const started=reveal.disabled;
+      document.getElementById("reset").click();
+      return started && !reveal.disabled;
+    });
+    assert(canceled);
+    await reveal();
+    await click("#reveal");
+    await hidden();
+    assert.equal(await find("#live").textContent(),"Outcomes hidden.");
+    await page.evaluate(()=>{URL.createObjectURL=()=>{throw new Error("download unavailable");};});
+    await click("#save");
+    await visible("#problem");
+    assert.match(await find("#error").textContent(),/Export failed/);
+    await click("#language");
+    assert.match(await find("#error").textContent(),/导出/);
+    await click("#retry");
+    await noAnnouncement();
+    assert(await find("#problem").isHidden());
+    evidence.transitions=["reset","hash","back","interrupted","export"];
+  }
+
+  await ({controls,layout,paths,faults,links,transitions})[suite]();
   assert(!evidence.errors.length,JSON.stringify(evidence.errors));
   assert(evidence.requests.every(([protocol])=>["file","blob"].includes(protocol)));
 }
 
 async function main() {
   guard();
-  assert(["controls","layout","paths","faults","links"].includes(suite));
+  assert(["controls","layout","paths","faults","links","transitions"].includes(suite));
   assert(["chrome","msedge"].includes(channel));
   fs.mkdirSync(local,{recursive:true});
   assert.equal(fs.realpathSync(local),local);

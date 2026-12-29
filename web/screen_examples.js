@@ -1,4 +1,4 @@
-/* Illustrations are keyed by the registered roster, not by UI rank or URL. */
+/* Only the registered roster supplies illustrations. A blind link can focus one after reveal. */
 const AuditExamples = (Q,S,F,dom,review,api) => {
   "use strict";
   const {get,node,p,text,title,table,control,section,options}=dom;
@@ -183,6 +183,8 @@ const AuditExamples = (Q,S,F,dom,review,api) => {
     const {L,unit}=words;
     const a=oneStep[key(role)], change=a.first_label_change, den=BigInt(item().trace.denominator);
     const [n,d]=a.flip_exact_hex.split("/").map(x=>BigInt("0x"+x));
+    const focus=change?.lag ?? item().trace.first.action ?? 1;
+    const group=Math.floor((focus-1)/16), start=16*group+1, end=start+15;
     const detail=section(L("只换一步，标签会变吗？","Can changing just one step flip the label?"),
       p(L("探索性复算。保持所有 M 动作和其他随机数，单独替换一步的两个行为随机数。128 步中有 "+
         a.variable_actions+" 步能改变当步 R 动作，"+a.variable_labels+" 步能让最终线上差跨过 5 点线。均匀选一步再在兼容格点里抽签，翻转概率为 "+
@@ -200,8 +202,8 @@ const AuditExamples = (Q,S,F,dom,review,api) => {
       " 步。这条路径上 D = Fₘ。只改变标签所需的步数可能更少。",
       "Making all real actions agree requires at least "+a.minimum_for_same_actions+
       " substitutions. That path has D = Fₘ. Changing the label alone can require fewer.")),
-      text(L("从首写重放第一组","Replay the first group"),
-        "python tools/screen_witness_run.py --replay "+key(role)+" --part 0"));
+      text(L("复核第 "+start+" 至 "+end+" 步","Check steps "+start+"–"+end),
+        "python tools/screen_witness_run.py --replay "+key(role)+" --part "+group));
     return detail;
   }
 
@@ -259,6 +261,11 @@ const AuditExamples = (Q,S,F,dom,review,api) => {
   }
 
   function render(view) {
+    if (!words && view.rule==="weighted") {
+      // Match a shared decision once. Translations keep the chosen case and trace step.
+      const match=roles.find(k=>ref(k).percent===view.rate && key(k)===view.block+"/"+view.slot);
+      if (match) { role=match; h=moment(); }
+    }
     words=F.words(view.lang);
     const {L}=words;
     if (!roles.length) {
