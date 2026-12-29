@@ -2,7 +2,7 @@
 const AuditExamples = (Q,S,F,dom,review,api) => {
   "use strict";
   const {get,node,p,text,title,table,control,section,options}=dom;
-  const {examples,conditional,maps}=review.report;
+  const {examples,conditional,oneStep,maps}=review.report;
   const {planned,supplementary}=examples.roster;
   const roles=["hit","omission","false_positive","tied_target","tied_other",
     "smaller_budget_omission","equal_score_hit","equal_score_missed","zero_check"]
@@ -179,6 +179,32 @@ const AuditExamples = (Q,S,F,dom,review,api) => {
     get("impact").replaceChildren(note);
   }
 
+  function localChange() {
+    const {L,unit}=words;
+    const a=oneStep[key(role)], change=a.first_label_change, den=BigInt(item().trace.denominator);
+    const [n,d]=a.flip_exact_hex.split("/").map(x=>BigInt("0x"+x));
+    const detail=section(L("只换一步，标签会变吗？","Can changing just one step flip the label?"),
+      p(L("探索性复算。保持所有 M 动作和其他随机数，单独替换一步的两个行为随机数。128 步中有 "+
+        a.variable_actions+" 步能改变当步 R 动作，"+a.variable_labels+" 步能让最终线上差跨过 5 点线。均匀选一步再在兼容格点里抽签，翻转概率为 "+
+        F.percent([n,d])+"。",
+        "Exploratory replay. Replace the two behavior ranks at just one step, preserving all M actions and other draws. Of 128 steps, "+
+        a.variable_actions+" allow a different R action and "+a.variable_labels+
+        " can flip the final label. Draw a step uniformly, then a compatible rank pair. Flip probability is "+F.percent([n,d])+".")));
+    if (change) {
+      detail.append(p(L("最早在第 "+change.lag+" 步，R 可以由 "+change.original+" 改为 "+change.other+
+        "。单改这一步后，D = "+F.gap(BigInt(change.delta),den)+unit+"。",
+        "The earliest change is at step "+change.lag+", from "+change.original+" to "+change.other+
+        " in R. With this single replacement D = "+F.gap(BigInt(change.delta),den)+unit+".")));
+    }
+    detail.append(p(L("若要求两侧所有真实动作相同，至少需要替换 "+a.minimum_for_same_actions+
+      " 步。这条路径上 D = Fₘ。只改变标签所需的步数可能更少。",
+      "Making all real actions agree requires at least "+a.minimum_for_same_actions+
+      " substitutions. That path has D = Fₘ. Changing the label alone can require fewer.")),
+      text(L("从首写重放第一组","Replay the first group"),
+        "python tools/screen_witness_run.py --replay "+key(role)+" --part 0"));
+    return detail;
+  }
+
   function redraw() {
     const {L,unit}=words, {trace}=item();
     const c=conditional[key(role)], den=BigInt(trace.denominator);
@@ -190,7 +216,7 @@ const AuditExamples = (Q,S,F,dom,review,api) => {
       fill.setAttribute("aria-label",label);
       return [label,fill,n,fixed(100*n/c.trials,2)+"%"];
     });
-    get("redraw").replaceChildren(section(L("固定 M，再重抽 4,096 次","Hold M fixed and redraw 4,096 times"),
+    get("redraw").replaceChildren(localChange(),section(L("固定 M，再重抽 4,096 次","Hold M fixed and redraw 4,096 times"),
       p(L("保留已见的 M 动作和经验，只更换能产生相同动作的行为随机数。每次重新跑满 128 步 R。实际分开 "+
         c.splits+" 次，其中 |D| ≥ 5 点的有 "+c.hits+" 次。",
         "Keep the M actions and experience fixed. Redraw compatible behavior ranks and run R for 128 steps each time. Of "+
@@ -250,7 +276,7 @@ const AuditExamples = (Q,S,F,dom,review,api) => {
       api.showSlot(block,slot,ref(role).percent);
     }),control(L("导出案例 JSON","Save case · JSON"),"saveCase",()=>{
       api.download("case-"+key(role).replace("/","-"),{schema:"audit-example/1",role,budget:ref(role).percent,
-        item:item(),reassignments:conditional[key(role)],frame:examples.frame,state:examples.state,
+        item:item(),reassignments:conditional[key(role)],one_pair:oneStep[key(role)],frame:examples.frame,state:examples.state,
         transition:examples.transition,profile:examples.profile,exact_integer_encoding:"decimal string for large integers",
         map:maps[item().trace.map],inputs:review.report.stats.inputs});
     }));

@@ -14,6 +14,7 @@ from lab.storage import canonical, digest, read, write
 from tools import check_screen_math as counts
 from tools import check_screen_pairs as reverse
 from tools import check_screen_time as prices
+from tools import check_screen_witness as witnesses
 from tools import screen_evidence as evidence
 from tools import screen_read as reader, screen_reassign, screen_results, screen_summary
 from tools.screen_rank import RATES
@@ -80,6 +81,7 @@ def collect(progress=None):
         require(digest(conditional) == check["sha256"], "unbound examples")
     if progress:
         progress("compatible", guard.elapsed(), guard.peak)
+    one_step = witnesses.verify()
     with batch() as guard:
         # Recreate every lottery with independent menu counts and rank permutations.
         design, registration = counts.read("screen-lock.json")
@@ -91,7 +93,7 @@ def collect(progress=None):
         laws = counts.lotteries(queues, truth["blocks"], study["primary"])
     if progress:
         progress("lotteries", guard.elapsed(), guard.peak)
-    inputs = dict(estimates=estimates["sha256"], reader=before["sha256"],
+    inputs = dict(estimates=estimates["sha256"], reader=before["sha256"], witness=one_step["sha256"],
                   conditional=check["sha256"], examples=conditional["inputs"]["cases"], pairs=pair["sha256"])
     return evidence.envelope(dict(schema=SCHEMA, inputs=inputs, pairs=pair, prices=cost,
                                   lotteries=laws, replacements=difference))

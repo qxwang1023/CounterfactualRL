@@ -65,10 +65,11 @@ def payload(root=ROOT):
     costs = checked(root, "config/screen-costs.json")
     items = checked(root, "config/screen-examples.json")
     draws = checked(root, "config/screen-conditional.json")
+    variants = checked(root, "config/screen-witness.json")
     pairs = checked(root, "config/screen-pairs.json")
     prior = checked(root, screen_sheet.COMMITMENT)
     s, truth, examples = results["body"], outcomes["body"], items["body"]
-    if (linked["inputs"] != dict(estimates=results["sha256"], conditional=draws["sha256"],
+    if (linked["inputs"] != dict(estimates=results["sha256"], conditional=draws["sha256"], witness=variants["sha256"],
                                   examples=items["sha256"], reader=prior["sha256"], pairs=pairs["sha256"])
             or linked["pairs"]["sha256"] != pairs["sha256"]
             or truth["seal"] != before["seal"] or truth["registration"] != before["registration"]
@@ -78,6 +79,8 @@ def payload(root=ROOT):
             or truth["checks"] != s["verification"] or len(truth["blocks"]) != reader["blocks"]
             or examples["estimates"] != results["sha256"] or examples["registration"] != before["registration"]
             or draws["body"]["inputs"]["cases"] != items["sha256"]
+            or variants["body"]["inputs"]["cases"] != items["sha256"]
+            or set(variants["body"]["cases"]) != set(examples["cases"])
             or examples["roster"]["planned"] != s["examples"]):
         raise ValueError("Wrong parent study for the revealed evidence")
     if (s["primary"] != s["curve"]["10"] or s["primary"]["audits"] != before["totals"]["seats"]
@@ -88,6 +91,7 @@ def payload(root=ROOT):
             raise ValueError("Changed pre-reveal replacement bound")
     after = dict(schema="audit-review/1", records=observations(truth), stats=s,
                  costTest=linked["prices"], pairTest=linked["pairs"], examples=examples,
+                 oneStep={k: v["summary"] for k,v in variants["body"]["cases"].items()},
                  conditional=draws["body"]["cases"], lotteries=linked["lotteries"],
                  replacements=linked["replacements"], maps=read(root/"config/maps.json"))
     return dict(before=before, after=wire(after))
