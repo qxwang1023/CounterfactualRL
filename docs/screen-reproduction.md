@@ -24,6 +24,7 @@ node --single-threaded tests/check_screen_sheet.js
 
 ```sh
 python -I -S tools/check_screen_math.py
+python tools/check_screen_continuity.py
 python tools/screen_results.py --full
 python tools/screen_checks.py
 python tools/check_screen_ties.py
@@ -33,6 +34,12 @@ node --single-threaded tests/check_screen_review.js
 [独立算术](../tools/check_screen_math.py)现在会读取在线差，与排序结合，重算每块的入选、命中、随机期望、主区间与固定样本下的抽签分布。[研究汇总](../tools/screen_results.py)另从公开证据重建，`--full` 包括描述性区间。[补充核对](../tools/screen_checks.py)检查更换的名额、两种计时情景、配对、兼容重赋与单步替换。Node 核对揭示后的页面、整数阈值与案例路径。这里都不需要旧机器的训练目录。
 
 另见[共用并列抽签的推导](screen-ties.md)。这项探索固定所有训练块，只改变同一块内各规则共用的并列顺序。
+
+### 检查实际中断与恢复
+
+[中断核对](../tools/check_screen_continuity.py)按块号和块内的两颗种子单元，从公开证据重建原学习器全部 2,048 份摘要的顺序。它比较每次中断之前的完整前缀、后来补齐的单元数与最终清单，再把连续复算的结果逐项绑定回同一个样本、M 记录、普查和封存队列。加上 `--replay` 时，程序还会在每个中断所在块一次连续训练八颗种子，无需保留的原始文件。
+
+每次尝试的耗时涵盖初始化、重验旧单元及没有完成的计算。公开的批次账单只加总成功回执上的时间，每个单元一次。两者相差的时间不能全部算到失败的两颗种子上。局部复查能证明和原始科学摘要相符，无法独立证明原机器的墙钟读数。
 
 ### 从种子重建一块
 
@@ -86,5 +93,7 @@ Use a writable checkout with LF line endings. The reader opens from disk. Run th
 2. **After reveal**, the second group recounts hits, the exact uniform benchmark and the primary paired interval. The research implementation also regenerates the descriptive intervals under `--full`. Other checks cover queue substitutions, price scenarios, coupling, conditional draws and the example paths. None of these commands requires retained training runs.
 3. **Cold replay** starts at block 271 in the third group. It belongs to the diagnostic subset. Zero-based block b contains eight seeds from 8420001 + 8b through 8420008 + 8b. Slots run from 0 to 71 in seed, map and intervention order. The evidence replay reconstructs training, ordering, paid audits, the census and both independent checks in a temporary directory before reading the published outcomes. The remaining commands challenge the input boundary, repeat the coupling check and reconstruct all selected cases. Replace `B/S` with a key from `body.cases` in `config/screen-examples.json`. Parts 0 through 7 each cover 512 joint redraws or 16 separate single-step interventions.
 4. **Full retraining** takes hours. The last command group writes resumable batches to `runs/031` through `runs/039`. A fresh clone has no such batches. Each `collect` accepts `--limit 1` to complete just one new unit. Repeat the same command after an interruption. The root stop marker prevents continued training. The seal checks every decision against the published queues. The final command compares the scientific records, ordered stage digests and work counts while allowing new timings.
+
+`python tools/check_screen_continuity.py --replay` checks every interruption prefix and retrains all eight seeds in each affected block without a restart. It binds all four pairs in that block to the same registration, M inputs, census and queues. Attempt durations include startup, checking previous receipts and unfinished computation. Retained batch time counts each successful receipt once. Their difference includes more than the failed computations.
 
 The stricter `python tools/screen_evidence.py --verify` checks the original timing ledger and the byte index of the original receipts. Only the host that retained those files can perform this check. The pilot and supplementary raw batches are also local. None are needed to reconstruct a selected block or case.
