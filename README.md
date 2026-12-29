@@ -2,6 +2,28 @@
 
 [简体中文](README.zh-CN.md) · [Replay guide](docs/replay.md) · [Reproduce the study](docs/reproduction.md) · [Contributing](CONTRIBUTING.md)
 
+## Which training decisions deserve a second run?
+
+Suppose a recorded training run M is already available. Replaying its next 128 steps suggests that changing one paid write matters by **less than 1 percentage point**. Where could learning online on the other branch R still produce a gap of **at least 5 points**? The 023 study ranks candidates using M alone, before running R.
+
+<!-- screen:begin -->
+
+Of 36,608 candidates from 4,096 new training seeds, 406 had an online difference of at least 5 percentage points in magnitude. At 10% rounded down within each block, 3,573 audits found **390/406** (96.1%) and missed 16. Uniform sampling within the same blocks would find 39.64 in expectation.
+
+**The difference was +9.806 finds per 100 audits** with a paired 95% block interval of [8.909, 10.697]. The primary interval supports a gain over uniform sampling. The same weights applied to a binary disagreement flag found 391. The highest count across the five inexpensive rules was 392.
+
+<!-- screen:end -->
+
+Most of the gain came from where the queue allocated seats and whether the actions could diverge. The data give no clear advantage to estimating the exact split probability over a cheaper flag. Both arms already paid for the first simulation. Equal numbers of audited branches can take different amounts of time.
+
+![Audit discoveries by budget, with uniform and weighted flag comparisons](report/screen.en.svg)
+
+Download the project ZIP, extract it and open [report/screen.html](report/screen.html#lang=en) locally. Pick a block, rule and budget. Export the decisions first, then select **Reveal online outcomes**. Compare [a hit](report/screen.html#b=162&rule=weighted&k=10&s=27&lang=en) with [a miss](report/screen.html#b=263&rule=weighted&k=10&s=31&lang=en). Both had exactly zero estimated difference on the M record.
+
+[Findings and limits](docs/screen-results.md#findings) · [Numerical tables](docs/screen-tables.md) · [Every miss](docs/screen-omissions.md) · [Protocol](docs/screen-protocol.md#registered-audit-design) · [Reproduce from a public copy](docs/screen-reproduction.md#checking-the-public-copy)
+
+## Replay a single action
+
 Change one action in a reinforcement learning trajectory. Compare the original run, the same remaining actions after the change, and a new plan that fits the remaining time.
 
 ![Step 7 on a learned run. Left needs 14 more steps with only 13 left. Down followed by the recorded actions times out. Down followed by a new plan reaches the goal at step 19.](report/fork.en.svg)
@@ -131,7 +153,7 @@ From the project root, use Python 3.14 and Node.js 24. No third-party packages a
 python tools/verify.py
 ```
 
-Use `--python-only` to skip Node.js. Choose `--demo` to test a source-only startup or `--full` to rebuild all six pages, check every replay fork and recompute the paired intervals. Standard checks test controls and compare the timeline against exact integers. Optional browser checks cover [replays](docs/browser-acceptance.md) and [the timeline](docs/replication-reproduction.md) in Edge or Chrome.
+Use `--python-only` to skip Node.js. Choose `--demo` for a source-only startup or `--full` to rebuild all seven pages, check every replay fork and recompute the paired intervals. Run `python -I -S tools/check_screen_math.py` to verify the audit queues and main result alone. Standard checks include the offline page logic. Optional native browser checks cover [replays](docs/browser-acceptance.md), [the timeline](docs/replication-reproduction.md) and [audit decisions and exports](docs/screen-reproduction.md#browser-checks).
 
 All data come from synthetic maps and local experiments. Branching assumes an accurate simulator. These results describe the tested layouts and budgets. They do not establish transfer to new maps or real-world causality.
 

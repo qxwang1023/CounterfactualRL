@@ -12,6 +12,10 @@ The [replication guide](replication-reproduction.md) maps local records 021–02
 
 [新样本指南](replication-reproduction.md)列出计时编号 021、正式运行 022 至 026 和 027 起的补充核验。新样本共 512 颗训练种子，密集检查、同写入对照与未来重抽都使用其中的预选子集。运行编号与项目版本分别管理。
 
+The [audit guide](screen-reproduction.md) covers 030 (timing), 031–032 (M and the queue), 033–036 (paid checks, census and two independent reconstructions), 037–038 (pre-reveal diagnostic windows and queues) and 039 (sensitivity checks). The supplementary reversal, redraw and one-step checks are 040–042. Read the [locked design](../config/screen-lock.json) and [sealed rankings](../config/screen-queues.json) to recover the order of collection. Numeric directory order has no timing meaning.
+
+[有限预算审计](screen-reproduction.md)的本机目录为 030（计时）、031–032（M 与排队）、033–036（付费抽查、普查和两次独立重建）、037–038（揭示前的诊断窗口和排队）、039（敏感性复核）及 040–042（两种反转、兼容重赋和单步替换）。037–038 已在 033 之前完成。原始文件留在本机，公开副本提供逐块证据和重建命令。
+
 [Published record digests](../config/records.json) cover all 2,277 files in the ten supplied runs. Each numeric entry counts the files and stores the SHA-256 of a JSON object mapping project-relative POSIX paths to lowercase SHA-256 hashes of file bytes. Keys are sorted, with compact separators, UTF-8 and no trailing newline. Run `python tools/check_release.py` to verify the recorded inputs. Additional local runs are outside that inventory.
 
 [原始记录摘要](../config/records.json)按运行编号核对随附的 2,277 份文件，包含参数、训练结果和耗时。请保留 LF 换行。新编号的本机实验默认不随仓库提交。

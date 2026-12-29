@@ -2,6 +2,28 @@
 
 [English](README.md) · [回放操作](docs/replay.zh-CN.md) · [复现实验](docs/reproduction.zh-CN.md) · [贡献指南](CONTRIBUTING.md)
 
+## 抽查名额有限，先重跑哪些位置？
+
+手头已有一份训练记录 M。改动一次已付费的写入后，沿原记录回放 128 步，两张表的冻结成功率差**不到 1 个百分点**。如果让另一条分支 R 自己选动作、继续学习，哪些位置的差距会**达到 5 个百分点**？023 研究只用 M 侧信息排队，名单锁定后才运行 R。
+
+<!-- screen:begin -->
+
+在 4,096 颗新训练种子的 36,608 个候选位置中，406 处的在线差绝对值达到 5 个百分点。逐块按 10% 向下取整，共审计 3,573 次，主规则找到 **390/406** 处（96.1%），还漏掉 16 处。同块均匀随机抽查期望找到 39.64 处。
+
+**每百次审计相对随机的发现数差为 +9.806**，整块配对重抽的 95% 区间为 [8.909, 10.697]。主区间支持比随机抽查多找到漏报。只按相同历史权重和有无分歧可能排序，找到 391 处。五条廉价规则中最多找到 392 处。
+
+<!-- screen:end -->
+
+主要增量来自把名额分给哪些场景，以及动作有没有分开的可能。精确计算分歧概率相对廉价标记没有显示明确优势。两臂都已为第一次模拟付费。抽查次数相同，实际用时仍可能不同。
+
+![不同预算下的发现数，与均匀随机、历史权重乘分歧标记对照](report/screen.svg)
+
+下载项目 ZIP 并解压，在本地打开 [report/screen.html](report/screen.html)。选择块、规则和预算，先导出决策，再点**揭示线上真值**。可对照[一次命中](report/screen.html#b=162&rule=weighted&k=10&s=27&lang=zh)与[一次遗漏](report/screen.html#b=263&rule=weighted&k=10&s=31&lang=zh)。两处沿 M 回放的差值都精确为零。
+
+[结果与局限](docs/screen-results.md) · [数值表](docs/screen-tables.md) · [逐例遗漏清单](docs/screen-omissions.md) · [事前协议](docs/screen-protocol.md) · [从公开副本复算](docs/screen-reproduction.md)
+
+## 回放一次动作
+
 回到一条强化学习轨迹中的任意一步，替换一个动作，同时看三条路径。原策略怎样走？保留后面的动作会怎样？剩余时间还够不够重新规划？
 
 ![第 7 步向左要再走 14 步，但只剩 13 步。改向下后，照旧执行会超时，重新规划能在第 19 步抵达。](report/fork.svg)
@@ -131,7 +153,7 @@
 python tools/verify.py
 ```
 
-只有 Python 时可加 `--python-only`。`--demo` 验证纯源码启动，`--full` 独立重建六页，检查四个三轨页面的全部分叉并复算配对区间。常规测试核对控件、四格数据和时间轴整数。另有可选的[回放浏览器测试](docs/browser-acceptance.md)和[时间轴浏览器测试](docs/replication-reproduction.md)，用本机 Edge 或 Chrome 检查真实页面与下载。
+只有 Python 时可加 `--python-only`。`--demo` 验证纯源码启动，`--full` 独立重建七页，检查四个三轨页面的全部分叉并复算配对区间。单独核对审计队列与主结果可运行 `python -I -S tools/check_screen_math.py`。常规测试覆盖页面逻辑。另有可选的[回放](docs/browser-acceptance.md)、[时间轴](docs/replication-reproduction.md)和[审计浏览器测试](docs/screen-reproduction.md#browser-checks)，用本机 Edge 或 Chrome 检查真实页面与下载。
 
 数据全部来自合成地图和本地实验。分支训练需要准确的环境模拟器。结果只描述已知布局和给定预算，无法推断未见地图表现或现实因果关系。
 

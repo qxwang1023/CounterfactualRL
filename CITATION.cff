@@ -9,6 +9,8 @@ abstract: >-
   Includes a tabular Q-learning comparison of uniform replay and simulated
   actions under two different transition budgets. A paired study of a paid
   simulation compares online learning with replay of fixed experience streams.
+  A prospective audit study uses one observed training record to rank
+  positions for a limited number of online counterfactual continuations.
 keywords:
   - reinforcement learning
   - counterfactual replay

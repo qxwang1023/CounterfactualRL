@@ -1,5 +1,12 @@
 # Changes
 
+## 023 · Which training decisions to audit
+
+- Seal [M-only rankings](docs/screen-protocol.md) before paying for any follow-up R branch. Across 4,096 held-out training seeds, 3,573 audits found 390 of 406 missed effects. The gain over exact uniform sampling was 9.806 discoveries per 100 audits, with a paired block interval of [8.909, 10.697]. The best inexpensive rule found 392.
+- Separate the contributions of map and step, the possibility of an action split and the remaining ranking. Keep the [time comparison](docs/screen-time.md), [tie sensitivity](docs/screen-ties.md) and [all omissions](docs/screen-omissions.md) separate from the primary test. Recheck alternative couplings and horizons on the original 64 diagnostic blocks.
+- Inspect the sealed decisions in the [offline reader](report/screen.html#lang=en) before revealing the outcomes. Compare budgets, follow paired trajectories and export decisions, outcomes, cases and a budget table. Shared links reopen on the decision.
+- Rebuild [public evidence](docs/screen-reproduction.md) from exact numerators, complete block rosters and checksums. Cross-check every position with the original learner and an independent array implementation. Verify the two interrupted blocks without local training files.
+
 ## 022 · Fresh training seeds and missed peaks
 
 - Repeat the [paid-write comparison](docs/replication-results.md) on 512 new C1 training seeds. The mean absolute gap at 128 further steps was 0.669 percentage points, with a paired 95% interval of [0.485, 0.868]. Both fixed records can report zero when the online effects are large. The [earlier sample](docs/write-results.md) remains separate.

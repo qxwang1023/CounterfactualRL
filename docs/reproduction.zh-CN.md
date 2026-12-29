@@ -9,10 +9,10 @@
 |目的|命令|行为|
 |---|---|---|
 |快速体验|`python run.py demo`|生成手工页和短图样本|
-|验证纯源码|`python tools/verify.py --demo`|在没有原始运行目录的临时副本中生成手工页、首页和两份写入研究页，核对可恢复绕路和时间轴|
-|检查已保存的数据|`python tools/verify.py --python-only`|校验研究配置、单测、冒烟、断点、数据、表格和六页内容，含[原四格对照](write-reproduction.md)和[新样本复核](replication-reproduction.md)|
+|验证纯源码|`python tools/verify.py --demo`|在没有原始运行目录的临时副本中生成手工页、首页和三份写入研究页，核对可恢复绕路、时间轴和审计名单|
+|检查已保存的数据|`python tools/verify.py --python-only`|校验研究配置、单测、冒烟、断点、数据、表格和七页内容，含[原四格对照](write-reproduction.md)、[新样本复核](replication-reproduction.md)和[有限预算审计](screen-reproduction.md)|
 |加入交互检查|`python tools/verify.py`|另用 Node.js 核对 Python 与 JavaScript 的实现、控件、真实磁盘样本和模拟验收报告|
-|逐文件重建|`python tools/check_rebuild.py`|在临时目录重建 31 个报告文件，要求文件名与内容逐字节一致|
+|逐文件重建|`python tools/check_rebuild.py`|在临时目录重建全部报告文件，要求文件名与内容逐字节一致|
 |完整检查|`python tools/verify.py --full`|标准检查、独立重建，按页遍历 1,274 个案例与动作组合|
 
 重建与完整检查需使用原研究的 Python 3.14。不会改写随附报告或新增正式训练记录。`--python-only` 也可与 `--full` 合用以省略 Node.js。交互检查生成的独立样本目录会打印在终端中。页面实际显示和原生窗口按[操作指南](replay.zh-CN.md)单独核对。若要有意更新公开结果，先阅读[贡献指南](../CONTRIBUTING.md)。
@@ -23,7 +23,7 @@
 
 |中断的任务|继续方式|
 |---|---|
-|临时重建，包括 `verify.py --full` 中的末端核验阶段|运行 `python tools/check_rebuild.py --resume`，在新的临时目录重建并比对 31 个文件。|
+|临时重建，包括 `verify.py --full` 中的末端核验阶段|运行 `python tools/check_rebuild.py --resume`，在新的临时目录重建并比对全部报告文件。|
 |直接运行 `tools/audit.py` 生成核验表|运行 `python tools/audit.py --resume`。所有组通过后写入核验 JSON 和 CSV。|
 
 两条命令的断点分开存放在 `.local/audit/`。只恢复自己在本机生成的断点。每条原始记录、耗时和曲线都会重新检查。只有程序、解释器、配置、记录摘要和预算轴均匹配的末端才可复用。断点损坏时去掉 `--resume` 从头计算。核验成功会清空已存末端。`verify.py --full` 始终从头计算，还会测试页面控件。
