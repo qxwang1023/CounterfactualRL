@@ -1,0 +1,16 @@
+{
+  "schema": "shared-boundary-permutation/1",
+  "registration": "f97479625d82da803505c541579959305be7688e22b3fceedf11945f964f9dc3",
+  "queue_seal": "d559b94b7ff9dbfb1e737b44dd6a4cd48b0584e2a9dd25c29489bd40142a498d",
+  "timing": "Exploratory, after the paid audits began and before opening study totals",
+  "comparison": "Difference in total hits, weighted minus each fixed cheap comparator",
+  "cheap": ["history", "possible", "absolute", "weighted_flag", "history_flag"],
+  "sample": "All locked native h=128 blocks, original pool and outcomes, no new training",
+  "percent": [2, 5, 10],
+  "law": "Independent uniform permutations across blocks. The same permutation resolves all score ties inside each block.",
+  "method": "Count the interleavings of two partial boundary groups. Average the signed hypergeometric hit distributions conditional on the retained overlap counts. Convolve the exact independent block laws.",
+  "checks": ["observed difference attainable", "exact mean agrees with separate cutoff expectations", "small exhaustive shared shuffles"],
+  "report": ["realized difference", "mean", "support limits", "equal-tail quantiles", "win tie and loss probabilities", "bounds against the simultaneous best"],
+  "best_cheap": "Bounds via union and intersection inequalities. Do not multiply marginal probabilities or use a per-block winner.",
+  "inference": "Conditional sensitivity only. Does not replace the paired sampling interval, original orders or selected branches."
+}
