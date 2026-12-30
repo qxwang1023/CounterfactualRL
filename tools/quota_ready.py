@@ -29,8 +29,14 @@ COLLECTION = (
 )
 CORE = (
     *COLLECTION, "tools/quota_ready.py", "tools/quota_recovery.py",
+    "config/quota-supplement.json", "config/quota-verification.json",
+    "docs/quota-sensitivity.md", "docs/quota-replay.md", "docs/quota-reconstruction.md",
     "lab/quota_stats.py", "lab/quota_mechanism.py", "lab/quota_prices.py",
-    "tools/quota_evidence.py", "tools/quota_analyze.py", "tools/check_quota_math.py",
+    "lab/quota_lottery.py", "lab/quota_sensitivity.py",
+    "tools/quota_evidence.py", "tools/quota_analyze.py", "tools/quota_extremes.py", "tools/quota_rebuild.py",
+    "tools/check_quota_math.py", "tools/check_quota_facts.py", "tools/check_quota_raw.py",
+    "tools/check_quota_intervals.py", "tools/check_quota_shuffle.py", "tools/check_quota_tickets.py",
+    "tools/check_quota_bills.py", "tools/check_quota_limits.py", "tools/check_quota_cold.py",
 )
 OFFSETS = {"recovery": 10004, "integration": 10005, "engineering": 10008}
 
@@ -96,6 +102,13 @@ def build(revision, created, checks):
             and at >= datetime.fromisoformat(data["design"]["provenance"]["locked_at"]),
             "code lock time")
     validate(checks)
+    supplement = read(ROOT/"config/quota-supplement.json")
+    verification = read(ROOT/"config/quota-verification.json")
+    require(len(CORE) == len(set(CORE)) and READY not in CORE
+            and supplement["parent"] == verification["registration"] == LOCK_SIGNATURE
+            and verification["independent"]["stages"] == ["visible", "prefix", "census", "flat",
+                                                           "audit", "price"],
+            "additional checks or source inventory")
     files = protocol.source_hashes(CORE)
     body = dict(schema="quota-ready/1", registration=LOCK_SIGNATURE, registration_revision=LOCK_REVISION,
                 source=revision, registered_at=created, files=files, checks=checks)

@@ -126,7 +126,10 @@ def registered():
           and len(bytes.fromhex(body["source"])) == 20, "registered source")
     required = {"tools/check_quota_math.py", "tools/quota_analyze.py", "tools/quota_ready.py",
                 "tools/quota_study.py", "tools/quota_evidence.py", "lab/quota_stats.py",
-                "lab/quota_lottery.py", "lab/quota_prices.py", "lab/quota_sensitivity.py"}
+                "lab/quota_lottery.py", "lab/quota_prices.py", "lab/quota_sensitivity.py",
+                "tools/quota_extremes.py", "config/quota-supplement.json", "config/quota-verification.json"}
+    required.update("tools/check_quota_"+name+".py" for name in (
+        "facts", "queues", "raw", "intervals", "shuffle", "tickets", "bills", "limits", "cold"))
     check(required <= set(body["files"]), "implementation inventory")
     for name, expected in body["files"].items():
         file = ROOT/name

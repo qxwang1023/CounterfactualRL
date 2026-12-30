@@ -42,7 +42,10 @@ python tools/quota_study.py collect screen --scratch .local/quota-replay
 python tools/quota_study.py collect price --scratch .local/quota-replay
 python tools/quota_study.py status --scratch .local/quota-replay
 python -I -S tools/check_quota_queues.py --directory .local/quota-replay/config
+python tools/quota_rebuild.py --scratch .local/quota-replay --create
 ```
+
+最后一步只在独立副本中补全缺失的投影、统计、计时与极端案例，已有结果必须逐字一致。对照公开版时，要求三个封存摘要、结局、科学统计及案例都相同，原始与重测时钟分列。去掉 `--create` 可完整复核这次副本。另见[独立模拟与逐项算术](quota-reconstruction.md)。
 
 `collect` 可加 `--limit 1` 只新增一个单元。相同命令重新运行会验证已有单元。同一块的八颗种子始终归在一起，原学习器复算拆成八个独立写入的单元。根目录出现 `STOP_REQUESTED` 时，程序停下并保留文件。对某个已完成的阶段，把 `collect` 改成 `verify` 可复查原始文件，把 `seal` 改成 `check` 可重建并比对现有封存。`status` 只数文件及检查清单。
 
@@ -51,6 +54,8 @@ python -I -S tools/check_quota_queues.py --directory .local/quota-replay/config
 ### Checking the checkpoints
 
 Run the first command group from the repository root to check the cohort, historical controls, code version and three commitments. The portable checker uses only the standard library. Stop at `seats` to examine cheap allocations without computing p or loading later decisions. Stop at `queues` to reconstruct all decisions without opening any R results.
+
+The final command of the second group adds missing projections, statistical results, timing and checked examples to the separate rerun only. Existing files must agree byte for byte. Scientific outcomes, estimates and examples must match the published study. The two machines' timing results are compared separately. Omit `--create` to recheck that copy. See also the [isolated reconstruction](quota-reconstruction.md).
 
 1. The first file supplies sparse M-column differences and changed menus, receipt digests and all cheap quotas. Check the outermost compatible greedy draws to test whether a split is possible. The separate evaluator picks the best next seat among nonempty scenes. Production sorts an expanded list of all seats.
 2. The second file commits the full decisions, lists ordered physical positions at each budget and commits the MM endpoints of future purchases. For exact counts the checker partitions the 53-bit grid at the union of action boundaries. It divides once at the end of each path. Reconstruct every complete order using only the first file and the ticket commitments.
