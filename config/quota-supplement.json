@@ -1,0 +1,38 @@
+{
+  "schema": "quota-pre-observation-diagnostics/1",
+  "parent": "1b460278e803fca074ff7b084eb58b644006722a75af3ba200366805223f7f36",
+  "timing": "specified after cohort commitment and before any prospective observation",
+  "scope": "descriptive supplements only. No change to sample, rules, seats, primary endpoint, decision thresholds or five paired mechanism contrasts.",
+  "conditional_tickets": {
+    "budget_percent": 5,
+    "pair": ["quota_p", "history_flag"],
+    "fixed": ["candidate membership", "menus", "outcomes", "block composition", "scene tickets", "priorities"],
+    "randomized": "one shared uniform anonymous permutation per block, independent between blocks",
+    "distribution": "conditional probability mass of signed net hits, accounting for shared prefixes in nested tie groups",
+    "report": ["mean", "variance", "sign probabilities", "integer central interval", "support", "single-block sensitivity"],
+    "secondary": "for both old and new allocations, also integrate the cell counts induced by the pooled historical cutoff"
+  },
+  "attribution": {
+    "allocation": "mean of the two registered allocation contrasts",
+    "ordering": "mean of the two registered ordering contrasts",
+    "difference": "ordering minus allocation, identically history_p minus quota_flag",
+    "report": "descriptive decomposition of observed and tie-averaged net hits only"
+  },
+  "timing": {
+    "population": "same preregistered cost panel and common R price table",
+    "extra_sort_charge": "before a refined method buys any seat beyond K, once charge the measured weighted full exact plus finish time for that block",
+    "scope": "sensitivity proxy, not a guaranteed bound. Retain the registered equal-cost comparisons."
+  },
+  "extremes": {
+    "scope": "same census only",
+    "cases": "the two registered example classes plus largest absolute target missed by each primary rule",
+    "selection": "descending absolute rational difference, then ascending block and physical slot",
+    "independent": "reconstruct the chosen seed with the original learner and a forward frozen evaluator. Check all nine interventions and trace the winner and displaced candidate.",
+    "missing": "list absent classes. Do not substitute examples from another population."
+  },
+  "rounding": {
+    "scope": "offline replay at 5 percent only",
+    "rule": "compare the registered floor with fractional credit for the next ranked candidate, equal fractional capacity across rules in each block",
+    "report": "nominal, realized and unused capacity, next-seat true hits and marginal gain. No transfer or additional primary audits."
+  }
+}
