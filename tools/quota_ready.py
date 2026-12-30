@@ -1,0 +1,123 @@
+"""Bind the tested implementation to the previously registered cohort."""
+from __future__ import annotations
+
+import argparse
+from datetime import datetime
+from pathlib import Path
+import re
+import sys
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from lab.storage import canonical, digest, read
+from lab.world import ROOT
+from tools import quota_batch as unit
+from tools import quota_protocol as protocol
+from tools import quota_registration as record
+from tools.quota_seal import STAGES, Schedule
+from tools.screen_capture import valid_hash
+from tools.write_reference import require
+
+READY = "config/quota-ready.json"
+LOCK_REVISION = "6a21117b517bd992ffe2feeef20b3e10d114b3ad"
+LOCK_SIGNATURE = "1b460278e803fca074ff7b084eb58b644006722a75af3ba200366805223f7f36"
+COLLECTION = (
+    protocol.LOCK, "tools/check_quota_registration.py", "tools/quota_seal.py",
+    "tools/check_quota_queues.py", "tools/check_quota_blind.py", "tools/quota_store.py",
+    "tools/quota_study.py",
+)
+CORE = (
+    *COLLECTION, "tools/quota_ready.py", "tools/quota_recovery.py",
+    "lab/quota_stats.py", "lab/quota_mechanism.py", "lab/quota_prices.py",
+    "tools/quota_evidence.py", "tools/quota_analyze.py", "tools/check_quota_math.py",
+)
+OFFSETS = {"recovery": 10004, "integration": 10005, "engineering": 10008}
+
+
+def fixture(role, *, train=False):
+    """Disjoint test populations. Their receipts cannot satisfy any formal binding."""
+    require(role in OFFSETS, "unknown evaluation role")
+    plan, design, signature = record.verify(train=train)
+    require(signature == LOCK_SIGNATURE, "changed cohort")
+    _, sizing = protocol.inputs()
+    identities = tuple(protocol.expand(sizing[role]))
+    require(set(identities).isdisjoint(design["chosen"]["training"]), "fixture inside formal panel")
+    start = OFFSETS[role]
+    group = tuple(range(start, start+len(identities)//8))
+    require(set(group).isdisjoint(range(design["chosen"]["blocks"])), "fixture lottery reused")
+    key = digest(dict(schema="quota-engineering/1", role=role, sources=protocol.source_hashes(COLLECTION),
+                      sample=signature, identities=identities, numbers=group))
+    return plan, Schedule(signature, key, identities, group, group[:1], start)
+
+
+def verify_fixture(role, data):
+    _, schedule = fixture(role)
+    require(set(data) == {"role", "experiment", "units", "seals", "science"}
+            and data["role"] == role and data["experiment"] == schedule.experiment,
+            "wrong engineering validation")
+    counts = {p: len(schedule.blocks(p))*len(unit.parts(p)) for p in unit.PHASES}
+    require(canonical(counts) == canonical(data["units"]) and set(data["seals"]) == set(STAGES)
+            and set(data["science"]) == set(unit.PHASES)
+            and all(valid_hash(v) for group in ("seals", "science") for v in data[group].values()),
+            "incomplete engineering receipts")
+
+
+def validate(checks):
+    require(set(checks) == {"privacy", "recovery", "integration", "regression"},
+            "validation coverage")
+    privacy = checks["privacy"]
+    require(privacy["canaries"]["rejected"] == 44 and privacy["canaries"]["changed_views"] == 3
+            and privacy["canaries"]["isolated_requests"] == 6 and privacy["causal"]["cutoffs"] == 9
+            and privacy["causal"]["masked_windows"] == 36 and privacy["controls"]["blocks"] == 512
+            and privacy["controls"]["original_seats"] == 3573 and privacy["controls"]["eligible"] == 36608,
+            "information boundary evidence")
+    recovery = checks["recovery"]
+    require(set(recovery) == {"continuous", "resumed", "events"}
+            and canonical(recovery["continuous"]) == canonical(recovery["resumed"])
+            and recovery["events"] == ["stopped_after_visible", "terminated_before_replace",
+                "fragment_isolated", "stopped_during_audit", "four_original_units_resumed"],
+            "recovery comparison")
+    verify_fixture("recovery", recovery["resumed"])
+    verify_fixture("integration", checks["integration"])
+    tests = checks["regression"]
+    require(set(tests) == {"commands", "passed", "failed", "skipped"}
+            and type(tests["passed"]) is int and tests["passed"] > 0 and not tests["failed"]
+            and not tests["skipped"] and tests["commands"] and all(type(v) is str and v.startswith("python ")
+            for v in tests["commands"]), "implementation test receipt")
+
+
+def build(revision, created, checks):
+    """Pure constructor. Source hashes exclude all future observed measurements."""
+    require(re.fullmatch("[0-9a-f]{40}", revision) and revision != LOCK_REVISION, "code Git revision")
+    data = read(ROOT/protocol.LOCK)
+    at = datetime.fromisoformat(created)
+    require(at.utcoffset() is not None and at.utcoffset().total_seconds() == 28800
+            and at >= datetime.fromisoformat(data["design"]["provenance"]["locked_at"]),
+            "code lock time")
+    validate(checks)
+    files = protocol.source_hashes(CORE)
+    body = dict(schema="quota-ready/1", registration=LOCK_SIGNATURE, registration_revision=LOCK_REVISION,
+                source=revision, registered_at=created, files=files, checks=checks)
+    return dict(body=body, sha256=digest(body))
+
+
+def registered(*, train=False):
+    require((ROOT / READY).is_file(), "024 implementation not registered")
+    plan, design, signature = record.verify(train=train)
+    doc = read(ROOT / READY)
+    body = doc["body"]
+    require(signature == LOCK_SIGNATURE and body["registration"] == signature
+            and canonical(doc) == canonical(build(body["source"], body["registered_at"], body["checks"]))
+            and (ROOT/READY).read_bytes() == (canonical(doc)+"\n").encode("utf-8"),
+            "implementation registration differs")
+    return plan, design, signature, doc["sha256"]
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--train", action="store_true", help="also check the exact collection interpreter")
+    _, design, locked, run = registered(**vars(cli.parse_args()))
+    print("cohort", locked)
+    print("implementation", run)
+    print("blocks", design["chosen"]["blocks"])
