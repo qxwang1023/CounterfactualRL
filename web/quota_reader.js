@@ -10,7 +10,8 @@ const QuotaReader = (win,doc,Q,S,R,F,D,Y,E) => {
     focus:undefined,page:0,tab:"compare",example:"quota",role:"missed",lag:null});
   let v=initial();
   const put=(id,text)=>{el(id).textContent=text;};
-  const html=(id,content)=>{el(id).innerHTML=content;};
+  const markup=QuotaMarkup(win,Q);
+  const html=(id,content)=>markup.replace(el(id),content);
   const hide=(id,hidden)=>{el(id).hidden=hidden;};
   const pressed=(node,flag)=>node.setAttribute("aria-pressed",String(flag));
   const focus=id=>{const node=el(id);node.focus({preventScroll:true});node.scrollIntoView({block:"start"});};

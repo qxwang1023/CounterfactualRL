@@ -333,6 +333,26 @@ async function inspect(page,file,log) {
     assert(await find("#examples").isVisible());
   }
   async function faults() {
+    const vocabulary=async()=>{
+      const checks=await page.evaluate(()=>{
+        const box=document.createElement("div");
+        const display=QuotaMarkup(window,QuotaQueue);
+        display.replace(box,'<i style="left:7.5%;width:0%">1 &lt; 2</i>');
+        const original=box.firstChild;
+        const failures=[];
+        for(const markup of ['<aside>annotation</aside>','<b lang="en">control</b>',
+          '<a href="#unknown">link</a>','<div id="other"></div>',
+          '<span style="width:12px">unit</span>', '<svg><path fill="orange"/></svg>',
+          '<input type="number">']) {
+          try{display.replace(box,markup);}
+          catch(e){failures.push(e.message);}
+        }
+        return [original===box.firstChild,box.textContent,failures];
+      });
+      assert.deepEqual(checks,[true,"1 < 2",["display tag","display field","display link",
+        "display identifier","chart coordinates","map color","control type"].map(s=>"quota/"+s)]);
+      log.rejected_fields=checks[2].length;
+    };
     const problem=async re=>{
       await show("#problem");
       const error=await find("#error").innerText();
@@ -351,6 +371,7 @@ async function inspect(page,file,log) {
       await occluded();
     };
     await open();
+    await vocabulary();
     await page.evaluate(()=>{
       const node=document.querySelector("#quota-outcome");
       node.append(document.createTextNode(" "));

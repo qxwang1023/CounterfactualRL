@@ -12,7 +12,7 @@ from .world import ROOT
 REPORT = "quota.html"
 SUMMARY = "config/quota-opportunities.json"
 SCRIPTS = ("engine", "screen_queue", "quota_queue", "quota_sheet", "quota_reveal", "quota_format",
-           "quota_decisions", "quota_summary", "quota_examples", "quota_reader")
+           "quota_decisions", "quota_summary", "quota_examples", "quota_markup", "quota_reader")
 STYLES = ("quota", "quota_results")
 DOCS = ("paid", "outcomes", "costs", "results", "timing", "extremes", "diagnostics", "opportunities")
 CASES = ("quota", "ordering", "largest_primary", "largest_control")
