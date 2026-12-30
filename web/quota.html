@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>CounterfactualRL · 5% 的名额怎么分？</title>
+<style>@@STYLE@@</style>
+</head>
+<body data-count="@@COUNT@@" data-input-sha="@@INPUT_SHA@@" data-outcome-sha="@@OUTCOME_SHA@@">
+<a class="skip" href="#workflow" data-zh="跳到操作区" data-en="Skip to the controls">跳到操作区</a>
+<header class="mast">
+  <div class="wrap line">
+    <a class="brand" id="home" href="index.html">
+      <svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true">
+        <rect width="36" height="36" rx="9" fill="#14394a"/>
+        <path d="M7 18H14C21 18 18 8 25 8H28" stroke="#95e6cc" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <path d="M14 18C21 18 18 28 25 28H28" stroke="#ffb093" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <circle cx="14" cy="18" r="3" fill="white"/>
+      </svg>CounterfactualRL
+    </a>
+    <a class="previous" id="previous" href="screen.html" data-zh="023 · 上一轮抽查" data-en="023 · Earlier audits"></a>
+    <button class="lang" id="language" type="button" lang="en">English</button>
+  </div>
+</header>
+<main class="wrap">
+  <noscript>此离线工具需要支持 JavaScript 和大整数的浏览器。 This offline reader needs JavaScript and BigInt.</noscript>
+  <div role="alert" id="problem" hidden>
+    <h2 data-zh="无法核对本页证据" data-en="Could not verify this page"></h2>
+    <p id="error"></p>
+    <button id="retry" type="button" data-zh="重新读取分配" data-en="Reload allocations"></button>
+  </div>
+  <div class="intro">
+    <div>
+      <div class="eyebrow"><span>024</span>
+        <span data-zh="在线复核实验" data-en="ONLINE AUDITS"></span>
+      </div>
+      <h1 data-zh="5% 的名额怎么分？" data-en="Who gets the 5%?" id="headline">5% 的名额怎么分？</h1>
+      <p data-zh="两种写入都付了模拟费。M 写模拟答案，R 回放原经验。只看 M 的后续 128 步，先分配有限的 R 复核名额，再决定具体查谁。" data-en="Both arms pay for a simulation. M writes the answer. R replays its source. Use 128 subsequent M steps to allocate a few R audits, then decide which positions to check."></p>
+    </div>
+    <div id="meter" class="meter" aria-live="polite"></div>
+  </div>
+  <section id="workflow" aria-label="复核步骤" data-label-zh="复核步骤" data-label-en="Audit stages">
+    <nav id="steps"></nav>
+    <div id="taskLine">
+      <p id="stageHint"></p>
+      <button id="nextStep" type="button" class="action" disabled></button>
+    </div>
+    <div id="checking" role="status" hidden>
+      <progress value="0" max="1" id="bar" aria-labelledby="progressText"></progress>
+      <span id="progressText"></span>
+    </div>
+  </section>
+  <div id="ready" hidden>
+    <section id="overview" hidden tabindex="-1"></section>
+    <nav class="jumps" id="jump" hidden>
+      <a href="#current" data-zh="当前块" data-en="Current block"></a>
+      <a href="#decisions" data-zh="入选名单" data-en="Decisions"></a>
+      <a href="#findings" data-zh="全样本分析" data-en="Study results"></a>
+      <a href="#examples" data-zh="追踪反例" data-en="Trace a miss"></a>
+      <a href="#method" data-zh="核验方法" data-en="Verification"></a>
+    </nav>
+    <section id="current" tabindex="-1">
+      <div class="toolbar">
+        <div class="counter">
+          <label for="number" data-zh="块号" data-en="Block"></label>
+          <button type="button" class="square" id="prevBlock" data-label-zh="上一块" data-label-en="Previous block">−</button>
+          <input id="number" type="number" step="1" value="0" min="0" inputmode="numeric" aria-describedby="bounds">
+          <button type="button" class="square" id="nextBlock" data-label-zh="下一块" data-label-en="Next block">+</button>
+          <small id="bounds"></small>
+        </div>
+        <div class="line">
+          <span data-zh="预算" data-en="Budget"></span>
+          <div id="percent" class="segments" role="group" data-label-zh="预算档位" data-label-en="Budget levels">
+            <button type="button" data-rate="2">2%</button>
+            <button type="button" data-rate="5" aria-pressed="true">5%</button>
+            <button type="button" data-rate="10">10%</button>
+          </div>
+        </div>
+        <div class="save line">
+          <span data-zh="导出本块" data-en="Save block"></span>
+          <button type="button" id="saveCSV">CSV</button>
+          <button type="button" id="saveJSON">JSON</button>
+        </div>
+      </div>
+      <p class="feedback" id="feedback" aria-live="polite"></p>
+      <div class="panel allocation">
+        <div class="panelHead">
+          <div>
+            <h2 data-zh="九个场景，名额给哪几处？" data-en="Nine scenes. Where do the seats go?"></h2>
+            <p id="allocationContext"></p>
+          </div>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div class="allocationBody">
+          <div>
+            <div class="matrix" id="matrix"></div>
+            <p class="caption" id="matrixHint"></p>
+          </div>
+          <aside id="allocationDetail"></aside>
+        </div>
+        <details id="formula">
+          <summary data-zh="MM、RM、RR 是什么？名额和抽签怎么算？" data-en="How do priorities and tickets work?"></summary>
+          <div class="detailsBody" id="formulaText"></div>
+        </details>
+      </div>
+    </section>
+    <section id="decisions" class="panel" hidden tabindex="-1">
+      <div class="panelHead">
+        <div>
+          <h2 data-zh="名额锁定，谁会入选？" data-en="With seats fixed, who gets picked?"></h2>
+          <p id="decisionContext"></p>
+        </div>
+        <button type="button" id="reveal" class="action" data-zh="揭示真值" data-en="Reveal outcomes"></button>
+      </div>
+      <div id="four"></div>
+      <details id="changes" hidden>
+        <summary id="changesTitle"></summary>
+        <div class="detailsBody" id="changesBody"></div>
+      </details>
+      <div id="rowControls">
+        <label><span data-zh="查看规则" data-en="View rule"></span><select id="rule"></select></label>
+        <label><span data-zh="场景" data-en="Scene"></span><select id="scene"></select></label>
+        <label><span data-zh="位置范围" data-en="Positions"></span><select id="scope"></select></label>
+      </div>
+      <div class="inspection">
+        <div>
+          <div id="rows"></div>
+          <nav class="pager">
+            <button type="button" id="backPage" data-zh="上一页" data-en="Previous"></button>
+            <span id="pageCount" aria-live="polite"></span>
+            <button type="button" id="forwardPage" data-zh="下一页" data-en="Next"></button>
+          </nav>
+        </div>
+        <aside id="position" tabindex="-1"></aside>
+      </div>
+    </section>
+    <section id="findings" hidden tabindex="-1">
+      <div class="panelHead">
+        <div>
+          <div class="eyebrow" data-zh="全样本" data-en="ALL BLOCKS"></div>
+          <h2 data-zh="哪些选择会改变命中数？" data-en="What changed the hit count?"></h2>
+        </div>
+        <a href="#overview" data-zh="回到主结果" data-en="Main result"></a>
+      </div>
+      <div class="segments tabs" id="tabs"></div>
+      <div id="analysis"></div>
+    </section>
+    <section id="examples" class="panel" hidden tabindex="-1"></section>
+    <details class="panel" id="method">
+      <summary data-zh="数据边界、名额与复算" data-en="Inputs, budget and verification"></summary>
+      <div id="methodBody" class="detailsBody"></div>
+    </details>
+  </div>
+</main>
+<footer class="wrap line">
+  <a href="index.html" data-zh="返回实验室" data-en="Back to the lab"></a>
+  <span data-zh="024 · 本地离线 · 无网络请求" data-en="024 · Local file · No network requests"></span>
+  <a href="#headline" data-zh="回到顶部 ↑" data-en="Back to top ↑"></a>
+</footer>
+<script id="quota-input" type="application/json">@@INPUT@@</script>
+<script id="quota-outcome" type="application/json">@@OUTCOME@@</script>
+<script>@@SCRIPTS@@</script>
+</body>
+</html>
