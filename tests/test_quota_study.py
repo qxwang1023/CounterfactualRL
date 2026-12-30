@@ -1,6 +1,7 @@
 """Control-flow tests on synthetic records, with no training or online branches."""
 from __future__ import annotations
 
+from contextlib import chdir
 from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -16,6 +17,7 @@ from tools import quota_blind as blind
 from tools import quota_rank as rank
 from tools import quota_seal as seal
 from tools import quota_study as study
+from tools import check_quota_queues as observed
 from tools.quota_store import Ledger
 from tools.write_runtime import Halt
 
@@ -135,6 +137,36 @@ class TestStore(unittest.TestCase):
             study.Study(enough_header).run("visible")
         self.assertFalse(self.first("visible").exists())
         self.assertLessEqual(enough_header.remaining(), 400)
+
+    def test_recover_empty_directory_after_interrupted_manifest(self):
+        directory = self.ledger.folder("visible")
+        directory.mkdir(parents=True)
+        temp = directory/".manifest.json.lqwx_r09.tmp"
+        temp.write_bytes(b"incomplete")
+        with self.assertRaisesRegex(ValueError, "unexpected file"):
+            self.sample.run("visible")
+        files = self.sample.isolate("visible")
+        self.assertEqual(files[0]["bytes"], len(b"incomplete"))
+        self.assertEqual(self.sample.inventory()["phases"][0]["present"], 0)
+        self.assertEqual(self.sample.run("visible", limit=1)["new"], 1)
+        self.assertTrue((directory/"manifest.json").is_file())
+
+    def test_recover_seal_and_read_a_relative_path(self):
+        self.through("seats", seal_last=False)
+        directory = self.ledger.config
+        directory.mkdir(parents=True)
+        path = directory/seal.filename("seats")
+        fragment = path.with_name("."+path.name+".12345678.tmp")
+        fragment.write_bytes(b"draft")
+        with self.assertRaisesRegex(ValueError, "unresolved atomic fragment"):
+            self.sample.seal("seats", create=True)
+        self.assertFalse(path.exists())
+        self.assertEqual(self.sample.isolate("seats")[0]["bytes"], 5)
+        expected = self.sample.seal("seats", create=True)
+        with chdir(self.root):
+            self.assertEqual(observed.read_doc(Path("config"), "seats")["sha256"], expected)
+        with self.assertRaisesRegex(ValueError, "unknown checkpoint"):
+            observed.read_doc(directory, "../other")
 
     def test_header_changed_or_empty_foreign_folder(self):
         self.sample.run("visible", limit=1)

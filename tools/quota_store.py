@@ -28,6 +28,9 @@ def local_dir(path):
 def commit(path, content, *, create):
     """Never repair an existing manifest or gate in place."""
     local_dir(path.parent)
+    if path.parent.exists():
+        require(not any(orphan(p.name, (path.name,)) for p in path.parent.glob("."+path.name+".*.tmp")),
+                "unresolved atomic fragment for " + path.name)
     if create and not path.exists():
         require(path.resolve() == path and not path.is_symlink(), "redirected " + path.name)
         write(path, content)
@@ -82,13 +85,12 @@ class Ledger:
         manifest = directory / MANIFEST
         cells = local_dir(directory / "cells")
         present, size = set(), 0
-        if directory.exists():
-            require({p.name for p in directory.iterdir()} <= {MANIFEST, "cells"},
-                    "unexpected file in " + phase)
-        if create:
-            require(not directory.exists() or manifest.exists() or not any(directory.iterdir()),
-                    "nonempty run without a manifest")
-        if create or directory.exists():
+        contents = {p.name for p in directory.iterdir()} if directory.exists() else set()
+        require(contents <= {MANIFEST, "cells"}, "unexpected file in " + phase)
+        require(not contents or manifest.exists(), "nonempty run without a manifest")
+        # A process can stop after mkdir but before its first complete manifest.
+        # Once an orphan has been quarantined this empty directory is reusable.
+        if create or contents:
             commit(manifest, self.manifests[phase], create=create)
             size += manifest.stat().st_size
             if cells.exists():

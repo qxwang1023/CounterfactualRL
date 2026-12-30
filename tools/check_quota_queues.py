@@ -389,7 +389,8 @@ def replay(docs, through, registration, experiment, training, offset=0, consume=
 
 
 def read_doc(directory, stage):
-    path = directory / ("quota-"+stage+".json")
+    check(stage in STAGES, "unknown checkpoint")
+    path = Path(directory).absolute() / ("quota-"+stage+".json")
     check(path.is_file() and path.resolve() == path, "missing or redirected " + stage)
     raw = path.read_bytes()
     val = json.loads(raw, object_pairs_hook=reg.unique)
