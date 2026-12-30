@@ -219,11 +219,22 @@ def page(data, root=ROOT):
     return re.sub(r"@@([A-Z_]+)@@", lambda m: bindings[m.group(1)], template)
 
 
+def materials(data, root=ROOT):
+    """Compute all five files before publishing the first one."""
+    from . import quota_plot
+    outputs = {REPORT: page(data, root)}
+    for zh, ending in ((True, ".svg"), (False, ".en.svg")):
+        outputs["quota"+ending] = quota_plot.preview(data["after"]["stats"], zh)
+        outputs["quota-cost"+ending] = quota_plot.timing(data["after"]["clock"], zh)
+    return outputs
+
+
 def build(root=ROOT, *, target=None):
-    destination = (target if target is not None else root/"report") / REPORT
-    data = payload(root)
-    atomic(destination, page(data, root))
-    return destination
+    folder = target if target is not None else root/"report"
+    outputs = materials(payload(root), root)
+    for name, body in outputs.items():
+        atomic(folder/name, body)
+    return folder/REPORT
 
 
 if __name__ == "__main__":

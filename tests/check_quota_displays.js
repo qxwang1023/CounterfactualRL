@@ -40,6 +40,15 @@ function numbers() {
   assert.equal(f.direction("inconclusive"),"Inconclusive");
   assert.equal(f.interval({limits:null}),"—");
   assert.equal(f.number(null),"—");
+  assert.equal(f.number(3.125),"3.12");
+  assert.equal(f.number(-3.375),"−3.38");
+  assert.equal(f.number(3.1250000000000004),"3.13");
+  assert.equal(f.number(0.5,0),"0");
+  assert.equal(f.number(3.5,0),"4");
+  assert.equal(f.number(1.0625,3),"1.062");
+  assert.equal(f.signed(-0.0001),"> −0.01");
+  assert.equal(f.signed(0.0001),"< 0.01");
+  assert.equal(f.precise([1n,32n],100,2),"3.12");
   assert.equal(f.signed(null),"—");
   assert.equal(f.option("7","<test>",7),'<option value="7">&lt;test&gt;</option>');
 }
@@ -171,7 +180,14 @@ async function displayed(before,after,ids) {
   return {tabs:labels.length,fragments,frames};
 }
 if(require.main===module) {
-  decisionOnly(JSON.parse(fs.readFileSync(0,"utf8"))).then(r=>console.log(JSON.stringify(r)))
-    .catch(e=>{console.error(e);process.exitCode=1;});
+  const source=JSON.parse(fs.readFileSync(0,"utf8"));
+  if (process.argv[2]==="--numbers") {
+    const f=format(Q,S,"en");
+    const labels=source.map(([a,b])=>[f.number(a,b),f.signed(a,b)]);
+    console.log(require("node:crypto").createHash("sha256").update(JSON.stringify(labels)).digest("hex"));
+  } else {
+    decisionOnly(source).then(r=>console.log(JSON.stringify(r)))
+      .catch(e=>{console.error(e);process.exitCode=1;});
+  }
 }
 module.exports={decisionOnly,displayed};

@@ -8,9 +8,25 @@ const QuotaFormat = (Q,S,language) => {
   const locale=zh?"zh-CN":"en-US";
   const integer=new Intl.NumberFormat(locale);
   const n=x=>x===null || x===undefined?dash:integer.format(x);
-  const number=(x,d=2)=>typeof x==="number" && Number.isFinite(x)?
-    (x<0?"−":"")+Math.abs(x).toFixed(d):dash;
-  const signed=(x,d=2)=>x===null || x===undefined?dash:(x>0?"+":"")+number(x,d);
+  function number(x,d=2) {
+    if (!Number.isFinite(x)) return dash;
+    const magnitude=Math.abs(x);
+    if (x!==0 && magnitude*10**d<0.5) return (x<0?"> −":"< ")+(10**(-d)).toFixed(d);
+    // A binary64 value can be exactly halfway at this decimal place only
+    // when multiplying it by 2^(d+1) gives an odd integer. Match Python's
+    // ties-to-even notation on the identical serialized float.
+    const twice=magnitude*2**(d+1);
+    let digits=magnitude.toFixed(d);
+    if (Number.isSafeInteger(twice) && twice%4===1) {
+      const even=String(BigInt(twice)*5n**BigInt(d)/2n).padStart(d+1,"0");
+      digits=d?even.slice(0,-d)+"."+even.slice(-d):even;
+    }
+    return (x<0?"−":"")+digits;
+  }
+  const signed=(x,d=2)=>{
+    const result=number(x,d);
+    return x>0 && result!==dash && !result.startsWith("<")?"+"+result:result;
+  };
   const percent=(x,d=1)=>typeof x==="number" && Number.isFinite(x)?number(x,d)+"%":dash;
   const duration=(v,unit=1000000,d=2)=>v===null?dash:number(v/unit,d);
   function fraction(x) {
@@ -28,7 +44,8 @@ const QuotaFormat = (Q,S,language) => {
     const [a,b]=fraction(x), num=(a<0n?-a:a)*BigInt(times);
     if (!num) return "0";
     const scale=10n**BigInt(d), one=scale*BigInt(times);
-    const value=(2n*scale*num+b)/(2n*b);
+    const full=scale*num, units=full/b, rest=2n*(full%b);
+    const value=units+BigInt(rest>b || (rest===b && units%2n===1n));
     if (!value) return (a>0n?"< ":" > −")+number(1/Number(scale),d);
     const sign=a>0n?"":"−";
     if (value===one && num<b*BigInt(times))
