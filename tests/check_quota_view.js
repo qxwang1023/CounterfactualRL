@@ -83,9 +83,12 @@ async function verify(data) {
   assert.equal(sum(input),input_hash);
   const before=await S.packet(input,input_hash,count);
   const after=await R.packet(outcome,outcome_hash,input_hash,count);
-  const tally=await R.verify(before,after,async()=>{
-    assert(!fs.existsSync(permitted("STOP_REQUESTED")),"STOP_REQUESTED");
-  });
+  const checkpoint=async()=>assert(!fs.existsSync(permitted("STOP_REQUESTED")),"STOP_REQUESTED");
+  const tally=await R.verify(before,after,checkpoint,checkpoint);
+  assert.equal(tally.recomputed.blocks,count);
+  assert.equal(tally.recomputed.intervals,11);
+  assert.equal(tally.recomputed.draws,20000);
+  assert.equal(tally.recomputed.resampling,after.stats.bootstrap.resampling);
   const ids=new Set([0,Math.floor(count/2),count-1,...Object.values(after.examples.cards).filter(Boolean).map(c=>c.block)]);
   for (const index of ids) await checkExport(before,after,index);
   await assert.rejects(()=>S.packet(input+" ",input_hash,count),/checksum/);
@@ -117,6 +120,7 @@ async function verify(data) {
   }
   const display=await require("./check_quota_displays.js").displayed(before,after,ids);
   return {blocks:count,eligible:tally.eligible,targets:tally.targets,verified_purchases:tally.unique,display,
+    draws:tally.recomputed.draws,intervals:tally.recomputed.intervals,
     splits:tally.split_actions,checked_exports:ids.size*9,traces:Object.keys(after.examples.traces).length};
 }
 

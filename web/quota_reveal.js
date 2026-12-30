@@ -221,13 +221,20 @@ const QuotaReveal = (Q, S, base, world) => {
       if (goals<=local.filter(i=>view.rows[i].flag).length) offer("ordering",item);
     }
   }
-  async function verify(input,after,progress=async()=>{}) {
+  function inferenceRow(view) {
+    const target=i=>view.observations[i].target;
+    return [view.allocation.seats[5],view.observations.filter(row=>row.target).length,
+      ...S.four.map(rule=>view.decision.selected[rule][5].filter(target).length)];
+  }
+  async function verify(input,after,progress=async()=>{},drawProgress=async()=>{}) {
+    const rows=[];
     const tally=totals(), n=input.blocks.length, largest={}, seen={};
     check(Q.exactKeys(after.examples.cards,"largest_control,largest_primary,ordering,quota"),"example keys");
     for (let j=0;j<n;j++) {
       const decision=await S.rank(await S.allocate(input,j));
       const view=join(decision,after.blocks[j]);
       accumulate(tally,view);
+      rows.push(inferenceRow(view));
       search(view,largest);
       for (const k of cases) {
         const card=after.examples.cards[k];
@@ -241,6 +248,8 @@ const QuotaReveal = (Q, S, base, world) => {
     for (const k of cases) check(largest[k] ? seen[k] && Q.compare(largest[k],seen[k])===0
       : after.examples.cards[k]===null,"largest eligible case");
     match(tally,after,input);
+    const engine=typeof module==="object" && module.exports?require("./quota_bootstrap.js"):QuotaBootstrap;
+    tally.recomputed=await engine.verify(rows,after.stats.bootstrap,S.sha,drawProgress);
     return tally;
   }
   function exportBlock(input,state,rate,after) {

@@ -4,7 +4,7 @@ const QuotaReader = (win,doc,Q,S,R,F,D,Y,E) => {
   const el=id=>doc.getElementById(id);
   const source=doc.body.dataset, count=Number(source.count);
   let language="zh-CN", input=null, current=null, after=null, pending=false, failure=null;
-  let completed=0, showProgress=false;
+  let completed=0, showProgress=false, resampling=0;
   const strings=()=>F(Q,S,language);
   const initial=()=>({stage:1,index:0,cell:-1,rate:5,rule:S.primary,scope:"pool",scene:"all",
     focus:undefined,page:0,tab:"compare",example:"quota",role:"missed",lag:null});
@@ -33,6 +33,11 @@ const QuotaReader = (win,doc,Q,S,R,F,D,Y,E) => {
     const code=/^(quota|queue)\/[a-zA-Z0-9 _=.-]{1,60}$/.test(why)?why:"quota/read";
     if (code==="quota/export") {
       put("error",t("导出失败。请确认浏览器允许从本地文件下载，再重新读取。","Export failed. Allow downloads from local files and try again."));
+      return;
+    }
+    if (code.startsWith("quota/bootstrap ")) {
+      put("error",t("本机重抽与记录不一致。已隐藏结果，请核对原文件后重试。",
+        "Local resampling disagrees with the record. Results are hidden. Check the original file and retry.")+" ("+code+")");
       return;
     }
     const support=code==="quota/hash support";
@@ -65,6 +70,13 @@ const QuotaReader = (win,doc,Q,S,R,F,D,Y,E) => {
     const {t,n}=strings();
     hide("checking",!pending);
     if (!pending) return;
+    if (showProgress && resampling) {
+      el("bar").max=resampling;
+      el("bar").value=completed;
+      put("progressText",t(`整块配对重抽 · ${n(completed)} / ${n(resampling)} 次`,
+        `Checking paired block resamples · ${n(completed)} / ${n(resampling)}`));
+      return;
+    }
     el("bar").max=count;
     if (showProgress) el("bar").value=completed;
     else el("bar").removeAttribute("value");
@@ -229,12 +241,15 @@ const QuotaReader = (win,doc,Q,S,R,F,D,Y,E) => {
   }
   async function reveal() {
     Q.check(v.stage===2 && current.decision && !after,"decision required");
-    showProgress=true;completed=0;progress();
+    showProgress=true;completed=0;resampling=0;progress();
     el("workflow").scrollIntoView({block:"start"});
     const truth=await R.packet(el("quota-outcome").textContent,source.outcomeSha,source.inputSha,count);
     await R.verify(input,truth,async(n,total)=>{
       Q.check(total===count,"coverage");
       completed=n;progress();
+      await new Promise(resolve=>win.setTimeout(resolve,0));
+    },async(done,total)=>{
+      resampling=total;completed=done;progress();
       await new Promise(resolve=>win.setTimeout(resolve,0));
     });
     after=truth;

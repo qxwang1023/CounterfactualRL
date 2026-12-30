@@ -137,7 +137,9 @@ async function inspect(page,file,log) {
     const primary=await find("#overview").textContent();
     assert.equal(await find(".cellTruth").count(),9);
     await exportsAt(3,index);
-    assert.equal(Number(await find("#bar").getAttribute("value")),n);
+    assert.equal(Number(await find("#bar").getAttribute("value")),20000);
+    assert.equal(Number(await find("#bar").getAttribute("max")),20000);
+    assert.match(await find("#analysis").textContent(),/11 个区间/);
     await go(0);
     assert.equal(await find("#overview").textContent(),primary);
     await press(1);
@@ -362,7 +364,7 @@ async function inspect(page,file,log) {
       await occluded();
       log.faults.push(error.split("(").at(-1).replace(")",""));
       await click("#language");
-      assert.match(await find("#error").innerText(),/failed|Open the extracted|Export/);
+      assert.match(await find("#error").innerText(),/failed|Open the extracted|Export|Local resampling/);
       await click("#language");
     };
     const restart=async()=>{
@@ -382,6 +384,21 @@ async function inspect(page,file,log) {
     await problem(/outcome checksum/);
     await page.evaluate(()=>document.querySelector("#quota-outcome").lastChild.remove());
     await restart();
+    await page.evaluate(async()=>{
+      const el=document.querySelector("#quota-outcome");
+      const content=JSON.parse(el.textContent);
+      // Flip a secondary endpoint and update the outer checksum. The independent
+      // bootstrap must reject the altered evidence even with a consistent envelope.
+      content.stats.bootstrap.estimates.ordering_at_new.ci99.exact[0]="1234567/89";
+      el.textContent=JSON.stringify(content);
+      const bytes=new TextEncoder().encode(el.textContent);
+      const hash=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
+      document.body.dataset.outcomeSha=Array.from(hash,b=>b.toString(16).padStart(2,"0")).join("");
+    });
+    await press(2);
+    await click("#nextStep");
+    await problem(/quota\/bootstrap exact endpoints/);
+    await open();
     await page.evaluate(()=>document.querySelector("#quota-input").append(document.createTextNode(" ")));
     await press(2);
     await click(".step[data-stage='1']");

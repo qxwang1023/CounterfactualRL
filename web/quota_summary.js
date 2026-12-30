@@ -86,8 +86,8 @@ const QuotaSummary = (Q,S) => {
     return `<h3>${t("每百次复核的净命中变化","Net change per 100 audits")}</h3>
       <div class="forest">${rows}
         <div class="axis"><span>−${limit}</span><span>0</span><span>+${limit}</span></div></div>
-      <p class="caption">${t(`点为实测差，横线为 95% 配对区间。整块重抽 ${n(b.draws)} 次，每次重算净命中和总席数。首行是唯一主比较。`,
-        `Dots show differences. Lines show 95% paired intervals from ${n(b.draws)} whole-block resamples, each recomputing hits and seats. Only the top row is primary.`)}</p>`;
+      <p class="caption">${t(`点为实测差，横线为 95% 配对区间。本机已复算 ${n(b.draws)} 次整块重抽和全部 11 个区间，每次重算净命中和总席数。首行是唯一主比较。`,
+        `Dots show differences. Lines show 95% paired intervals. Your device checked all 11 intervals from ${n(b.draws)} whole-block resamples, recomputing hits and seats each time. Only the top row is primary.`)}</p>`;
   }
   function compare(after,f) {
     const {t,n,rule,sign,signed,interval,direction,number,table,detail,note,real,percent}=f;

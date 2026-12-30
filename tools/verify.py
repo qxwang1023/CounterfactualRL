@@ -117,6 +117,7 @@ def check_browser_files(full: bool):
     run("node", "tests/check_screen_review.js", "--links")
     run("python", "tools/check_screen_browser.py")
     run("python", "tools/check_quota_display.py")
+    run("python", "tools/check_quota_bootstrap.py", *(["--full"] if full else []))
     if "quota.html" in OFFLINE_PAGES:
         run("node", "tests/check_quota_queue.js")
         run("node", "tests/check_quota_view.js")
