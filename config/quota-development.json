@@ -1,0 +1,484 @@
+{
+  "body": {
+    "schema": "quota-development/1",
+    "inputs": {
+      "quota-development-plan": "024d9dc20952dde9bddce845c046c92241a2f68d1b7d5ac768f1fb8a90212b2c",
+      "screen-development": "7af838d7974abf1aff40f819c82cd34d908aae72985ac821e60741193c428ba5",
+      "screen-queues": "069860b4998c2a57e46a5b4e858751a1e9788b71c4dd9d5dc35da4384538200e",
+      "screen-outcomes": "42d8cda53662ba230981fd455e2cb31b17dd9f0391ff6f9b482c90404b1cb8b2",
+      "write-display": "c85b810b8fa83d1c2d491779868a5bebf91e41ccf15d5d5bc044cf61e1491f1f",
+      "replication-reference": "de997c64cc033ac7d81c6c1df4e0a75ed064c4e7c450f1753b1b0102a7a6349f"
+    },
+    "reference": {
+      "pool": 36608,
+      "targets": 406,
+      "seats": 1536,
+      "history_flag": 249,
+      "weighted": 250
+    },
+    "folds": [
+      {
+        "panel": "023",
+        "start": 0,
+        "blocks": 64,
+        "train_blocks": 520,
+        "training": "bda9e1d63b613e4d65ba32b5d90670308d895bc67fadbabc87f573971c05996e",
+        "slope": "501654526612037154114264/814534735481381015552969",
+        "seats": 192,
+        "different_allocations": 30,
+        "transferred": 30,
+        "base": "35",
+        "alternative": "40",
+        "difference": "5"
+      },
+      {
+        "panel": "023",
+        "start": 64,
+        "blocks": 64,
+        "train_blocks": 520,
+        "training": "100f676254ba875b58ae1681fe3564236accc2dedcbcaf705d3a320e03e6222a",
+        "slope": "484469080842596850/780169472691452957",
+        "seats": 192,
+        "different_allocations": 34,
+        "transferred": 34,
+        "base": "34",
+        "alternative": "37",
+        "difference": "3"
+      },
+      {
+        "panel": "023",
+        "start": 128,
+        "blocks": 64,
+        "train_blocks": 520,
+        "training": "37a56a814bd3170c8761c6968fada37e77f3e4dd6cc606b2e08debca4b966d06",
+        "slope": "134047210182793299/226961764556112443",
+        "seats": 192,
+        "different_allocations": 31,
+        "transferred": 31,
+        "base": "41",
+        "alternative": "41",
+        "difference": "0"
+      },
+      {
+        "panel": "023",
+        "start": 192,
+        "blocks": 64,
+        "train_blocks": 520,
+        "training": "342c43b695f8b3431ec5c83e32ea8ee48ed13fd8a29eac487ea6a0cf09402828",
+        "slope": "11763229645036826460/16505781661174614041",
+        "seats": 192,
+        "different_allocations": 40,
+        "transferred": 41,
+        "base": "27",
+        "alternative": "22",
+        "difference": "-5"
+      },
+      {
+        "panel": "023",
+        "start": 256,
+        "blocks": 64,
+        "train_blocks": 520,
+        "training": "8bb56572263a0b35ff08a683b29793248d1d8b1e954c23bb26c917462ef2cc60",
+        "slope": "6736039711567594013520/10625001032120531857327",
+        "seats": 192,
+        "different_allocations": 37,
+        "transferred": 37,
+        "base": "39",
+        "alternative": "41",
+        "difference": "2"
+      },
+      {
+        "panel": "023",
+        "start": 320,
+        "blocks": 64,
+        "train_blocks": 520,
+        "training": "dc1d1974e7504b85c7171224b10d0a4293b0d9e1613d2582c909179c965fcaa4",
+        "slope": "7802417978716750499565/12537989878998598521739",
+        "seats": 192,
+        "different_allocations": 33,
+        "transferred": 33,
+        "base": "29",
+        "alternative": "27",
+        "difference": "-2"
+      },
+      {
+        "panel": "023",
+        "start": 384,
+        "blocks": 64,
+        "train_blocks": 520,
+        "training": "f0ff77588352ca13c0e9d81df435601732ce0797baa3efabc4951ca3b15eb738",
+        "slope": "45101255735398835115/71641542267115656332",
+        "seats": 192,
+        "different_allocations": 28,
+        "transferred": 28,
+        "base": "21",
+        "alternative": "24",
+        "difference": "3"
+      },
+      {
+        "panel": "023",
+        "start": 448,
+        "blocks": 64,
+        "train_blocks": 520,
+        "training": "c84dc0470b2b571ad06bdd24aaad67234eb044e19138fad9299695a649f59ea9",
+        "slope": "221361674703701772240/351798959766620395199",
+        "seats": 192,
+        "different_allocations": 22,
+        "transferred": 22,
+        "base": "33",
+        "alternative": "35",
+        "difference": "2"
+      }
+    ],
+    "wins": 5,
+    "net_expected": "8",
+    "sensitivity": [
+      {
+        "panel": "021",
+        "start": 0,
+        "blocks": 8,
+        "train_blocks": 576,
+        "training": "264131ac6b021ef0ee105e272ff7c7ea6b7b45b677c65e0651bea0b8cfcf10d3",
+        "slope": "21442631065391702862072/33153998108528585989595",
+        "seats": 24,
+        "different_allocations": 5,
+        "transferred": 5,
+        "base": "3",
+        "alternative": "4",
+        "difference": "1"
+      },
+      {
+        "panel": "022",
+        "start": 0,
+        "blocks": 64,
+        "train_blocks": 520,
+        "training": "7809536a958bb9d79ece3a2a0065ec6d21f21498b78d11124350cb011dfb2710",
+        "slope": "97222580100/157090981727",
+        "seats": 192,
+        "different_allocations": 28,
+        "transferred": 28,
+        "base": "30",
+        "alternative": "30",
+        "difference": "0"
+      }
+    ],
+    "model": {
+      "counts": [
+        [
+          4557,
+          1148,
+          210
+        ],
+        [
+          4670,
+          92,
+          0
+        ],
+        [
+          4672,
+          6,
+          0
+        ],
+        [
+          4642,
+          925,
+          3
+        ],
+        [
+          4611,
+          879,
+          108
+        ],
+        [
+          4592,
+          879,
+          132
+        ],
+        [
+          4672,
+          865,
+          0
+        ],
+        [
+          4672,
+          803,
+          0
+        ],
+        [
+          4660,
+          787,
+          0
+        ]
+      ],
+      "pairs": [
+        932,
+        7,
+        0,
+        651,
+        570,
+        576,
+        596,
+        496,
+        465
+      ],
+      "signed": [
+        62,
+        0,
+        0,
+        4,
+        41,
+        39,
+        0,
+        0,
+        0
+      ],
+      "D": 146,
+      "V": "186671649142656990989/567990398754438660",
+      "base": [
+        "211/1164",
+        "1/108",
+        "1/22",
+        "4/941",
+        "109/895",
+        "133/895",
+        "1/881",
+        "1/819",
+        "1/803"
+      ],
+      "slope": "124389897327222066540/195759495522728009549",
+      "refreshed": [
+        "10/217",
+        "0",
+        "0",
+        "3/4642",
+        "36/1537",
+        "33/1148",
+        "0",
+        "0",
+        "0"
+      ]
+    },
+    "use_slope": true,
+    "planning": {
+      "reference_hits": 249,
+      "historical_blocks": 512,
+      "comparison": "alternative",
+      "outcomes": "3573f77cc37fcc56c9928162d8b8eaa00e45dc902a6e4e8cd62acdb23223abb1",
+      "options": {
+        "base": {
+          "total_hits": 259,
+          "lottery_hits": 249,
+          "net": 10,
+          "residual_variance": "4839/65408",
+          "counts": [
+            [
+              -1,
+              14
+            ],
+            [
+              0,
+              474
+            ],
+            [
+              1,
+              24
+            ]
+          ],
+          "tiers": [
+            {
+              "seeds": 1024,
+              "blocks": 128,
+              "projected_seats": 384.0,
+              "projected_targets": 101.5,
+              "se_per_100": 0.801376,
+              "detectable_per_100": 2.245455
+            },
+            {
+              "seeds": 2048,
+              "blocks": 256,
+              "projected_seats": 768.0,
+              "projected_targets": 203.0,
+              "se_per_100": 0.566658,
+              "detectable_per_100": 1.587776
+            },
+            {
+              "seeds": 3072,
+              "blocks": 384,
+              "projected_seats": 1152.0,
+              "projected_targets": 304.5,
+              "se_per_100": 0.462674,
+              "detectable_per_100": 1.296414
+            },
+            {
+              "seeds": 4096,
+              "blocks": 512,
+              "projected_seats": 1536.0,
+              "projected_targets": 406.0,
+              "se_per_100": 0.400688,
+              "detectable_per_100": 1.122727
+            },
+            {
+              "seeds": 5120,
+              "blocks": 640,
+              "projected_seats": 1920.0,
+              "projected_targets": 507.5,
+              "se_per_100": 0.358386,
+              "detectable_per_100": 1.004198
+            },
+            {
+              "seeds": 6144,
+              "blocks": 768,
+              "projected_seats": 2304.0,
+              "projected_targets": 609.0,
+              "se_per_100": 0.32716,
+              "detectable_per_100": 0.916703
+            },
+            {
+              "seeds": 7168,
+              "blocks": 896,
+              "projected_seats": 2688.0,
+              "projected_targets": 710.5,
+              "se_per_100": 0.302892,
+              "detectable_per_100": 0.848702
+            },
+            {
+              "seeds": 8192,
+              "blocks": 1024,
+              "projected_seats": 3072.0,
+              "projected_targets": 812.0,
+              "se_per_100": 0.283329,
+              "detectable_per_100": 0.793888
+            },
+            {
+              "seeds": 12288,
+              "blocks": 1536,
+              "projected_seats": 4608.0,
+              "projected_targets": 1218.0,
+              "se_per_100": 0.231337,
+              "detectable_per_100": 0.648207
+            },
+            {
+              "seeds": 16384,
+              "blocks": 2048,
+              "projected_seats": 6144.0,
+              "projected_targets": 1624.0,
+              "se_per_100": 0.200344,
+              "detectable_per_100": 0.561364
+            }
+          ]
+        },
+        "alternative": {
+          "total_hits": 267,
+          "lottery_hits": 234,
+          "net": 18,
+          "residual_variance": "13231/65408",
+          "counts": [
+            [
+              -2,
+              1
+            ],
+            [
+              -1,
+              39
+            ],
+            [
+              0,
+              414
+            ],
+            [
+              1,
+              57
+            ],
+            [
+              2,
+              1
+            ]
+          ],
+          "tiers": [
+            {
+              "seeds": 1024,
+              "blocks": 128,
+              "projected_seats": 384.0,
+              "projected_targets": 101.5,
+              "se_per_100": 1.325118,
+              "detectable_per_100": 3.712982
+            },
+            {
+              "seeds": 2048,
+              "blocks": 256,
+              "projected_seats": 768.0,
+              "projected_targets": 203.0,
+              "se_per_100": 0.937,
+              "detectable_per_100": 2.625474
+            },
+            {
+              "seeds": 3072,
+              "blocks": 384,
+              "projected_seats": 1152.0,
+              "projected_targets": 304.5,
+              "se_per_100": 0.765057,
+              "detectable_per_100": 2.143691
+            },
+            {
+              "seeds": 4096,
+              "blocks": 512,
+              "projected_seats": 1536.0,
+              "projected_targets": 406.0,
+              "se_per_100": 0.662559,
+              "detectable_per_100": 1.856491
+            },
+            {
+              "seeds": 5120,
+              "blocks": 640,
+              "projected_seats": 1920.0,
+              "projected_targets": 507.5,
+              "se_per_100": 0.592611,
+              "detectable_per_100": 1.660496
+            },
+            {
+              "seeds": 6144,
+              "blocks": 768,
+              "projected_seats": 2304.0,
+              "projected_targets": 609.0,
+              "se_per_100": 0.540977,
+              "detectable_per_100": 1.515818
+            },
+            {
+              "seeds": 7168,
+              "blocks": 896,
+              "projected_seats": 2688.0,
+              "projected_targets": 710.5,
+              "se_per_100": 0.500848,
+              "detectable_per_100": 1.403375
+            },
+            {
+              "seeds": 8192,
+              "blocks": 1024,
+              "projected_seats": 3072.0,
+              "projected_targets": 812.0,
+              "se_per_100": 0.4685,
+              "detectable_per_100": 1.312737
+            },
+            {
+              "seeds": 12288,
+              "blocks": 1536,
+              "projected_seats": 4608.0,
+              "projected_targets": 1218.0,
+              "se_per_100": 0.382529,
+              "detectable_per_100": 1.071845
+            },
+            {
+              "seeds": 16384,
+              "blocks": 2048,
+              "projected_seats": 6144.0,
+              "projected_targets": 1624.0,
+              "se_per_100": 0.33128,
+              "detectable_per_100": 0.928245
+            }
+          ]
+        }
+      }
+    }
+  },
+  "sha256": "70bc947504c741521f560124b96afdd459bbff418dae18a54218f2e7857996ac"
+}
