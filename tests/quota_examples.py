@@ -1,6 +1,9 @@
 """Synthetic 024 examples. No learner or training RNG is invoked."""
 from __future__ import annotations
 
+from fractions import Fraction as F
+
+from lab import quota_stats as stats
 from lab.storage import digest
 from tools import quota_batch as unit
 from tools import quota_blind as blind
@@ -79,3 +82,29 @@ def fixture(sizes=(72,)):
         docs[stage] = doc
         previous = doc["sha256"]
     return schedule, docs, data
+
+
+def example_block(number=0):
+    """Two flags in A, two in B, 36 fillers. The second per scene is a target."""
+    gaps = [0 if i < 40 else stats.denominator(i)//100 for i in range(72)]
+    values = gaps.copy()
+    values[9], values[13] = stats.denominator(9)//20, -stats.denominator(13)//20
+    p = [F(0)]*72
+    p[0] = p[4] = F(1, 10)
+    p[9] = p[13] = F(9, 10)
+    tail = [i for i in range(40) if not p[i]]
+    orders = {key: [0, 9, 4, 13, *tail] for key in stats.RULES}
+    for key in ("history_p", "history_scene_p", "updated_p", "smooth_p"):
+        orders[key] = [9, 0, 13, 4, *tail]
+    for key in ("quota_flag", "within"):
+        orders[key] = [0, 4, 9, 13, *tail]
+    for key in ("quota_p", "weighted"):
+        orders[key] = [9, 13, 0, 4, *tail]
+    orders["random"] = list(range(40))
+    return stats.Block(number, gaps, values, p, range(72), range(9), orders)
+
+
+def empty_block(number, size=0):
+    gaps = [0 if i < size else stats.denominator(i)//100 for i in range(72)]
+    orders = {key: tuple(range(size)) for key in stats.RULES}
+    return stats.Block(number, gaps, gaps, [F(0)]*72, range(72), range(9), orders)
