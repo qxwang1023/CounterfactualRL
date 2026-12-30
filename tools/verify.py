@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from tools.check_rebuild import preflight
+from tools.distribution import PAGES as OFFLINE_PAGES
 from tools.milestone import listed
 
 PAGES = ("manual", "branch", "drift", "index")
@@ -72,7 +73,7 @@ def demo(*, python_only):
         run("python", "run.py", "demo", cwd=folder)
         run("python", "run.py", "report", cwd=folder)
         check_manual_pages(folder)
-        from lab import replication_view, screen_view, write_view
+        from lab import quota_view, replication_view, screen_view, write_view
         stored = (folder / "report/write.html").read_bytes()
         if stored != write_view.page(write_view.payload(folder),folder).encode("utf-8"):
             raise ValueError("Source-only four-cell comparison differs from the portable data.")
@@ -82,6 +83,10 @@ def demo(*, python_only):
         audits = (folder / "report" / screen_view.REPORT).read_bytes()
         if audits != screen_view.page(screen_view.payload(folder),folder).encode("utf-8"):
             raise ValueError("Source-only audit decisions or outcomes differ from the portable evidence.")
+        if quota_view.REPORT in OFFLINE_PAGES:
+            for key, content in quota_view.materials(quota_view.payload(folder), folder).items():
+                if (folder / "report" / key).read_bytes() != content.encode("utf-8"):
+                    raise ValueError("Source-only quota asset differs from the portable evidence: "+key)
         if not python_only:
             run("python", "tools/check_engine.py", cwd=folder)
             run("node", "tests/check_bindings.js", cwd=folder)
@@ -89,7 +94,9 @@ def demo(*, python_only):
             run("node", "tests/check_replication.js", cwd=folder)
             run("node", "tests/check_screen_sheet.js", cwd=folder)
             run("node", "tests/check_screen_review.js", cwd=folder)
-    print("Source-only startup passed. Manual cases and all three comparisons need no raw runs.")
+            if quota_view.REPORT in OFFLINE_PAGES:
+                run("node", "tests/check_quota_view.js", cwd=folder)
+    print("Source-only startup passed. Manual cases and comparison pages need no raw runs.")
 
 
 def fixture_directory(root: Path, output: str) -> Path:
@@ -109,6 +116,10 @@ def check_browser_files(full: bool):
     run("node", "tests/check_screen_sheet.js")
     run("node", "tests/check_screen_review.js", "--links")
     run("python", "tools/check_screen_browser.py")
+    run("python", "tools/check_quota_display.py")
+    if "quota.html" in OFFLINE_PAGES:
+        run("node", "tests/check_quota_queue.js")
+        run("node", "tests/check_quota_view.js")
     run("node", "tests/check_acceptance.js")
     output = run("node", "tests/check_bindings.js", "--save-traces", capture=True)
     fixtures = fixture_directory(ROOT, output).relative_to(ROOT)
@@ -124,6 +135,24 @@ def check_browser_files(full: bool):
         for page in PAGES:
             run("node", "tests/check_bindings.js", f"--review-page={page}")
     print("Page checks used test doubles and local files. Native browser UI was not exercised.")
+
+
+def check_quota(full: bool):
+    """Use only portable records. Keep fresh training and private raw verification separate."""
+    run("python", "tools/quota_ready.py")
+    run("python", "-I", "-S", "tools/check_quota_registration.py")
+    run("python", "-I", "-S", "tools/check_quota_development.py")
+    run("python", "tools/check_quota_blind.py", *(["--all-history"] if full else []))
+    if "quota.html" not in OFFLINE_PAGES:
+        return
+    run("python", "-I", "-S", "tools/check_quota_math.py", *([] if full else ["--quick"]))
+    run("python", "-I", "-S", "tools/check_quota_supplements.py")
+    if full:
+        run("python", "tools/quota_sheet.py")
+        run("python", "tools/quota_analyze.py", "--quick")
+        run("python", "tools/quota_robustness.py")
+        run("python", "tools/quota_opportunities.py")
+        run("python", "tools/quota_extremes.py")
 
 
 def check(*, python_only: bool, full: bool):
@@ -153,9 +182,11 @@ def check(*, python_only: bool, full: bool):
         run("python", "tools/screen_resolution.py")
         run("python", "tools/replication_summary.py")
         run("python", "tools/replication_lattice.py")
+    check_quota(full)
     demo(python_only=python_only)
     run("python", "run.py", "smoke")
     run("python", "tools/recovery_check.py")
+    run("python", "tools/distribution.py", "--check")
     run("python", "tools/check_release.py")
     run("python", "tools/check_pairs.py", *([] if python_only else ["--with-node"]))
     if full:

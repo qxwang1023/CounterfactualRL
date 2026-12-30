@@ -58,13 +58,16 @@ def local_navigation(markup, name):
     """Only the named, user-activated links to sibling documents are allowed."""
     targets = {"index": [("writeLink", "write.html")], "write": [("home", "index.html")],
                "replication": [("home", "index.html"), ("archive", "write.html")],
-               "screen": [("home", "index.html"), ("previous", "replication.html")]}
+               "screen": [("home", "index.html"), ("previous", "replication.html")],
+               "quota": [("home", "index.html"), ("previous", "screen.html"), ("returnHome", "index.html")]}
     if "replicationLink" in markup.elements:
         targets["write"].append(("replicationLink", "replication.html"))
     if "replicationStudy" in markup.elements:
         targets["index"].append(("replicationStudy", "replication.html"))
     if "screenStudy" in markup.elements:
         targets["index"].append(("screenStudy", "screen.html"))
+    if "quotaStudy" in markup.elements:
+        targets["index"].append(("quotaStudy", "quota.html"))
     wanted = targets.get(name, [])
     if markup.external != [v for k, v in wanted]:
         return False
@@ -157,6 +160,44 @@ def check_screen_page():
     print(f"Verified audit reader for {len(data['before']['blocks'])} whole blocks")
 
 
+def check_quota_navigation(text):
+    """Check the two independently hashed packets and the initially hidden outcomes."""
+    markup = OfflineMarkup()
+    markup.feed(text)
+    markup.close()
+    require(local_navigation(markup, "quota") and markup.scripts == 3, "quota reader dependency")
+    require(len(markup.ids) == len(set(markup.ids)) and set(markup.targets) <= set(markup.ids),
+            "missing or duplicate quota control")
+    for key in ("default-src", "connect-src", "base-uri", "form-action"):
+        require(markup.policy.get(key) == ["'none'"], f"quota: unexpected {key}")
+    require(all(token not in text for token in ("@@", "fetch(", "@import ", "XMLHttpRequest",
+            "WebSocket(", "localStorage", "import(", "indexedDB", "eval(", "new Worker(", "innerHTML")),
+            "quota: network, persistence or direct markup assignment")
+    require({"language", "prevBlock", "nextBlock", "number", "percent", "rule", "scope", "scene",
+             "matrix", "four", "rows", "position", "saveJSON", "saveCSV", "workflow", "steps", "problem",
+             "nextStep", "reveal", "bar", "changes", "tabs", "analysis", "quota-input", "quota-outcome"}
+            <= set(markup.ids), "incomplete quota reader")
+    require(all("hidden" in markup.elements[k][1] for k in (
+        "overview", "decisions", "changes", "findings", "examples", "jump", "ready", "problem"))
+        and "disabled" in markup.elements["nextStep"][1], "bad initial quota display")
+    for tag in ("input", "outcome"):
+        script = re.findall(r'<script id="quota-'+tag+r'" type="application/json">([^<>]+)</script>', text)
+        expected = re.findall(r'data-'+tag+r'-sha="([0-9a-f]{64})"', text)
+        require(len(script) == len(expected) == 1 and sha256(script[0].encode("utf-8")).hexdigest() == expected[0],
+                f"quota: {tag} checksum")
+
+
+def check_quota_page():
+    from lab import quota_view
+    data = quota_view.payload()
+    outputs = quota_view.materials(data)
+    require(set(outputs) <= REPORTS, "missing quota assets from public inventory")
+    for name, content in outputs.items():
+        require((REPORT/name).read_bytes() == content.encode("utf-8"), "stale quota asset "+name)
+    check_quota_navigation(outputs[quota_view.REPORT])
+    print(f"Rebuilt both packets and four figures for {len(data['before']['blocks'])} quota blocks")
+
+
 def check_page(name):
     path = REPORT / (name + ".html")
     html = path.read_text(encoding="utf-8")
@@ -167,6 +208,8 @@ def check_page(name):
     if name == "index":
         require("replicationStudy" in markup.ids, "index: missing timeline link")
         require("screenStudy" in markup.ids, "index: missing audit link")
+        if "quota.html" in REPORTS:
+            require("quotaStudy" in markup.ids, "index: missing quota link")
     for directive in ("default-src", "connect-src", "base-uri", "form-action"):
         require(markup.policy.get(directive) == ["'none'"], f"{name}: unexpected {directive}")
     require(len(markup.ids) == len(set(markup.ids)) and set(markup.targets) <= set(markup.ids),
@@ -250,6 +293,8 @@ def check_distribution():
     check_write_page()
     check_replication_page()
     check_screen_page()
+    if "quota.html" in REPORTS:
+        check_quota_page()
     main = check_page("index")
     require(main.get("study") is not None and "learned-error" in {case["id"] for case in main["cases"]},
             "The distribution needs a complete study index. For a manual build run tools/verify.py --demo.")
@@ -271,7 +316,8 @@ def check_distribution():
     checkpoints = read(REPORT / "drift.json")["checkpoints"]
     require([c["trace"] for c in drift["cases"]] == [p["trace"] for p in checkpoints],
             "drift checkpoints")
-    print("7 offline documents, embedded scripts, all case exports and policy references OK")
+    print(f"{sum(name.endswith('.html') for name in REPORTS)} offline documents, "
+          "embedded scripts, all case exports and policy references OK")
     return main["study"]
 
 
