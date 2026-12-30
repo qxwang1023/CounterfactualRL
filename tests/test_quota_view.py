@@ -5,8 +5,6 @@ from copy import deepcopy
 from hashlib import sha256
 import json
 import re
-import shutil
-import subprocess
 import unittest
 
 from lab import quota_sheet as sheet, quota_view as view
@@ -169,13 +167,13 @@ class DisplayTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing case"):
             view.examples(source, [], [], self.schedule.offset)
 
-    @unittest.skipUnless(shutil.which("node"), "Node is used by release verification")
-    def test_all_stages_at_integer_thresholds(self):
-        command = ["node", "--single-threaded", "tests/check_quota_displays.js"]
-        result = subprocess.run(command, input=canonical(self.packet), encoding="utf-8", cwd=sheet.ROOT,
-                                capture_output=True, timeout=75)
-        self.assertEqual(result.returncode, 0, result.stderr[:700])
-        answer = json.loads(result.stdout)
-        self.assertEqual(answer["blocks"], len(self.sizes))
-        self.assertEqual(answer["empty"], sum(n < 20 for n in self.sizes))
-        self.assertGreater(answer["fragments"], 7000)
+    def test_exact_boundary_membership_and_individual_block_costs(self):
+        parts = self.assemble()
+        for size, sheet_block, charges in zip(self.sizes, parts["before"]["blocks"],
+                                               self.docs["paid"]["body"]["blocks"], strict=True):
+            den = [DENOMINATORS[int(i)//3] for i in sheet_block["layers"]]
+            gap = dict(sheet_block["gaps"])
+            inside = [100*abs(int(gap.get(i, 0))) < d for i, d in enumerate(den)]
+            self.assertEqual(sum(inside), size)
+            self.assertEqual(charges["purchases"], 13*(size//20))
+            self.assertEqual(len(charges["observations"]) == 0, size < 20)

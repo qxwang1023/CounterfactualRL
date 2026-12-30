@@ -7,7 +7,7 @@ import unittest
 from lab.storage import digest
 from lab.world import ROOT
 from tools.check_release import check_links
-from tools.distribution import public_names, record_group, check_group
+from tools.distribution import PROFILES, public_names, record_group, check_group, inspect_files
 from tools.tables import headline
 
 
@@ -45,6 +45,36 @@ class PublicSurfaceTests(unittest.TestCase):
         for changed in ({}, {name: sha256(b"{}").hexdigest()}, {name.upper(): item}):
             with self.assertRaisesRegex(ValueError, "003"):
                 check_group("003", changed, expected)
+
+    def test_public_manifest_has_no_git_dependency(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            content = b"independent\n"
+            (root/"README.md").write_bytes(content)
+            records = {f"{i:03d}": record_group({}) for i in range(1, len(PROFILES)+1)}
+            names = ["README.md", "runs/001/parameters.json"]
+            path = root/names[1]
+            path.parent.mkdir(parents=True)
+            path.write_bytes(b"{}\n")
+            entries = {name: sha256((root/name).read_bytes()).hexdigest() for name in names}
+            records["001"] = record_group({names[1]: entries[names[1]]})
+            summary = inspect_files(root, names, records)
+            self.assertEqual(summary["sha256"], digest(entries))
+            self.assertEqual(summary["bytes"], len(content)+3)
+            self.assertEqual(summary["entries"], entries)
+            self.assertEqual(inspect_files(root, reversed(names), records), summary)
+            for bad in ("runs/011/cells/a.json", "report/notes.md", "../README.md", "MORNING.md",
+                        "versions/001/README.md", ".local/example.json", "tools/.private/config.json",
+                        "tools\\probe.py", "README.md", "report/not-supplied.html", "config/absent.json"):
+                with self.subTest(name=bad), self.assertRaises(ValueError):
+                    inspect_files(root, [*names, bad], records)
+            path.write_bytes(b"{}")
+            with self.assertRaisesRegex(ValueError, "001"):
+                inspect_files(root, names, records)
+            (root/"STOP_REQUESTED").touch()
+            with self.assertRaisesRegex(SystemExit, "STOP_REQUESTED"):
+                inspect_files(root, names, records)
+            self.assertTrue((root/"STOP_REQUESTED").is_file())
 
     def test_bilingual_headline_counts_seeds_including_ties(self):
         row = dict(mean=-.2, low=-.4, high=0, positive=1, negative=2, n=5)
