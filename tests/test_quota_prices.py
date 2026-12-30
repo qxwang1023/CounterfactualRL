@@ -9,22 +9,7 @@ import unittest
 from lab import quota_prices as q
 from lab.storage import digest, read
 from lab.world import ROOT
-from tests.quota_examples import empty_block, example_block
-from tools import quota_cost
-
-
-def fake_row(block, period=0, original=False):
-    measured = []
-    for method in q.TIMED:
-        k = q.selected_work(block, method)
-        again = k if method == "quota_lazy" else 0
-        measured.append([20, 17, 10, 5, 2, 3, 72*128+again*128, k, again])
-    return dict(number=block.number, visible=[140, 10, 40, 20, 210, 7, 3, 6, 7, 9],
-                shared=[40, 7, 12, 1, 2, 3, 6, 35, 100, 50, 160, 44],
-                allocation=[1]*5, original=[32]*8 if original else [],
-                branch=[[5, 12, 4, 90] if block.seats() else [0]*4 for _ in q.RULES],
-                diagnostic=dict(order=quota_cost.cycle(period), measured=measured, setup=[200, 100],
-                                prices=[10 if i in block.pool else 0 for i in range(72)]))
+from tests.quota_examples import empty_block, example_block, fake_row
 
 
 class TestClockAccounting(unittest.TestCase):

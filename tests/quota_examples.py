@@ -3,10 +3,11 @@ from __future__ import annotations
 
 from fractions import Fraction as F
 
-from lab import quota_stats as stats
+from lab import quota_prices, quota_stats as stats
 from lab.storage import digest
 from tools import quota_batch as unit
 from tools import quota_blind as blind
+from tools import quota_cost
 from tools import quota_rank as rank
 from tools import quota_seal as seal
 from tools.screen_capture import projected
@@ -108,3 +109,17 @@ def empty_block(number, size=0):
     gaps = [0 if i < size else stats.denominator(i)//100 for i in range(72)]
     orders = {key: tuple(range(size)) for key in stats.RULES}
     return stats.Block(number, gaps, gaps, [F(0)]*72, range(72), range(9), orders)
+
+
+def fake_row(block, period=0, original=False):
+    measured = []
+    for method in quota_prices.TIMED:
+        k = quota_prices.selected_work(block, method)
+        again = k if method == "quota_lazy" else 0
+        measured.append([20, 17, 10, 5, 2, 3, 72*128+again*128, k, again])
+    return dict(number=block.number, visible=[140, 10, 40, 20, 210, 7, 3, 6, 7, 9],
+                shared=[40, 7, 12, 1, 2, 3, 6, 35, 100, 50, 160, 44],
+                allocation=[1]*5, original=[32]*8 if original else [],
+                branch=[[5, 12, 4, 90] if block.seats() else [0]*4 for _ in quota_prices.RULES],
+                diagnostic=dict(order=quota_cost.cycle(period), measured=measured, setup=[200, 100],
+                                prices=[10 if i in block.pool else 0 for i in range(72)]))
