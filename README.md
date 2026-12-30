@@ -2,6 +2,8 @@
 
 [简体中文](README.zh-CN.md) · [Replay guide](docs/replay.md) · [Reproduce the study](docs/reproduction.md) · [Contributing](CONTRIBUTING.md)
 
+**Study 024 is preregistered.** The [5% audit study](docs/quota-status.md#study-024-status) has a fixed design and tested implementation. Collection has not begun for any of its 10,240 confirmation seeds. The results and offline report below cover 023.
+
 ## Which training decisions deserve a second run?
 
 Suppose a recorded training run M is already available. Replaying its next 128 steps suggests that changing one paid write matters by **less than 1 percentage point**. Where could learning online on the other branch R still produce a gap of **at least 5 points**? The 023 study ranks candidates using M alone, before running R.

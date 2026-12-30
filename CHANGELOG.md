@@ -1,5 +1,11 @@
 # Changes
 
+## 024 · Registration and engineering checks
+
+- Freeze the [5% audit design](docs/quota-protocol.md), 1,280 paired blocks, anonymous tickets, historical weights and the two allocation and ordering factors.
+- Check isolation, recovery and the sequence of commitments on engineering data. Recreate the published 023 baseline with a [separate JavaScript learner](docs/quota-mirror.md).
+- Record the [pre-collection checkpoint](docs/quota-status.md#study-024-status). No 024 confirmation seed has run. The latest empirical report remains 023.
+
 ## 023 · Which training decisions to audit
 
 - Seal [M-only rankings](docs/screen-protocol.md) before paying for any follow-up R branch. Across 4,096 held-out training seeds, 3,573 audits found 390 of 406 missed effects. The gain over exact uniform sampling was 9.806 discoveries per 100 audits, with a paired block interval of [8.909, 10.697]. The best inexpensive rule found 392.
