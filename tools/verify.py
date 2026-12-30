@@ -150,6 +150,7 @@ def check_quota(full: bool):
     run("python", "tools/quota_tables.py")
     if full:
         run("python", "tools/quota_sheet.py")
+        run("python", "-I", "-S", "tools/check_quota_mask.py")
         run("python", "tools/quota_analyze.py", "--quick")
         run("python", "tools/quota_robustness.py")
         run("python", "tools/quota_opportunities.py")
