@@ -193,3 +193,20 @@ def verify_decisions(number, rows, value, result):
 def selected(number, decision, rate=5):
     perm = lottery(number, "blind")
     return {rule: [perm[j] for j in decision["selected"][rule][str(rate)]] for rule in rank.RULES}
+
+
+def prefix(seeds, guard):
+    """Independent sparse real-time replay from training step zero."""
+    from tools import screen_prefix as sparse
+    start = perf_counter()
+    rows = []
+    for _, seed, name, _ in identities(seeds):
+        for frame in sparse.stream(sparse.graph(name), seed, TICKS, (128,), guard):
+            rows.append([frame.clock, list(frame.points), list(map(list, frame.menus)), frame.resets])
+    return dict(positions=len(rows), projection=digest(rows)), dict(sparse=perf_counter()-start)
+
+
+def verify_prefix(out, factual):
+    records = [[TICKS[i % 3], row["points"][0], row["choices"], row["resets"]]
+               for i, row in enumerate(factual["rows"])]
+    require(out == dict(positions=rank.SIZE, projection=digest(records)), "prefix mismatch")

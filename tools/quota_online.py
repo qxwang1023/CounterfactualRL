@@ -9,7 +9,7 @@ import subprocess
 import sys
 from time import perf_counter
 
-from lab.storage import canonical, digest
+from lab.storage import canonical
 from tools import quota_rank as rank
 from tools import screen_rank as old
 from tools.quota_blind import selected
@@ -97,20 +97,3 @@ def isolated_census(seeds, guard):
             set(costs) == {"recreate_facts", "four_cells", "worker_peak_mib"}, "census receipt")
     costs["worker_seconds"] = wall
     return grid, costs
-
-
-def prefix(seeds, guard):
-    """Independent sparse real-time replay from training step zero."""
-    from tools.screen_prefix import graph, stream
-    start = perf_counter()
-    rows = []
-    for _, seed, name, _ in identities(seeds):
-        for frame in stream(graph(name), seed, old.CLOCKS, (128,), guard):
-            rows.append([frame.clock, list(frame.points), list(map(list, frame.menus)), frame.resets])
-    return dict(positions=len(rows), projection=digest(rows)), dict(sparse=perf_counter()-start)
-
-
-def verify_prefix(out, factual):
-    records = [[old.CLOCKS[i % 3], row["points"][0], row["choices"], row["resets"]]
-               for i, row in enumerate(factual["rows"])]
-    require(out == dict(positions=rank.SIZE, projection=digest(records)), "prefix mismatch")

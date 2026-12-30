@@ -1,0 +1,41 @@
+{
+  "schema": "quota-sizing/1",
+  "development_plan": "config/quota-development-plan.json",
+  "timing": [[9629901, 9629908], [9629909, 9629916], [9629917, 9629924], [9629925, 9629932]],
+  "timing_lottery_offset": 10000,
+  "recovery": [9629933, 9629940],
+  "integration": [9629941, 9629964],
+  "engineering": [9629965, 9629996],
+  "first": 9630001,
+  "largest": 16384,
+  "step": 512,
+  "smallest": 512,
+  "preference": "largest complete tier meeting both bounds, descending in steps of 512 seeds",
+  "clock": {
+    "formal_seconds": 32400,
+    "fraction": [4, 5],
+    "fixed_seconds": 900,
+    "rule": "maximum full block time in each phase across four timing blocks, including writing and checking receipts, then multiply by phase-specific counts",
+    "extra": "20 percent scheduling headroom, verification of earlier batches and load changes"
+  },
+  "disk": {
+    "project_increment_bytes": 250000000,
+    "raw_cap_bytes": 58000000,
+    "raw_mult": [23, 20],
+    "raw_fixed_bytes": 1500000,
+    "fixed_reserve_bytes": 162500000,
+    "per_block_reserve_bytes": 23500,
+    "basis": "maximum observed raw bytes per phase plus 15 percent and fixed overhead",
+    "reserve": "remaining free allowance includes a full exported checkout and report rebuild, or version archive and verified project bundles in separate phases, plus public data, working copies, Git, logs, retry and spill space",
+    "minimum_filesystem_free_bytes": 250000000
+  },
+  "limits": {
+    "cpu_tasks": 1,
+    "numerical_threads": 1,
+    "worker_mib": 850,
+    "process_tree_mib": 900,
+    "batch_seconds": 150,
+    "paid_compute": 0
+  },
+  "failure": "no outcome-based extension, no dropping difficult blocks, no estimation from a partial sample"
+}
