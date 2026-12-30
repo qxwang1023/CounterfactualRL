@@ -1,0 +1,30 @@
+{
+  "schema": "quota-fixed-opportunities/1",
+  "registration": "1b460278e803fca074ff7b084eb58b644006722a75af3ba200366805223f7f36",
+  "specified": "during implementation, before prospective observation",
+  "scope": "descriptive explanation only. No new seats, measurements, tests of advantage, implementation choices or changes to the sample or the registered inference.",
+  "budget_percent": 5,
+  "population": "all registered blocks plus a separate tabulation for the registered timing blocks",
+  "pairs": {
+    "history": ["history_flag", "history_p"],
+    "quota": ["quota_flag", "quota_p"]
+  },
+  "within": {
+    "unit": "nonempty flagged candidates in one map and clock in one block",
+    "hold": "realized seat counts in every scene and flag cell, including those obtained by a historical zero-score lottery",
+    "partial": "at least one seat and fewer seats than flagged candidates in this cell",
+    "classes": ["unfunded", "full", "no_target", "all_targets", "one_score", "mixed_scores"],
+    "precedence": "unfunded, full, then partial cells split by outcomes. Distinguish all equal versus distinct exact probabilities for mixed outcomes only.",
+    "account": "counts of cells, candidates, purchased seats, targets, ceiling, observed hits, offered swaps and target transitions, conditional expected hits, numbers of exact scores and matched target versus non-target pairs",
+    "pairs": "all target versus non-target pairs within partially filled flagged cells. Higher exact p for the target is a win. Give one half for equal p and use the pooled number of pairs as denominator.",
+    "ties": "one uniform order within each cell shared by lottery and refinement, independent between cells, exact finite distribution of the net hit difference. Keep counts fixed even for old global ties. No bootstrap reinterpretation."
+  },
+  "time": {
+    "comparisons": [["history_flag", "history_p"], ["quota_flag", "quota_p"], ["quota_flag", "quota_lazy"]],
+    "groups": ["all", "no_partial_cell", "partial_cell"],
+    "exact_work": "the sum of sizes of partially filled flagged cells must equal recorded exact work, also for delayed replay",
+    "charges": "matched decision wall and process, measured replay, assignment, exact and finish phases, paid R, common M and end to end. For quota_lazy use the quota_p audit once in its own scenario.",
+    "summaries": "totals, median paired wall time differences and their signs. Also count blocks, selected seats, hits and compare hit rates per time including R both with and without common M.",
+    "interpretation": "Observed machine timings. Process clock resolution and system load may matter. These calculations never allow a change in K."
+  }
+}
