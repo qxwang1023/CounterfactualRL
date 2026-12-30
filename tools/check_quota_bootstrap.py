@@ -49,11 +49,19 @@ def vectors():
     return values
 
 
+def wide_vectors():
+    """Word arrays include a zero inside the key and boundaries around the MT state size."""
+    for values in ([0], [0, 1], [2**32-1, 0, 103], list(range(8)), [1]*8,
+                   [i ** 3 % 2**32 for i in range(623)], list(range(624))):
+        source = Random(sum(word << (32*i) for i, word in enumerate(values)))
+        yield dict(keys=values, words=[source.getrandbits(32) for _ in range(1901)])
+
+
 def run(full=False):
     with batch(ROOT) as guard:
         panel = examples(full)
-        data = dict(vectors=vectors(), cases=[dict(rows=rows, registered=quota_stats.bootstrap(rows, guard=guard))
-                    for rows in panel])
+        data = dict(vectors=vectors(), wide=list(wide_vectors()),
+                    cases=[dict(rows=rows, registered=quota_stats.bootstrap(rows, guard=guard)) for rows in panel])
         guard(probe=True)
         proc = subprocess.run(["node", "--single-threaded", "tests/check_quota_bootstrap.js"],
                               input=canonical(data).encode("utf8"), stdout=subprocess.PIPE, check=True,
@@ -61,9 +69,11 @@ def run(full=False):
         guard(probe=True)
         summary = json.loads(proc.stdout)
         expected = [v["registered"]["resampling"] for v in data["cases"]]
+        if summary["wide"] != sum(len(v["words"]) for v in data["wide"]):
+            raise ValueError("incomplete stream key check")
         if summary["checked"] != expected or summary["intervals"] != len(expected)*11:
             raise ValueError("incomplete independent bootstrap check")
-        return dict(words=summary["words"], indices=summary["indices"], cases=len(panel),
+        return dict(words=summary["words"], wide=summary["wide"], indices=summary["indices"], cases=len(panel),
                     largest=len(panel[-1]), draws=len(panel)*20000, intervals=summary["intervals"],
                     last=expected[-1], failures_rejected=summary["rejected"])
 

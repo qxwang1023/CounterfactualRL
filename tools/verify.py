@@ -118,9 +118,14 @@ def check_browser_files(full: bool):
     run("python", "tools/check_screen_browser.py")
     run("python", "tools/check_quota_display.py")
     run("python", "tools/check_quota_bootstrap.py", *(["--full"] if full else []))
+    run("python", "-I", "-S", "tools/check_quota_runtime.py")
+    if full:
+        run("python", "-I", "-S", "tools/check_screen_mirror.py")
     if "quota.html" in OFFLINE_PAGES:
         run("node", "tests/check_quota_queue.js")
         run("node", "tests/check_quota_view.js")
+        if full:
+            run("python", "-I", "-S", "tools/check_quota_mirror.py")
     run("node", "tests/check_acceptance.js")
     output = run("node", "tests/check_bindings.js", "--save-traces", capture=True)
     fixtures = fixture_directory(ROOT, output).relative_to(ROOT)

@@ -14,6 +14,11 @@ const QuotaBootstrap = (() => {
   // MT19937, one unsigned 32-bit key as used for the registered Python integer.
   function generator(key) {
     check(Number.isInteger(key) && key>=0 && key<2**32,"key");
+    return keyed([key]);
+  }
+  function keyed(words) {
+    check(Array.isArray(words) && words.length>0 && words.length<=624 &&
+      words.every(k=>Number.isInteger(k) && k>=0 && k<2**32),"word vector");
     const state=new Uint32Array(624);
     state[0]=19650218;
     const mix=(x,a)=>Math.imul(x^(x>>>30),a);
@@ -21,7 +26,7 @@ const QuotaBootstrap = (() => {
     let i=1;
     for (const [iterations,multiplier] of [[624,1664525],[623,1566083941]]) {
       for (let t=0;t<iterations;t++) {
-        state[i]=(state[i]^mix(state[i-1],multiplier))+(iterations===624?key:-i);
+        state[i]=(state[i]^mix(state[i-1],multiplier))+(iterations===624?words[t%words.length]+t%words.length:-i);
         if (++i===624) {state[0]=state[623];i=1;}
       }
     }
@@ -167,6 +172,6 @@ const QuotaBootstrap = (() => {
     return {blocks:rows.length,draws,valid:draws-omitted,intervals:11,rows:registered.rows,
       resampling:registered.resampling};
   }
-  return {verify,generator,validate,percentile,resample,estimates};
+  return {verify,generator,keyed,validate,percentile,resample,estimates};
 })();
 if (typeof module==="object" && module.exports) module.exports=QuotaBootstrap;

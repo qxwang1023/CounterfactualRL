@@ -1,0 +1,59 @@
+{
+  "schema": "quota-mirror-plan/1",
+  "registration": "1b460278e803fca074ff7b084eb58b644006722a75af3ba200366805223f7f36",
+  "ready": "359dab647f7290a095fa45c7d723589b1cc81b9bc2e75d3660fc454cfc50ad7a",
+  "stage": "before 024 observations, additional software verification only",
+  "inputs": {
+    "config/maps.json": "68f290c977bab65d484f96952ed5097b0904f7cda06ff3a7df09ea753476d034",
+    "tools/check_quota_cold.py": "d3855fdf6f4b83a9871a40f7cb3d56584a81d6b5873a7a103bc9458b3268982d",
+    "tools/check_quota_mirror.py": "8f06646487a8fbbf61f396a384af1bcd3e4dde740ae611ce55b89eeb87e72f4f",
+    "tools/check_screen_mirror.py": "e344d3bda261e56092dad22303d5993cf8615dceaca6aa9cc9686a7d45654ca1",
+    "tools/check_screen_math.py": "d7822255a1374622261bea432bbb35031d6cfd6f1a3b18cf069afc2a108c4586",
+    "tools/quota_mirror.js": "75654d67666364b506a6a5c559eb61a8a55f23f0a61a190da17886f475a35010",
+    "web/engine.js": "efbd360aff66093be12181777bc29cd388137263a1d68a9378638a4efff1e3ec",
+    "web/quota_bootstrap.js": "5aeba134f28e55272c054b9c0d2061ab41b2cff645d812fca20c8956929d9807",
+    "tests/check_quota_mirror.js": "fbbe2a045323b00fec3d5a7d4459cb79e75802fb570b6bde1ae78f610134dd9a"
+  },
+  "development": {
+    "blocks": 512,
+    "seeds": 4096,
+    "positions": 36864,
+    "endpoints": 147456,
+    "counts": {
+      "candidates": 36608,
+      "targets": 406,
+      "seats": 3573,
+      "weighted": 390,
+      "history_flag": 392,
+      "sentinels": 512
+    },
+    "ordered": "8c04485aeb42cc1888672a76205722436ceda62da918402b2ec1e732f7cbc263"
+  },
+  "runtime_digest": "2084a0ad206ca707f2fc6643ffbe21732e81b3b505108c47e370ce051a3c898a",
+  "check": {
+    "population": "all 1280 registered blocks after the paid gate, census and primary analysis",
+    "calls": "single-threaded JavaScript, one complete training identity at a time, eight per block",
+    "request": [
+      "integer training identity",
+      "index in block",
+      "optional trace positions"
+    ],
+    "order": [
+      "simulate all positions before joining any selection",
+      "match scientific receipts in the ordered block",
+      "match ordered independent Python result"
+    ],
+    "stages": [
+      "visible",
+      "prefix",
+      "census",
+      "flat",
+      "audit",
+      "price"
+    ],
+    "subset": "price uses the registered timing blocks only. Detailed traces use the original extreme-case selection.",
+    "criterion": "exact equality of all six ordered scientific summaries and the complete block proof digest",
+    "missing": "preserve mismatch, investigate before acceptance. No substitutions or changes to the main analysis.",
+    "scope": "no additional scientific observations, paid branches or machine time estimates"
+  }
+}

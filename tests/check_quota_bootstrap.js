@@ -7,7 +7,7 @@ const S=require("../web/quota_sheet.js")(require("../web/quota_queue.js"),requir
 const checkpoint=()=>assert(!fs.existsSync(path.resolve(__dirname,"../STOP_REQUESTED")),"STOP_REQUESTED");
 const clone=value=>JSON.parse(JSON.stringify(value));
 
-async function run({vectors,cases}) {
+async function run({vectors,wide,cases}) {
   let words=0,indices=0,intervals=0,rejected=0;
   const checked=[];
   for (const item of vectors) {
@@ -24,6 +24,19 @@ async function run({vectors,cases}) {
       }
     }
   }
+  let longWords=0;
+  for (const {keys,words} of wide) {
+    checkpoint();
+    const copy=keys.slice();
+    const generator=B.keyed(keys);
+    for (const word of words) {
+      assert.equal(generator.word(),word);
+      longWords++;
+    }
+    assert.deepEqual(keys,copy);
+  }
+  for (const value of [null,{},[],[-1],[2**32],[0,0.5],Array(625).fill(1)])
+    assert.throws(()=>B.keyed(value),/word vector/);
   assert.equal(B.percentile([[-100,3,1],[50,2,1]],2,100).ratio,"-25/6");
   assert.equal(B.percentile([[-100,3,1],[50,2,1]],2,0).ratio,"-100/3");
   assert.equal(B.percentile([[-100,3,1],[50,2,1]],2,200).ratio,"25");
@@ -72,7 +85,7 @@ async function run({vectors,cases}) {
   assert.throws(()=>B.validate([[1,0,0,1,0,1]]),/per-block/);
   assert.throws(()=>B.generator(2**32),/key/);
   assert.throws(()=>B.generator(1).choose(0),/block count/);
-  return {words,indices,checked,intervals,rejected};
+  return {words,wide:longWords,indices,checked,intervals,rejected};
 }
 if (require.main===module) {
   run(JSON.parse(fs.readFileSync(0,"utf8"))).then(x=>console.log(JSON.stringify(x)))
