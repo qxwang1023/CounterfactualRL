@@ -12,6 +12,7 @@ if __name__ == "__main__":
 
 from lab.storage import canonical, digest, read
 from lab.world import ROOT
+from tools.check_quota_registration import load as strict_config
 from tools import quota_batch as unit
 from tools import quota_protocol as protocol
 from tools import quota_registration as record
@@ -39,6 +40,7 @@ CORE = (
     "tools/check_quota_bills.py", "tools/check_quota_limits.py", "tools/check_quota_cold.py",
 )
 OFFSETS = {"recovery": 10004, "integration": 10005, "engineering": 10008}
+COLD_PHASES = ("visible", "prefix", "census", "flat", "audit", "price")
 
 
 def fixture(role, *, train=False):
@@ -69,12 +71,26 @@ def verify_fixture(role, data):
             "incomplete engineering receipts")
 
 
+def verify_cold(receipt, proof):
+    """Require the six independently simulated digests for the extra 32 seeds."""
+    require(set(proof) == {"blocks", "seeds", "positions", "endpoints", "ordered", "scientific"}
+            and valid_hash(proof["ordered"])
+            and canonical([proof[k] for k in ("blocks", "seeds", "positions", "endpoints")])
+            == canonical([4, 32, 288, 1152])
+            and proof["scientific"] == {k: receipt["science"][k] for k in COLD_PHASES},
+            "independent engineering reconstruction")
+
+
 def validate(checks):
-    require(set(checks) == {"privacy", "recovery", "integration", "regression"},
+    require(set(checks) == {"privacy", "recovery", "integration", "engineering", "cold", "regression"},
             "validation coverage")
     privacy = checks["privacy"]
     require(privacy["canaries"]["rejected"] == 44 and privacy["canaries"]["changed_views"] == 3
             and privacy["canaries"]["isolated_requests"] == 6 and privacy["causal"]["cutoffs"] == 9
+            and len(privacy["canaries"]["decisions"]) == 4
+            and all(valid_hash(h) for h in privacy["canaries"]["decisions"])
+            and valid_hash(privacy["causal"]["checks"]) and valid_hash(privacy["controls"]["orders"])
+            and privacy["controls"]["methods"] == ["history_flag", "weighted_flag", "weighted", "random"]
             and privacy["causal"]["masked_windows"] == 36 and privacy["controls"]["blocks"] == 512
             and privacy["controls"]["original_seats"] == 3573 and privacy["controls"]["eligible"] == 36608,
             "information boundary evidence")
@@ -86,11 +102,29 @@ def validate(checks):
             "recovery comparison")
     verify_fixture("recovery", recovery["resumed"])
     verify_fixture("integration", checks["integration"])
+    verify_fixture("engineering", checks["engineering"])
+    verify_cold(checks["engineering"], checks["cold"])
     tests = checks["regression"]
     require(set(tests) == {"commands", "passed", "failed", "skipped"}
-            and type(tests["passed"]) is int and tests["passed"] > 0 and not tests["failed"]
-            and not tests["skipped"] and tests["commands"] and all(type(v) is str and v.startswith("python ")
+            and type(tests["passed"]) is int and tests["passed"] > 0
+            and canonical([tests["failed"], tests["skipped"]]) == "[0,0]"
+            and tests["commands"] and all(type(v) is str and v.startswith("python ")
             for v in tests["commands"]), "implementation test receipt")
+
+
+def supplements():
+    """Fail before collection if any supplemental registration is ambiguous."""
+    supplement = strict_config("quota-supplement")
+    verification = strict_config("quota-verification")
+    require(supplement["schema"] == "quota-pre-observation-diagnostics/1"
+            and supplement["specified"] == "after cohort commitment and before any prospective observation"
+            and supplement["parent"] == verification["registration"] == LOCK_SIGNATURE
+            and supplement["conditional_tickets"]["pair"] == ["quota_p", "history_flag"]
+            and supplement["conditional_tickets"]["budget_percent"] == 5
+            and set(supplement["timing"]) == {"population", "extra_sort_charge", "scope"}
+            and verification["schema"] == "quota-extra-verification/1"
+            and verification["independent"]["stages"] == list(COLD_PHASES),
+            "additional checks or timing specification")
 
 
 def build(revision, created, checks):
@@ -102,13 +136,8 @@ def build(revision, created, checks):
             and at >= datetime.fromisoformat(data["design"]["provenance"]["locked_at"]),
             "code lock time")
     validate(checks)
-    supplement = read(ROOT/"config/quota-supplement.json")
-    verification = read(ROOT/"config/quota-verification.json")
-    require(len(CORE) == len(set(CORE)) and READY not in CORE
-            and supplement["parent"] == verification["registration"] == LOCK_SIGNATURE
-            and verification["independent"]["stages"] == ["visible", "prefix", "census", "flat",
-                                                           "audit", "price"],
-            "additional checks or source inventory")
+    supplements()
+    require(len(CORE) == len(set(CORE)) and READY not in CORE, "source inventory")
     files = protocol.source_hashes(CORE)
     body = dict(schema="quota-ready/1", registration=LOCK_SIGNATURE, registration_revision=LOCK_REVISION,
                 source=revision, registered_at=created, files=files, checks=checks)

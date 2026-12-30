@@ -22,6 +22,8 @@ python -I -S tools/check_quota_queues.py --through paid
 
 公共材料可核对这些等式和各阶段的承诺。要独立检查训练过程或逐次计时，需本地原始回执或重跑。摘要只约束内容。实验的先后次序还要结合分阶段的 Git 提交、互斥锁和流程测试判断。
 
+采集前还须核对另外 64 颗工程种子。8 颗用于停止和恢复，24 颗用于多块联调，32 颗用于完整分期演练。最后一组 44 个单元覆盖 288 个位置，独立坐标模拟要逐项核准 1,152 个整数端点及六类科学摘要。`quota_ready.py` 检查这些回执的范围和一致性，不重新训练。工程用的种子、四块隔离计时的 32 颗种子和正式样本互不重叠。补充登记的时间说明和计费条款分别保存在 `specified` 和 `timing` 字段。解析时拒绝重名键。
+
 ### 从头运行
 
 训练代码要求登记时的 CPython 3.14.6。先执行 `python tools/quota_ready.py --train`。`python tools/quota_study.py cold --block 0` 在临时目录重跑指定整块，在每道检查时核对已发布的封存记录。完整复现时间较长。下列示例在新的本地子目录分阶段运行，三次封存都从这次计算的原始记录生成。
@@ -62,6 +64,8 @@ The final command of the second group adds missing projections, statistical resu
 3. The third file precedes the census. Every repeated audit of the same position must have identical evidence. Store each distinct MM, RR, first split, overflow count, reset count and final table digest once. Re-expand each method's ordered purchases, including overlaps, and recover the scientific receipt digests. Without a split, RM must equal RR and there can be no extra proposals. Each first split must be possible at that step given the M menus.
 
 The files support portable arithmetic and cross-checks of content. Inspect raw records or rerun to verify training and individual clocks. Digests alone do not date the events. The separate commits, writer lock and flow tests document the sequence.
+
+Before collection, eight seeds exercise stopping and restarting, 24 test integration across blocks and 32 exercise the entire staged procedure. In the last panel, 44 units cover 288 positions. An independent coordinate simulation checks 1,152 integer endpoints and six groups of scientific digests. `quota_ready.py` checks coverage and agreement of the receipts without retraining. These 64 seeds, the 32 timing seeds and the prospective study are disjoint. The supplemental registration uses separate `specified` and `timing` fields for when the checks were set and how costs are handled. The reader rejects duplicate keys.
 
 Cold training requires the registered CPython 3.14.6. Run `python tools/quota_ready.py --train` and `python tools/quota_study.py cold --block 0` to exercise one complete block in temporary storage. The second command group runs the full cohort in a new private directory and builds its own three checkpoints. This can take hours. Add `--limit 1` to collect one new unit. Reissuing the command authenticates existing receipts. All seeds stay in their original blocks even when the original learner checks one seed per file.
 

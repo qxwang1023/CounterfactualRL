@@ -1,7 +1,7 @@
 {
   "schema": "quota-pre-observation-diagnostics/1",
   "parent": "1b460278e803fca074ff7b084eb58b644006722a75af3ba200366805223f7f36",
-  "timing": "specified after cohort commitment and before any prospective observation",
+  "specified": "after cohort commitment and before any prospective observation",
   "scope": "descriptive supplements only. No change to sample, rules, seats, primary endpoint, decision thresholds or five paired mechanism contrasts.",
   "conditional_tickets": {
     "budget_percent": 5,
