@@ -43,6 +43,9 @@ CORE = (
     "lab/quota_sheet.py", "lab/screen_wire.py", "tools/quota_sheet.py",
     "web/screen_queue.js", "web/quota_queue.js", "tests/check_quota_queue.js",
     "tests/test_quota_sheet.py", "docs/quota-reader.md",
+    "config/quota-opportunity-plan.json", "docs/quota-opportunities.md",
+    "lab/quota_opportunities.py", "tools/quota_opportunities.py", "tools/check_quota_opportunities.py",
+    "tests/test_quota_opportunities.py",
 )
 OFFSETS = {"recovery": 10004, "integration": 10005, "engineering": 10008}
 COLD_PHASES = ("visible", "prefix", "census", "flat", "audit", "price")
@@ -122,6 +125,7 @@ def supplements():
     supplement = strict_config("quota-supplement")
     verification = strict_config("quota-verification")
     diagnostic = strict_config("quota-robustness")
+    opportunities = strict_config("quota-opportunity-plan")
     require(supplement["schema"] == "quota-pre-observation-diagnostics/1"
             and supplement["specified"] == "after cohort commitment and before any prospective observation"
             and supplement["parent"] == verification["registration"] == LOCK_SIGNATURE
@@ -133,6 +137,11 @@ def supplements():
             and diagnostic["registration"] == LOCK_SIGNATURE and diagnostic["budget_percent"] == 5
             and diagnostic["map_subsets"]["masks"] == list(range(1, 8)),
             "additional checks or timing specification")
+    require(opportunities["registration"] == LOCK_SIGNATURE and opportunities["budget_percent"] == 5
+            and opportunities["schema"] == "quota-fixed-opportunities/1"
+            and opportunities["pairs"] == {"history": ["history_flag", "history_p"],
+                                              "quota": ["quota_flag", "quota_p"]},
+            "opportunity specification")
 
 
 def build(revision, created, checks):

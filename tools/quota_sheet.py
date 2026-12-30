@@ -19,7 +19,7 @@ from tools.quota_store import commit, fingerprint
 from tools.write_reference import require
 from tools.write_runtime import batch
 
-LATER = ("paid", "outcomes", "costs", "results", "timing", "extremes", "diagnostics")
+LATER = ("paid", "outcomes", "costs", "results", "timing", "extremes", "diagnostics", "opportunities")
 AFTER_RANK = ("audit", "census", "flat", "original", "screen", "price")
 
 

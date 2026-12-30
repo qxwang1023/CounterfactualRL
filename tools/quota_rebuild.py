@@ -13,6 +13,7 @@ from lab.world import ROOT
 from tools import quota_analyze as analyze
 from tools import quota_evidence as evidence
 from tools import quota_extremes as extremes
+from tools import quota_opportunities as opportunities
 from tools import quota_robustness as robustness
 from tools.quota_store import commit, local_dir
 from tools.quota_study import open_study
@@ -58,13 +59,20 @@ def finish(study, reference, *, create, progress=None):
     additional = robustness.reconstruct(rec, actual["results"], root=folder, progress=progress)
     require(canonical(additional) == canonical(evidence.load_checked(reference/robustness.OUTPUT)),
             "different supplementary results")
+    work = opportunities.reconstruct(rec, actual, root=folder, progress=progress)
+    offered = evidence.load_checked(reference/opportunities.OUTPUT)["body"]
+    require(offered["timing"] == published["timing"]["sha256"]
+            and all(canonical(offered[k]) == canonical(work["body"][k])
+                    for k in ("schema", "plan", "results", "full", "timed")), "changed opportunities")
     trajectories = extremes.reconstruct(rec, actual["results"], study=study, root=folder, progress=progress)
     require(canonical(trajectories) == canonical(prior), "different example reconstructions")
     with batch(folder):
         commit(study.directory/robustness.OUTPUT, additional, create=create)
+        commit(study.directory/opportunities.OUTPUT, work, create=create)
         commit(study.directory/extremes.OUTPUT, trajectories, create=create)
     return dict(**comparison, examples=trajectories["sha256"], blocks=len(rec.blocks),
-                outcomes=rec.outcomes["sha256"], diagnostics=additional["sha256"])
+                outcomes=rec.outcomes["sha256"], diagnostics=additional["sha256"],
+                opportunities=work["sha256"])
 
 
 def main():

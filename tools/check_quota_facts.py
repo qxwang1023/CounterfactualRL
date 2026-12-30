@@ -129,7 +129,10 @@ def registered():
                 "lab/quota_lottery.py", "lab/quota_prices.py", "lab/quota_sensitivity.py",
                 "tools/quota_extremes.py", "config/quota-supplement.json", "config/quota-verification.json",
                 "config/quota-robustness.json", "tools/quota_robustness.py", "lab/quota_robustness.py",
-                "tools/check_quota_robustness.py"}
+                "tools/check_quota_robustness.py", "config/quota-opportunity-plan.json",
+                "tools/quota_opportunities.py", "tools/check_quota_opportunities.py",
+                "lab/quota_opportunities.py", "lab/quota_sheet.py", "tools/quota_sheet.py",
+                "web/quota_queue.js", "web/screen_queue.js", "tests/check_quota_queue.js"}
     required.update("tools/check_quota_"+name+".py" for name in (
         "facts", "queues", "raw", "intervals", "shuffle", "tickets", "bills", "limits", "cold"))
     check(required <= set(body["files"]), "implementation inventory")
