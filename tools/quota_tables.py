@@ -318,11 +318,14 @@ class Report:
                          *[n(self.panels[r]["rules"][key]["hits"]) for r in ("2", "10")]])
         return [
             t("## 13 条规则", "## All 13 rules"),
-            t("前四行是 2 × 2 主设计。`updated_flag` 使用同一开发集刷新旧权重，`smooth_flag` 另加平滑。"
+            t("前四行是 2 × 2 主设计。`updated_flag` 在同一开发集上刷新旧权重，仍以全体候选为分母。"
+              "`smooth_flag` 把分母改成有标记者并平滑，因此这一步同时改变两项。"
               "除最后两列外都按 5% 计算。抽签期望固定已观察到的候选和真值，"
               "在每个同分边界按均匀签精确求和。可变组指抽签能改变命中数的边界组。",
               "The first four rows form the 2 × 2 design. `updated_flag` refreshes the old weights "
-              "with the same development data. `smooth_flag` adds smoothing. All columns use 5% except the last two. "
+              "on the same development data and still uses all candidates as denominator. "
+              "`smooth_flag` switches to flagged candidates and also applies smoothing. "
+              "All columns use 5% except the last two. "
               "Expected hits integrate uniform ties at the cutoff exactly, holding candidates and outcomes fixed. "
               "Variable groups are cutoff ties where the ticket can change hits."),
             table(t(["规则", "命中", "遗漏", "每百次", "召回", "抽签期望", "可变组", "2% 命中", "10% 命中"],
@@ -560,7 +563,7 @@ class Report:
         t, x = self.t, self.a["robustness"]["resampling"]
         names = {
             "updated_over_old": t("刷新权重", "Refresh weights"),
-            "smoothed_over_updated": t("平滑权重", "Smooth weights"),
+            "smoothed_over_updated": t("条件化并平滑", "Condition and smooth"),
             "marginal_over_smoothed": t("逐席优先级", "Per-seat priority"),
             "primary_over_updated": t("组合 − 刷新", "Combined − refreshed"),
             "primary_over_smoothed": t("组合 − 平滑", "Combined − smoothed"),
@@ -632,11 +635,11 @@ class Report:
               "actual branches across 13 rules, excluding fingerprints. Census worker time includes reconstruction "
               "and all four endpoints. Rows include nested operations or separate checks and do not add to a total."),
             table(t(["阶段", "秒"], ["Stage", "Seconds"]), [[k, seconds(ns, 4)] for k, ns in rows]),
-            t(f"前 {n(x['blocks'])} 个计时块，每条队列 {n(x['seats'])} 席。单位为秒。"
+            t(f"按预定顺序抽出的 {n(x['blocks'])} 个计时块，每条队列 {n(x['seats'])} 席。单位为秒。"
               f"每个端到端值包含公共的 M 生成与投影 {seconds(x['common'])} 秒、本方法完整决策和所选 R。"
               "重放及判标、名额、精算和收尾均包含在决策中。`quota_lazy` 延后重放并复用 `quota_p` 的 R。"
               "这里排除普查、封存、核验和计时输入的重复构造。",
-              f"The first {n(x['blocks'])} timed blocks have {n(x['seats'])} seats per queue. Times are seconds. "
+              f"The {n(x['blocks'])} preselected timing blocks have {n(x['seats'])} seats per queue. Times are seconds. "
               f"Each end-to-end value includes the same {seconds(x['common'])} s for M and projection plus "
               "that method's decision and selected R branches. Decision includes replay with flags, allocation, "
               "scoring and finishing. `quota_lazy` delays replay and uses the R measurements for `quota_p`. "
