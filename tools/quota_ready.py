@@ -40,6 +40,9 @@ CORE = (
     "tools/check_quota_intervals.py", "tools/check_quota_shuffle.py", "tools/check_quota_tickets.py",
     "tools/check_quota_bills.py", "tools/check_quota_limits.py", "tools/check_quota_cold.py",
     "lab/quota_robustness.py", "tools/quota_robustness.py", "tools/check_quota_robustness.py",
+    "lab/quota_sheet.py", "lab/screen_wire.py", "tools/quota_sheet.py",
+    "web/screen_queue.js", "web/quota_queue.js", "tests/check_quota_queue.js",
+    "tests/test_quota_sheet.py", "docs/quota-reader.md",
 )
 OFFSETS = {"recovery": 10004, "integration": 10005, "engineering": 10008}
 COLD_PHASES = ("visible", "prefix", "census", "flat", "audit", "price")
