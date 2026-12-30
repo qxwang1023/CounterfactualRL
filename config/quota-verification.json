@@ -1,0 +1,24 @@
+{
+  "schema": "quota-extra-verification/1",
+  "registration": "1b460278e803fca074ff7b084eb58b644006722a75af3ba200366805223f7f36",
+  "timing": "implementation stage, before prospective observation",
+  "status": "additional verification only, conditional on completion of the registered study",
+  "independent": {
+    "program": "tools/check_quota_cold.py",
+    "population": "all 1280 registered eight-seed blocks, ascending, same 92160 positions",
+    "initial_data": ["keys/1 maps", "registered training identities", "C1 parameters and original stream definitions"],
+    "stages": ["visible", "prefix", "census", "flat", "audit", "price"],
+    "join": "attach paid and priced identities to independently generated endpoints after simulation",
+    "criterion": "exact reconstruction of the six ordered scientific receipt digests, including the published subset for pricing",
+    "failure": "preserve differences, suspend acceptance, investigate. No change to rules, thresholds, seeds, seats or outcomes",
+    "scope": "training and endpoints. Independent training does not re-create hardware timings or execute an additional 13-rule audit experiment."
+  },
+  "traces": {
+    "selection": "config/quota-supplement.json, extremes",
+    "record": "two observed continuations of length 128 per traced position. Verify all nine positions per distinct seed involved",
+    "witness": "last selected non-target in the same cell, else last selected non-target in another scene, else last selected position, else absent",
+    "snapshots": [0, 1, 8, 16, 32, 64, 96, 128],
+    "extra": "also record immediately before, at and after the first action split, restricted to [0, 128]",
+    "scope": "post-decision examples only. Only h=128 contributes to the registered estimands."
+  }
+}
