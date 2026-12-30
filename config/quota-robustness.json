@@ -1,0 +1,41 @@
+{
+  "schema": "quota-capacity-and-resampling/1",
+  "registration": "1b460278e803fca074ff7b084eb58b644006722a75af3ba200366805223f7f36",
+  "specified": "during implementation, before prospective observation",
+  "status": "descriptive checks on the same observations only. No new training, paid seats, random draws or change to the registered decisions and inference.",
+  "budget_percent": 5,
+  "population": "all eight-seed blocks in registered order",
+  "ceilings": {
+    "methods": ["history_flag", "history_p", "quota_flag", "quota_p", "updated_flag", "smooth_flag", "weighted"],
+    "partitions": ["block", "map", "time", "scene", "cell"],
+    "ceiling": "sum the smaller of purchased seats and eligible targets within every partition of each block before pooling counts",
+    "map_first": ["block minus map", "map minus scene"],
+    "time_first": ["block minus time", "time minus scene"],
+    "averages": "attribute the block to scene loss to maps and times by averaging each constraint's incremental loss in both orders",
+    "limit": "oracle ceilings only. A loss can move between constraints when their order changes."
+  },
+  "map_subsets": {
+    "order": ["short", "medium", "long"],
+    "masks": [1, 2, 3, 4, 5, 6, 7],
+    "rule": "restrict candidates to a nonempty subset of maps, keep the registered lottery order, historical coefficients and every complete eight-seed block, recompute floor(N/20) in each block and allocate its seats again",
+    "identity": "within each retained scene, flag counts, candidate scores and marginal priorities are unchanged. Replaying the restricted full orders must agree with a new allocation over retained cells.",
+    "report": "pool, targets, K, rounding remainder, zero-target and zero-budget blocks, all 13 method totals, four-cell effects, positional primary transitions and blocks won, drawn and lost",
+    "contrast": "the original map omission accounting leaves consumed seats in place. This alternative is a fresh offline allocation and never a paid audit."
+  },
+  "exact_resampling": {
+    "blocks": "B, with replacement, B ordered draws from the observed B blocks. Enumerate the integer distribution of summed paired hit differences, total B**B samples.",
+    "original": ["primary", "allocation_at_lottery", "allocation_at_p", "ordering_at_old", "ordering_at_new", "interaction"],
+    "descriptive_only": {
+      "updated_over_old": ["updated_flag", "history_flag"],
+      "smoothed_over_updated": ["smooth_flag", "updated_flag"],
+      "marginal_over_smoothed": ["quota_flag", "smooth_flag"],
+      "primary_over_updated": ["quota_p", "updated_flag"],
+      "primary_over_smoothed": ["quota_p", "smooth_flag"],
+      "ordering_minus_allocation": ["history_p", "quota_flag"]
+    },
+    "always": "remove all-zero-seat samples, report negative, zero and positive probabilities conditional on valid denominators. With no valid sample these probabilities are undefined.",
+    "percentiles": "only when every K is the same positive integer. Scale by 100/(B*K), use the registered linear rank rule on the complete repeated sample space, report central 95 percent, plus 99 percent for the five original secondary effects.",
+    "comparison": "compare each available endpoint with the 20000-draw registered value. Do not replace the original interval, direction, threshold, labels or fixed-quota condition.",
+    "scope": "empirical bootstrap sensitivity to simulation noise. These sign probabilities are neither null p-values nor posterior probabilities."
+  }
+}
