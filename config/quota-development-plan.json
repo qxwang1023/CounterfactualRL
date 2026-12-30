@@ -1,0 +1,51 @@
+{
+  "schema": "quota-development-design/1",
+  "cohorts": ["021", "022", "023"],
+  "only_historical_outcomes": true,
+  "eligible": "abs(MM - RM) < 1/100",
+  "target": "eligible and abs(MM - RR) >= 1/20",
+  "split": "exact native probability at 128 steps",
+  "stratum": "map by intervention clock",
+  "flag": "split > 0",
+  "block": 8,
+  "percent": 5,
+  "base": {
+    "positive_pseudocount": 1,
+    "total_pseudocount": 16,
+    "priority": "(targets + 1) / (eligible flags + 16)"
+  },
+  "alternative": {
+    "units": "unordered pairs of eligible flags in one block and scene",
+    "signed": "1 if the sole target has higher split probability, -1 if lower, 0 otherwise",
+    "D": "sum of signed comparisons in training blocks",
+    "V": "sum of the corresponding scene base priorities over all pairs, including ties and equal labels",
+    "penalty": 16,
+    "slope": "clip(3*D/(2*(V + 16)),0,1)",
+    "priority": "base * (1 + slope * (m+1-2*j)/(m+1))",
+    "m": "number of eligible flags in this scene in the current block",
+    "j": "prospective seat number in 1..m, independent of individual split probabilities"
+  },
+  "validation": {
+    "folds": 8,
+    "validation_panel": "023",
+    "partition": "contiguous groups of 64 whole blocks in the published order",
+    "train": "021, 022 and the other seven folds",
+    "sensitivity": "hold out 021 and 022 in turn, fit on the remaining panels",
+    "tie_break": "order of the nine scenes by SHA256 of ASCII quota-dev-024|panel|block|scene ascending, then increasing seat number",
+    "score": "finds at 5 percent in the held-out fold under descending exact split probability within assigned flagged seats, integrating cutoff ties uniformly",
+    "minimum_strict_fold_wins": 4,
+    "criterion": "Use the alternative only if it beats base on total held-out 023 finds and wins at least four folds strictly. Otherwise use base.",
+    "refit": "fit on all three old panels once the form is chosen",
+    "confirmatory": false
+  },
+  "candidate_first": 9630001,
+  "maximum_reserved_count": 16384,
+  "excluded_from_fit": {
+    "timing": [9629901, 9629932],
+    "recovery": [9629933, 9629940],
+    "integration": [9629941, 9629964],
+    "engineering": [9629965, 9629996],
+    "additional_future_ids": [14001, 15024],
+    "bootstrap": 60502431
+  }
+}
