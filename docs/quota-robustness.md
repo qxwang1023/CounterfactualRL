@@ -4,6 +4,14 @@
 
 这三项描述性复核登记在正式观察前。只用原来的八种子整块和 5% 档，不新开训练、追加实审或改动主问题。主判断由预先指定的 20,000 次配对重抽给出。
 
+在项目根运行下列命令，核对公开的 `config/quota-diagnostics.json`。首条从普查表复算，第二条独立重排所有地图子集并按末次抽中的块计算分布，第三条可选，用直接卷积再核一次，约需数分钟。每一项净增量都保留块间差值频数、全部有效总差频数的摘要和非零尾部的 12 位有效数字。百分位区间与主登记区间之差按精确分数保存。
+
+```sh
+python tools/quota_robustness.py
+python -I -S tools/check_quota_robustness.py
+python -I -S tools/check_quota_robustness.py --convolve
+```
+
 ### 地图和时点各自卡住多少名额
 
 给定已买的 K 席，用完整普查回答一个事后问题。如果只知道每组的席位数，哪怕能在组内直接挑中真例，最多能找到多少？在每个块、每个组分别取真例数和席位数的较小值，最后相加。整块、同地图、同时点、同场景、同场景同标记的上限分别记为 B、M、T、S、C。实际命中为 H。必有 B ≥ M ≥ S ≥ C ≥ H，且 B ≥ T ≥ S。
@@ -33,6 +41,8 @@
 ## Capacity and resampling
 
 The [supplement](../config/quota-robustness.json) fixes these descriptive checks before prospective observation. Keep the same eight-seed blocks and the 5% rate. The registered 20,000 paired draws still determine the conclusion.
+
+The commands above check `config/quota-diagnostics.json` from the portable census, then independently rebuild map allocations and count resamples by conditioning on the last draw. The optional direct convolution can take several minutes. Each contrast retains the block histogram, a digest of every nonzero valid coefficient, sign shares to 12 significant digits and exact rational differences from the registered intervals where applicable.
 
 **Constraint order.** For each block and group, count the smaller of the selected seats and true targets. Sum these counts over groups and blocks. Let B, M, T, S and C refer to grouping by block alone, map, intervention time, scene and scene with flag. Observed hits are H. Map-first losses are B − M then M − S. Time-first losses are B − T then T − S. The averages (B − M + T − S)/2 for map and (B − T + M − S)/2 for time add to B − S. S − C measures the extra flag constraint and C − H the final ordering loss. These are oracle ceilings.
 

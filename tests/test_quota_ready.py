@@ -12,7 +12,7 @@ class ImplementationRegistration(unittest.TestCase):
 
     def test_pre_observation_files_have_unique_keys(self):
         names = ("development-plan", "development", "sizing", "plan", "lock",
-                 "supplement", "verification")
+                 "supplement", "verification", "robustness")
         for name in names:
             with self.subTest(name=name):
                 self.assertIsInstance(reader.load("quota-" + name), dict)
@@ -35,7 +35,8 @@ class ImplementationRegistration(unittest.TestCase):
                 target = target[key]
             target[path[-1]] = value
             with self.subTest(field=path), patch.object(
-                    ready, "strict_config", side_effect=[supplemental, reader.load("quota-verification")]):
+                    ready, "strict_config", side_effect=[supplemental, reader.load("quota-verification"),
+                                                         reader.load("quota-robustness")]):
                 with self.assertRaisesRegex(ValueError, "specification"):
                     ready.supplements()
 

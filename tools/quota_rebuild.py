@@ -13,6 +13,7 @@ from lab.world import ROOT
 from tools import quota_analyze as analyze
 from tools import quota_evidence as evidence
 from tools import quota_extremes as extremes
+from tools import quota_robustness as robustness
 from tools.quota_store import commit, local_dir
 from tools.quota_study import open_study
 from tools.write_reference import require
@@ -54,12 +55,16 @@ def finish(study, reference, *, create, progress=None):
             "independent cohort or projection differs")
     actual = analyze.run(root=folder, schedule=schedule, create=create, progress=progress)
     comparison = compare(published, actual)
+    additional = robustness.reconstruct(rec, actual["results"], root=folder, progress=progress)
+    require(canonical(additional) == canonical(evidence.load_checked(reference/robustness.OUTPUT)),
+            "different supplementary results")
     trajectories = extremes.reconstruct(rec, actual["results"], study=study, root=folder, progress=progress)
     require(canonical(trajectories) == canonical(prior), "different example reconstructions")
     with batch(folder):
+        commit(study.directory/robustness.OUTPUT, additional, create=create)
         commit(study.directory/extremes.OUTPUT, trajectories, create=create)
     return dict(**comparison, examples=trajectories["sha256"], blocks=len(rec.blocks),
-                outcomes=rec.outcomes["sha256"])
+                outcomes=rec.outcomes["sha256"], diagnostics=additional["sha256"])
 
 
 def main():

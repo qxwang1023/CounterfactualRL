@@ -30,14 +30,16 @@ COLLECTION = (
 )
 CORE = (
     *COLLECTION, "tools/quota_ready.py", "tools/quota_recovery.py",
-    "config/quota-supplement.json", "config/quota-verification.json",
+    "config/quota-supplement.json", "config/quota-verification.json", "config/quota-robustness.json",
     "docs/quota-sensitivity.md", "docs/quota-replay.md", "docs/quota-reconstruction.md",
+    "docs/quota-example.md", "docs/quota-robustness.md",
     "lab/quota_stats.py", "lab/quota_mechanism.py", "lab/quota_prices.py",
     "lab/quota_lottery.py", "lab/quota_sensitivity.py",
     "tools/quota_evidence.py", "tools/quota_analyze.py", "tools/quota_extremes.py", "tools/quota_rebuild.py",
     "tools/check_quota_math.py", "tools/check_quota_facts.py", "tools/check_quota_raw.py",
     "tools/check_quota_intervals.py", "tools/check_quota_shuffle.py", "tools/check_quota_tickets.py",
     "tools/check_quota_bills.py", "tools/check_quota_limits.py", "tools/check_quota_cold.py",
+    "lab/quota_robustness.py", "tools/quota_robustness.py", "tools/check_quota_robustness.py",
 )
 OFFSETS = {"recovery": 10004, "integration": 10005, "engineering": 10008}
 COLD_PHASES = ("visible", "prefix", "census", "flat", "audit", "price")
@@ -116,6 +118,7 @@ def supplements():
     """Fail before collection if any supplemental registration is ambiguous."""
     supplement = strict_config("quota-supplement")
     verification = strict_config("quota-verification")
+    diagnostic = strict_config("quota-robustness")
     require(supplement["schema"] == "quota-pre-observation-diagnostics/1"
             and supplement["specified"] == "after cohort commitment and before any prospective observation"
             and supplement["parent"] == verification["registration"] == LOCK_SIGNATURE
@@ -123,7 +126,9 @@ def supplements():
             and supplement["conditional_tickets"]["budget_percent"] == 5
             and set(supplement["timing"]) == {"population", "extra_sort_charge", "scope"}
             and verification["schema"] == "quota-extra-verification/1"
-            and verification["independent"]["stages"] == list(COLD_PHASES),
+            and verification["independent"]["stages"] == list(COLD_PHASES)
+            and diagnostic["registration"] == LOCK_SIGNATURE and diagnostic["budget_percent"] == 5
+            and diagnostic["map_subsets"]["masks"] == list(range(1, 8)),
             "additional checks or timing specification")
 
 
