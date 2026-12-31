@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [Replay guide](docs/replay.md) · [Reproduce the study](docs/reproduction.md) · [Contributing](CONTRIBUTING.md)
 
-**Study 024 is preregistered.** The [5% audit study](docs/quota-status.md#study-024-status) has a fixed design and tested implementation. Collection has not begun for any of its 10,240 confirmation seeds. The results and offline report below cover 023.
+**Study 024 has a verified M checkpoint.** The [5% audit study](docs/quota-status.md#study-024-status) covers 1,167 of 1,280 blocks (9,336 of 10,240 seeds). The relative benefits of allocation and ranking remain unknown. The results and offline report below cover 023.
 
 ## Which training decisions deserve a second run?
 

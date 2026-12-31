@@ -1,10 +1,15 @@
 # Changes
 
-## 024 · Registration and engineering checks
+## 024 · Blind collection checkpoint
+
+- Verify the first 1,167 of 1,280 M blocks (9,336 seeds) against the registered order. The [coverage report](docs/quota-status.md#study-024-status) gives the digest and reproduction commands. All allocations, rankings, paid branches and census labels remain pending.
+- Add an [independent M reader](tools/check_quota_visible.py) and synthetic tests for interrupted collection, mismatched receipts, invalid menus and recovery. No comparison of policy yields is available yet.
+
+### Registration and engineering checks
 
 - Freeze the [5% audit design](docs/quota-protocol.md), 1,280 paired blocks, anonymous tickets, historical weights and the two allocation and ordering factors.
 - Check isolation, recovery and the sequence of commitments on engineering data. Recreate the published 023 baseline with a [separate JavaScript learner](docs/quota-mirror.md).
-- Record the [pre-collection checkpoint](docs/quota-status.md#study-024-status). No 024 confirmation seed has run. The latest empirical report remains 023.
+- Register the full cohort before its first observation. The latest empirical report remains 023.
 
 ## 023 · Which training decisions to audit
 
