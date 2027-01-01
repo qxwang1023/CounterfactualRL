@@ -1,96 +1,103 @@
-# 024 · 5% 复核预算的盲态采集
+# 024 · 5% 复核研究进度
 
-[English](#study-024-status) · [预登记](quota-protocol.md) · [开发记录](quota-development.md) · [上一项实证研究](screen-results.md)
+[English](#study-024-status) · [预登记](quota-protocol.md) · [封存复核](quota-replay.md) · [023 开发记录](quota-development.md)
 
-**M 记录已核验 1,167 / 1,280 块，覆盖 9,336 / 10,240 颗新种子。** 每颗种子对应三张地图和三个干预时点，已写入 84,024 个筛查前的位置。全量样本、预算和判据均保持登记时的取值。
+**版本 025 已完成名额、队列和实审三道封存。** 原始单元已核验 6,981 / 9,728，尚缺 2,747。研究提前停止时，隔离普查完成了编号 0000 至 0580 的 581 块。每块 72 个位置，合计 41,832 个位置。没有从这部分数据估计任何规则的收益。
 
-M 将模拟答案写入学习记录，R 在同一时点改为回放原经验。两臂都已支付模拟成本。当前只有 M 的可见记录，尚未运行 R 分支，无法识别真漏报，也无法判断分配、精排或二者合用能否提高发现率。
-
-|已登记阶段|已核验单元|尚缺单元|
+|登记阶段|已核验|缺少|
 |---|---:|---:|
-|M 单流窗口|1,167 / 1,280|113|
-|从头稀疏重放|0 / 1,280|1,280|
-|名额分配、精排、逐规则实审|各 0 / 1,280|3,840|
-|普查、独立平表复算|各 0 / 1,280|2,560|
-|原实现抽核、交叉计时、定价|0 / 512，0 / 128，0 / 128|768|
-|全部原始单元|1,167 / 9,728|8,561|
+|M 记录、稀疏重放、名额、精排、分规则实审|各 1,280 / 1,280|0|
+|全池普查|581 / 1,280|699|
+|扁平数组独立复算|0 / 1,280|1,280|
+|原学习器抽核|0 / 512|512|
+|交叉计时、逐项定价|各 0 / 128|256|
 
-本次采集窗口结束时仍有未完成单元。下游阶段须等前置记录齐全。三个封存点均未到达，未用现有部分样本估算任何规则的收益。已写 M 块的回执耗时中位数为 20.34 秒，第 95 百分位为 31.73 秒，最长 88.36 秒，采集进程记录的内存峰值为 62.49 MiB。这些时间只描述本次 M 采集，尚缺等时比较所需的筛查与分支计时。
+主比较仍是 `quota_p` 相对原 `history_flag` 每百次实审多找到的真漏报数。按整块配对重抽 20,000 次，95% 区间下界须严格大于零才支持优势。精排贡献要在相同名额下另行检验。当前无法判断跨场景分配和层内精排分别有多少收益，也无法比较等时成本。现有[离线实证页](../report/screen.html)对应 023。
 
-### 历史数据与工程验证
+### 采集机断点
 
-|证据|已知范围|
-|---|---|
-|023 开发基线|4,096 颗种子，36,864 个位置，36,608 个候选，406 个真例。10% 的 3,573 席中，旧 p×w 命中 390，原 history_flag 命中 392。|
-|023 的 5% 前缀|1,536 席，旧 p×w 命中 250，原 history_flag 命中 249。前者独有 64 例，后者独有 63 例。两条旧队列只用于开发。|
-|隔离验证|32 颗计时种子用于选档。另 64 颗工程种子用于停止恢复、多块联调及分阶段演练。四块演练的 288 个位置和 1,152 个整数终点经过交叉核验。|
-|024 新样本|新名额、队列、R 分支、普查、命中、区间和等时成本全部缺测。未生成正式结果表、案例或 024 离线结果页。|
+本次核对了普查回执的顺序、上游摘要、记录校验值与计时范围。已写入的 581 块有序科学摘要为 `0c1c5572088bece35d2c293d618bda0dfc6a3a9aeb019902313c9e5f87c67d80`。原始文件共 32,314,190 字节，上限 55,093,303 字节。下一块为 0581。恢复时先核对同一实现和库存，收齐普查后再按[登记顺序](quota-replay.md)进入独立复算。以下命令适用于保有原始记录的采集机。
 
-023 的 p×w 漏掉 16 例。即便能把各场景名额内的真例全部挑对，最多也只能找到 397 例，至少 9 例需要调整名额。这个上限说明[为何要研究名额](screen-omissions.md)，不预测 024 的效果。当前[离线报告](../report/screen.html)对应 023。
+```sh
+python -B tools/quota_ready.py --train
+python -B tools/quota_study.py status
+python -B tools/quota_study.py collect census
+```
 
-## 已冻结的设计
+## 每条规则实际复核多少次
 
-每块八颗新种子，每颗在三张地图和三个干预时点各产生一处位置。只沿已发生的 M 记录计算候选与分歧标记。每块取候选数的 5% 向下取整。先按场景和标记锁住名额，随后允许精算分歧概率 p 并在原单元内替换人选。名额不跨块调剂。
+M 在干预点写入模拟答案，R 在同一时点回放原经验。两臂都已支付模拟费。先沿 M 的经验走 128 步。此时两张冻结表的成功率之差满足 `|MM − RM| < 1` 个百分点才入池。真漏报还要求在线分支的差距 `|MM − RR| ≥ 5` 个百分点。
 
-|分配依据|层内按匿名签|层内按 p|
+1,280 块各含 8 颗新种子。每颗种子在三张地图、三个干预时点各有一个位置。92,160 个位置中有 **91,441 个候选**，其中 14,040 个有动作分歧标记。标记只表示两条路径的动作有可能不同。
+
+|预算|每块向下取整后的席数|逐块相加|全池只取整一次|差额|
+|---|---|---:|---:|---:|
+|2%|全部 1 席|1,280|1,828|548|
+|**5%**|**全部 3 席**|**3,840**|**4,572**|**732**|
+|10%|28 块各 6 席，1,252 块各 7 席|8,932|9,144|212|
+
+每块独立取整，席位不能跨块转让。5% 档实际覆盖 4.20% 的候选。表中 732 席是两种取整办法的差额，不能推算由此少找到多少真例。只有 5% 档逐规则实付，2% 和 10% 保留了名单。
+
+### 三道封存
+
+|顺序|首次提交|可复核的记录|
 |---|---|---|
-|原历史比率|`history_flag`|`history_p`|
-|新递减名额|`quota_flag`|`quota_p`|
+|分配|`9925bd8`|[名额](../config/quota-seats.json)绑定全部 M 回执、独立稀疏重放与廉价分配。先固定名额，再计算层内精确分数。|
+|排序|`4e370d5`|[队列](../config/quota-queues.json)和[阅读器](../config/quota-reader-lock.json)固定 16,640 条完整排序和 49,920 份分档名单。|
+|实审|`1c2c3eb`|[实付回执](../config/quota-paid.json)覆盖 13 条规则，每条 3,840 次，全部完成后才开放隔离普查。|
 
-唯一主量为 `quota_p` 相对 `history_flag` 每百次实审增加的真例数。两种分配各自固定名额后再看精排贡献。另有用相同开发材料更新权重的廉价对照，避免混淆数据更新和排序效果。计划按整块配对重抽 20,000 次，主区间 95% 下界须严格高于零才支持主优势。详见[机器方案](../config/quota-plan.json)、[样本锁](../config/quota-lock.json)和[实现锁](../config/quota-ready.json)。
+每块有 13 条队列，每条有三档名单。另一方面，每块恰好为每条规则实付 3 次。两种计数因此恰好都是 49,920。实际复核覆盖 12,147 个不同位置，另外 37,773 次为规则间重合的调用，仍逐次执行和计费。
 
-## 现在可以运行的检查
+[屏蔽检查](../tools/check_quota_mask.py)反转块顺序，替换全部单流差值但保留入池与否。分名额时只保留场景和分歧标记等廉价信息。精排时从 22,745 条菜单中保留 19,774 条对候选分数有用的记录。所有排序与名单均与封存一致。这个检查针对指定的替换和屏蔽操作。
 
-在项目根目录顺序执行。前三项核对登记、开发和实现，第四项检查本机正式记录数量。后续命令复核旧队列、跨语言算术及 023 的第一个完整块。`--all` 可完整重建 023 的 512 块。
+### 全新克隆
+
+依次执行。希望先检查决策的读者可以在 `--through queues` 和阅读器检查之后停下。最后一条历史检查需要有完整祖先的 Git 克隆。表格与名单的数值复核无需联网。跨语言检查需要 Node.js。
 
 ```sh
 python -I -S -B tools/check_quota_registration.py
 python -I -S -B tools/check_quota_development.py
 python -B tools/quota_ready.py
-python -B tools/quota_study.py status
-python -B tools/check_quota_blind.py --all-history
-python -I -S -B tools/check_quota_runtime.py
-python -I -S -B tools/check_screen_mirror.py --block 0
+python -I -S -B tools/check_quota_queues.py --through seats
+python -I -S -B tools/check_quota_queues.py --through queues
+python -B tools/quota_sheet.py --node
+python -I -S -B tools/check_quota_mask.py
+python -I -S -B tools/check_quota_queues.py --through paid
+python -I -S -B tools/check_quota_history.py --through paid
 ```
-
-完整 Git 克隆还可用 `python -I -S -B tools/check_quota_history.py --through ready` 核验提交顺序。完整工程检查使用 `python tools/verify.py --full`。最后两项跨语言检查需要 Node.js。原始计时与工程轨迹留在采集机。公开的[重建说明](quota-mirror.md)列出了两种独立实现和可核对的范围。
 
 ### 核对已采集记录
 
-[独立读取器](../tools/check_quota_visible.py)根据样本锁和实现锁重新推导任务顺序，检查每份 M 回执的绑定、校验值、72 行窗口、动作菜单和计时范围。它拒绝空目录、中间缺块、额外文件和核验期间的变动。按块顺序对科学摘要列表计算 SHA-256，排除机器计时。与采集程序复读所得摘要一致。该核对只检查记录内容，独立重放仍须单独完成。
-
-`3c825ea688023a6c379534c102c4bdc29b7855f6e2b4c2a264f382a547235c2d`
-
-原始回执保留在采集机。全新克隆的本地计数为零。上面的检查可用于核对公开材料。若要从头重建这一进度，使用 CPython 3.14.6 和空的独立目录，依次执行下列命令。重新训练耗时较长。这里的 `--limit` 只控制本次新增回执数。断点续算时应扣除已有块数，不能把这个数量用于缩减正式样本。
+原始回执留在采集机。旧断点的 1,167 块全部复读通过，续写 113 块。下列命令在独立空目录重建前后两种覆盖，需登记的 CPython 3.14.6，重新训练可能需要数小时。`--limit` 计算当次新增块数。复现旧断点时若中途停止，须扣除已写块。最终样本仍固定为 1,280 块。
 
 ```sh
 python -B tools/quota_ready.py --train
 python -B tools/quota_study.py collect visible --scratch .local/quota-m-copy --limit 1167
 python -I -S -B tools/check_quota_visible.py --scratch .local/quota-m-copy --expect 3c825ea688023a6c379534c102c4bdc29b7855f6e2b4c2a264f382a547235c2d
+python -B tools/quota_study.py collect visible --scratch .local/quota-m-copy
+python -I -S -B tools/check_quota_visible.py --scratch .local/quota-m-copy --expect d65aff66cea355b0fe9fcc88cfade5aab48bd9ab8aae39446373fb1261a506c8
 ```
 
-采集机上可直接运行 `python -I -S -B tools/check_quota_visible.py` 复核当前记录。正式续算使用 `python -B tools/quota_study.py collect visible`，先验证已存单元。按[协议](quota-replay.md)依次封存全部名额、完整队列与实审记录，之后才能普查。[重建指南](quota-reconstruction.md)中依赖正式封存数据的步骤尚不可用。
+采集机直接去掉最后一条命令的 `--scratch .local/quota-m-copy`。有序科学摘要不含机器时间。[独立读取器](../tools/check_quota_visible.py)检查块身份、窗口、菜单、时钟和校验值。重建底层学习过程另见[分步操作](quota-replay.md)。公开材料可以核验名单和答案之间的对应关系。原机每次调用的实际耗时仍需本机回执。
 
 ## Study 024 status
 
-**M records have been verified for 1,167 of 1,280 blocks (9,336 of 10,240 seeds).** These cover 84,024 map and intervention positions before screening. The registered schedule is unchanged. Sparse replay covers 0 of 1,280 blocks. The collection window closed with 1,167 of 9,728 raw units verified. Allocation, ranking, paid audits, the census and independent full recomputation are pending. None of the three seals has been created.
+**Checkpoint 025 covers 6,981 of 9,728 raw units.** All 1,280 blocks have signed allocations, queues and paid receipts. The separate census stopped after blocks 0000–0580, covering 41,832 positions. The remaining 2,747 units comprise 699 census blocks, 1,280 independent array checks, 512 original-learner checks, 128 crossover timings and 128 pricing blocks. The collection machine can resume at 0581 using the first command block above. Its 581-block digest covers the ordered scientific receipts.
 
-The M receipts have a median duration of 20.34 seconds per block, a 95th percentile of 31.73 seconds and a maximum of 88.36 seconds. The recorded peak was 62.49 MiB. These times cover M capture only. Without R outcomes, the yield of each policy and the tradeoff at a common time budget remain unknown.
+The primary measure is the extra targets found per 100 paid audits by `quota_p` over the original `history_flag`. The lower 95% limit from 20,000 paired block draws must exceed zero for support. Ranking also requires a comparison with the allocation held fixed. No effect, interval, recall or equal-time conclusion is available for 024. The [offline report](../report/screen.html#lang=en) covers 023.
 
-The [development baseline](quota-development.md) has 36,608 candidates and 406 targets from 4,096 seeds in 023. At 10%, weighted p and the historical flag respectively found 390 and 392 in 3,573 audits. Even perfect selection inside the weighted queue’s scene quotas would find at most 397. At least nine of its sixteen misses would require moving seats. At the old 5% prefixes the counts were 250 and 249 in 1,536 slots. These are historical comparisons. The [offline report](../report/screen.html#lang=en) still covers 023.
+### Counting the budget
 
-The [registered design](quota-protocol.md#registered-design) fixes the number of audits separately in each block and crosses two allocations with a common lottery or precise ranking inside each cell. The primary contrast is additional hits per 100 audits for `quota_p` over `history_flag`. The lower 95% limit from 20,000 paired block draws must exceed zero for support. Updated inexpensive controls use the same development data. All prospective queues, purchases, outcomes, timing comparisons and examples are pending.
+M writes a simulated answer. R replays the original experience at the same intervention. Both pay for the simulation. When both tables follow M for 128 further steps, a candidate must have an absolute success gap below one percentage point. A target also needs an absolute gap of at least five points between the two online branches.
 
-The 32 sizing seeds and 64 engineering seeds are separate from confirmation. Four rehearsal blocks cover 288 positions and 1,152 integer endpoints. The commands above check the registration, development data, implementation, local inventory, historical decisions and cross-runtime calculations. The last two use Node.js. Add `--all` in place of `--block 0` to rebuild the entire 023 cohort. Original engineering traces and timings remain local.
+Each block holds eight new seeds and nine positions per seed. Of 92,160 positions, **91,441** qualify. Possible action disagreement flags 14,040 candidates. Each block gets exactly three seats at 5%, giving **3,840 audits per rule** and 4.20% effective coverage. Rounding only once across all candidates would give 4,572 seats. The 732-seat difference describes capacity. Its consequences for discovery depend on which positions would enter the queues.
+
+The table above shows all three budgets. Only the middle budget incurred separate R calls. Thirteen rules produced 16,640 complete orders and 49,920 prefixes across the three budgets. The paid call count also happens to be 49,920 because each 5% prefix contains three positions. Calls covered 12,147 distinct positions and 37,773 repetitions. Each rule ran and paid for its own continuations.
 
 ### Reproducing the M checkpoint
 
-M learns from the simulated answer. R would replay the original experience at the same intervention, with the simulation cost already paid in either case. The 84,024 positions are counted before screening. Another 113 M blocks are needed before sparse replay can start.
+The commands under the fresh-clone heading check the design, implementation, allocations, queues and purchases in order. Stop before `--through paid` to inspect the decisions without opening paid answers. The reader check with `--node` reconstructs the same anonymous decisions in JavaScript. The mask test reverses block order, changes all single-stream gaps without changing eligibility and retains 19,774 of 22,745 menu entries for ranking. All orders and prefixes agree. The history check needs a full Git clone.
 
-The [independent reader](../tools/check_quota_visible.py) derives the order from the two locks and verifies the entire available sequence of M receipts. It checks the block identity, checksums, 72 windows, action menus and timer ranges. It rejects empty, gapped or changing inventories. The SHA-256 of the ordered scientific digests matches the collector's reread and excludes machine timings. Replaying the underlying trajectories is a separate step.
+A fresh clone has no original training receipts. The final command block recreates the 1,167-block checkpoint, verifies it, adds the remaining 113 blocks and verifies all 1,280. Use registered CPython 3.14.6 and start from an empty directory. Training may take hours. The limit counts new blocks, so subtract existing blocks if interrupted while recreating the earlier checkpoint. On the collection machine omit the scratch option in the last check to read the originals. Scientific digests exclude timings.
 
-`3c825ea688023a6c379534c102c4bdc29b7855f6e2b4c2a264f382a547235c2d`
-
-A fresh clone contains the public checks and zero private M receipts. To regenerate the exact M coverage, use CPython 3.14.6 and the three commands above with an empty `.local/quota-m-copy` directory. Training can take hours. The limit counts new receipts in this invocation. After an interruption subtract the number already present. Keep the full registered cohort for inference.
-
-On the collection machine, use `python -I -S -B tools/check_quota_visible.py` to read the receipts in place and `python -B tools/quota_study.py collect visible` to resume. A full Git clone supports `python -I -S -B tools/check_quota_history.py --through ready`. Use `python tools/verify.py --full` for the engineering checks. Follow the [collection sequence](quota-replay.md#checking-the-checkpoints) before using any step in the [reconstruction guide](quota-reconstruction.md) that needs sealed decisions or outcomes.
+See the [replay steps](quota-replay.md#checking-the-checkpoints) for training in a separate directory. Portable files let readers reconstruct the decisions, recover each purchased answer and check the order of the commits. Confirming the actual time for each call requires private receipts from the collection machine.

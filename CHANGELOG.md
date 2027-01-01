@@ -1,5 +1,11 @@
 # Changes
 
+## 025 · Commitments for the 5% audit study
+
+- Complete the M windows and sparse replay for 10,240 seeds. Commit [allocations](config/quota-seats.json), [queues](config/quota-queues.json) with their [reader](config/quota-reader-lock.json), and [paid receipts](config/quota-paid.json) in order.
+- Check 16,640 complete orders and 49,920 prefixes. Verify 49,920 paid continuations at 5%, including calls repeated across rules.
+- Preserve the [census checkpoint](docs/quota-status.md#study-024-status) at 581 of 1,280 blocks. Effect estimates, intervals and equal-time comparisons remain pending.
+
 ## 024 · Blind collection checkpoint
 
 - Verify the first 1,167 of 1,280 M blocks (9,336 seeds) against the registered order. The [coverage report](docs/quota-status.md#study-024-status) gives the digest and reproduction commands. All allocations, rankings, paid branches and census labels remain pending.
